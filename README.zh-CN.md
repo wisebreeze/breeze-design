@@ -10,7 +10,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
-一个 React 组件库，基于 CSS 变量设计令牌，支持浅色/深色主题与强调色色阶生成。
+一个基于设计令牌的现代 React UI 组件库。
 
 为 [BreezeLauncher](https://github.com/wisebreeze) 构建，并提取为独立的设计系统。
 

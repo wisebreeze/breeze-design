@@ -10,7 +10,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
-一個 React 元件庫，基於 CSS 變數設計權杖，支援淺色/深色主題與強調色色階生成。
+一個基於設計權杖的現代 React UI 元件庫。
 
 為 [BreezeLauncher](https://github.com/wisebreeze) 建構，並提取為獨立的設計系統。
 

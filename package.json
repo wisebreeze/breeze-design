@@ -1,7 +1,7 @@
 {
   "name": "@breeze-design/react",
   "version": "0.0.1",
-  "description": "Breeze Design — a React component library with CSS-variable design tokens, light/dark theming, and accent-color ramp generation.",
+  "description": "A modern React UI library built on design tokens.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",

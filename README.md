@@ -10,7 +10,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
-A React component library with CSS-variable design tokens, light/dark theming, and accent-color ramp generation.
+A modern React UI library built on design tokens.
 
 Built for [BreezeLauncher](https://github.com/wisebreeze) and extracted as a standalone design system.
 
