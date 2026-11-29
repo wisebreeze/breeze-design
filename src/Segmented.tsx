@@ -45,19 +45,6 @@ const useStyles = makeStyles({
     display: "inline-flex",
     maxWidth: "100%",
   },
-  // Clip layer for the indicator — sits over the track, matching its
-  // shape (border-radius) and size, with overflow hidden so the indicator
-  // is clipped to the track bounds without being inside the scrolling
-  // container. Pointer events pass through to the buttons below.
-  indicatorClip: {
-    position: "absolute",
-    top: "0",
-    left: "0",
-    right: "0",
-    bottom: "0",
-    overflow: "hidden",
-    pointerEvents: "none",
-  },
   track: {
     display: "inline-flex",
     alignItems: "center",
@@ -100,9 +87,14 @@ const useStyles = makeStyles({
   sm: { paddingTop: "4px", paddingBottom: "4px", paddingLeft: "12px", paddingRight: "12px", fontSize: breeze.text.xs },
   md: { paddingTop: "6px", paddingBottom: "6px", paddingLeft: "16px", paddingRight: "16px", fontSize: breeze.text.sm },
   lg: { paddingTop: "8px", paddingBottom: "8px", paddingLeft: "20px", paddingRight: "20px", fontSize: breeze.text.base },
+  // Active segment styling (text color / weight only — the sliding
+  // indicator provides the background).
   activeElevated: { color: breeze.color.text, fontWeight: breeze.weight.semibold },
   activeFilled: { color: breeze.color.textOnBrand, fontWeight: breeze.weight.semibold },
   inactive: { color: breeze.color.text2, fontWeight: breeze.weight.normal, ":hover": { color: breeze.color.text } },
+  // Sliding indicator — position:absolute inside the scrolling track.
+  // Its x is measured in content space (includes scrollLeft), so it
+  // scrolls naturally with the active button. No scroll listener needed.
   indicator: {
     position: "absolute",
     top: "4px",
@@ -110,11 +102,8 @@ const useStyles = makeStyles({
     left: "0",
     borderRadius: breeze.radius.full,
     zIndex: 1,
-    // width + transform are set inline based on the active button's rect;
-    // transition here drives the slide. top/bottom inset the indicator
-    // vertically so it sits inside the track padding with a small gap,
-    // keeping the elevated shadow within the track bounds.
-    transitionProperty: "transform, width, border-radius",
+    pointerEvents: "none",
+    transitionProperty: "transform, width",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
     willChange: "transform, width",
@@ -195,43 +184,36 @@ export function Segmented({
   // Track refs to each segment button so we can measure the active one's
   // position and slide the indicator to it (replaces framer-motion layoutId).
   const segRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const [indicatorStyle, setIndicatorStyle] = useState<{
     width: number;
     x: number;
   } | null>(null);
 
   const measureIndicator = useCallback(() => {
-    const wrapper = wrapperRef.current;
     const track = scrollRef.current;
     const btn = segRefs.current.get(value);
-    if (!wrapper || !track || !btn) { setIndicatorStyle(null); return; }
-    // Measure against the wrapper (non-scrolling) so the indicator stays
-    // fixed relative to the viewport, not the scroll content. The button's
-    // getBoundingClientRect already reflects its current scrolled position,
-    // so no manual scrollLeft compensation is needed.
-    const wrapperRect = wrapper.getBoundingClientRect();
+    if (!track || !btn) { setIndicatorStyle(null); return; }
+    // Measure in the track's content coordinate system: the button's
+    // viewport-relative left minus the track's viewport-relative left,
+    // plus scrollLeft, yields a fixed content-space offset. Because the
+    // indicator is position:absolute inside the scrolling track, it
+    // scrolls naturally with the content — no scroll listener needed
+    // (same approach as Tabs). This keeps the indicator perfectly in
+    // sync with the active button even during fast scrolling.
+    const trackRect = track.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
     const inset = 1;
     setIndicatorStyle({
       width: btnRect.width - inset * 2,
-      x: btnRect.left - wrapperRect.left + inset,
+      x: btnRect.left - trackRect.left + track.scrollLeft + inset,
     });
   }, [value]);
 
   useEffect(() => {
     measureIndicator();
     const ro = new ResizeObserver(() => measureIndicator());
-    if (wrapperRef.current) ro.observe(wrapperRef.current);
-    // Re-measure on scroll: the active button's viewport position changes
-    // as the track scrolls, and the indicator must follow.
-    const track = scrollRef.current;
-    const onScroll = () => measureIndicator();
-    if (track) track.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      ro.disconnect();
-      if (track) track.removeEventListener("scroll", onScroll);
-    };
+    if (scrollRef.current) ro.observe(scrollRef.current);
+    return () => ro.disconnect();
   }, [measureIndicator]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
@@ -334,17 +316,18 @@ export function Segmented({
 
   return (
     <div
-      ref={wrapperRef}
       className={`${styles.wrapper} ${className ?? ""}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Sliding indicator — wrapped in a clip layer that matches the
-          track's shape (border-radius) so the indicator is clipped to the
-          track bounds. The clip layer is a sibling of the track (not
-          inside it), so the indicator does not scroll with the content. */}
-      {indicatorStyle && (
-        <div className={styles.indicatorClip} style={{ borderRadius: radius }}>
+      <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
+        style={{ borderRadius: radius }}
+      >
+        {/* Sliding indicator — position:absolute inside the scrolling
+            track. Its x is measured in content space (includes
+            scrollLeft), so it scrolls naturally with the active button
+            with zero lag, exactly like Tabs. */}
+        {indicatorStyle && (
           <div
             className={`${styles.indicator} ${
               variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
@@ -355,11 +338,7 @@ export function Segmented({
               transform: `translateX(${indicatorStyle.x}px)`,
             }}
           />
-        </div>
-      )}
-      <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
-        style={{ borderRadius: radius }}
-      >
+        )}
         {options.map((opt) => {
           const active = opt.value === value;
           return (
