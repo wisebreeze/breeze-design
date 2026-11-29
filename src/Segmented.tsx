@@ -92,13 +92,15 @@ const useStyles = makeStyles({
   inactive: { color: breeze.color.text2, fontWeight: breeze.weight.normal, ":hover": { color: breeze.color.text } },
   indicator: {
     position: "absolute",
-    top: "0",
+    top: "4px",
+    bottom: "4px",
     left: "0",
-    height: "100%",
     borderRadius: breeze.radius.full,
     zIndex: 1,
     // width + transform are set inline based on the active button's rect;
-    // transition here drives the slide.
+    // transition here drives the slide. top/bottom inset the indicator
+    // vertically so it sits inside the track padding with a small gap,
+    // keeping the elevated shadow within the track bounds.
     transitionProperty: "transform, width, border-radius",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
@@ -191,9 +193,13 @@ export function Segmented({
     if (!track || !btn) { setIndicatorStyle(null); return; }
     const trackRect = track.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
+    // Inset the indicator 1px on each side so it sits slightly inside
+    // the active button rather than matching it edge-to-edge — this
+    // keeps the elevated shadow within the track and looks more refined.
+    const inset = 1;
     setIndicatorStyle({
-      width: btnRect.width,
-      x: btnRect.left - trackRect.left + track.scrollLeft,
+      width: btnRect.width - inset * 2,
+      x: btnRect.left - trackRect.left + track.scrollLeft + inset,
     });
   }, [value]);
 
