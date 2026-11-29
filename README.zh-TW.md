@@ -8,7 +8,7 @@
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 一個 React 元件庫，基於 CSS 變數設計權杖，支援淺色/深色主題與強調色色階生成。
 

@@ -8,7 +8,7 @@
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 
-[English](./README.md) | 简体中文 | [繁體中文](./README.zh-TW.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 一个 React 组件库，基于 CSS 变量设计令牌，支持浅色/深色主题与强调色色阶生成。
 

@@ -8,7 +8,7 @@
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 
-English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 A React component library with CSS-variable design tokens, light/dark theming, and accent-color ramp generation.
 
