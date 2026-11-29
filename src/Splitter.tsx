@@ -24,7 +24,7 @@ import {
   ChevronRightRegular,
   ChevronUpRegular,
   ChevronDownRegular,
-} from "@fluentui/react-icons";
+} from "./icons";
 import { breeze } from "./tokens";
 
 // ── Constants ─────────────────────────────────────────────────────────

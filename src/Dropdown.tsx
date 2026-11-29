@@ -36,7 +36,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@fluentui/react-components";
 import { breeze } from "./tokens";
 import { Button, type ButtonVariant, type ButtonSize } from "./Button";
-import { ChevronDownRegular } from "@fluentui/react-icons";
+import { ChevronDownRegular } from "./icons";
 import { Menu, type MenuItem } from "./Menu";
 
 export type DropdownTrigger = "click" | "hover";

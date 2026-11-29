@@ -33,7 +33,7 @@ import {
   SelectAllOnRegular,
   ArrowUndoRegular,
   ArrowRedoRegular,
-} from "@fluentui/react-icons";
+} from "./icons";
 import { Menu, type MenuItem } from "./Menu";
 
 /**

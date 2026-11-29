@@ -29,7 +29,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { makeStyles } from "@fluentui/react-components";
-import { ChevronRightRegular } from "@fluentui/react-icons";
+import { ChevronRightRegular } from "./icons";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────

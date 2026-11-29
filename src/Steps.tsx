@@ -43,7 +43,7 @@ import {
   type ReactNode,
 } from "react";
 import { makeStyles } from "@fluentui/react-components";
-import { CheckmarkRegular, DismissRegular } from "@fluentui/react-icons";
+import { CheckmarkRegular, DismissRegular } from "./icons";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────

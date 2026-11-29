@@ -44,7 +44,7 @@ import {
 } from "react";
 import { motion } from "framer-motion";
 import { makeStyles } from "@fluentui/react-components";
-import { AddRegular, DismissRegular, MoreHorizontalRegular } from "@fluentui/react-icons";
+import { AddRegular, DismissRegular, MoreHorizontalRegular } from "./icons";
 import { breeze } from "./tokens";
 import { Dropdown } from "./Dropdown";
 import type { MenuItem } from "./Menu";
