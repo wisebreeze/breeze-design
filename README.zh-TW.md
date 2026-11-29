@@ -5,6 +5,10 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
 
+[![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
+[![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
+[![GitHub stars](https://img.shields.io/github/stars/wisebreeze/breeze-design.svg)](https://github.com/wisebreeze/breeze-design)
+
 [English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文
 
 一個 React 元件庫，基於 CSS 變數設計權杖，支援淺色/深色主題與強調色色階生成。
