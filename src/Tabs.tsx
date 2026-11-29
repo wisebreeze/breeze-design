@@ -157,6 +157,26 @@ const useStyles = makeStyles({
     overflowY: "auto",
     paddingRight: "4px",
   },
+  // Right placement: indicator sits on the strip's left edge (facing the
+  // content on the left), so padding moves to the left side.
+  stripVerticalRight: {
+    flexDirection: "column",
+    rowGap: "2px",
+    overflowX: "hidden",
+    overflowY: "auto",
+    paddingLeft: "4px",
+    paddingRight: "0",
+  },
+  // Bottom placement: indicator sits on the strip's top edge (facing the
+  // content above), so padding moves to the top.
+  stripHorizontalBottom: {
+    flexDirection: "row",
+    columnGap: "4px",
+    overflowX: "auto",
+    overflowY: "hidden",
+    paddingTop: "3px",
+    paddingBottom: "0",
+  },
   stripCentered: { justifyContent: "center" },
 
   // ── Tab button ──
@@ -271,6 +291,32 @@ const useStyles = makeStyles({
     transitionTimingFunction: breeze.ease.standard,
     willChange: "transform, height",
   },
+  // Right placement: indicator on the strip's right edge.
+  indicatorVerticalRight: {
+    position: "absolute",
+    right: "0",
+    width: "3px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.brand,
+    zIndex: 2,
+    transitionProperty: "transform, height",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+    willChange: "transform, height",
+  },
+  // Bottom placement: indicator on the strip's top edge.
+  indicatorHorizontalBottom: {
+    position: "absolute",
+    top: "3px",
+    height: "3px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.brand,
+    zIndex: 1,
+    transitionProperty: "transform, width",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+    willChange: "transform, width",
+  },
 
   // ── Close button (editable-card) ──
   closeBtn: {
@@ -322,6 +368,10 @@ const useStyles = makeStyles({
   },
   contentHorizontal: { borderTop: `1px solid ${breeze.color.stroke}` },
   contentVertical: { borderLeft: `1px solid ${breeze.color.stroke}` },
+  // Bottom placement: content is above the strip, border on the bottom.
+  contentHorizontalBottom: { borderBottom: `1px solid ${breeze.color.stroke}` },
+  // Right placement: content is left of the strip, border on the right.
+  contentVerticalRight: { borderRight: `1px solid ${breeze.color.stroke}` },
 
   // ── Custom overlay scrollbar ──
   scrollTrackHorizontal: {
@@ -387,6 +437,7 @@ export function Tabs(props: TabsProps) {
   // ── Orientation from tabPlacement or backward-compat orientation ──
   const isVertical = tabPlacement === "left" || tabPlacement === "right" || orientation === "vertical";
   const isBottom = tabPlacement === "bottom";
+  const isRight = tabPlacement === "right";
 
   // ── Active key (controlled / uncontrolled) ──
   // Backward compat: old API uses `value` instead of `activeKey`.
@@ -611,7 +662,9 @@ export function Tabs(props: TabsProps) {
         ref={stripRef}
         className={[
           styles.strip,
-          isVertical ? styles.stripVertical : styles.stripHorizontal,
+          isVertical
+            ? (isRight ? styles.stripVerticalRight : styles.stripVertical)
+            : (isBottom ? styles.stripHorizontalBottom : styles.stripHorizontal),
           centered ? styles.stripCentered : "",
         ].join(" ")}
         onWheel={handleWheel}
@@ -625,7 +678,11 @@ export function Tabs(props: TabsProps) {
             translateX(tab position)). */}
         {!isCard && animated && indicatorPos && (
           <div
-            className={isVertical ? styles.indicatorVertical : styles.indicatorHorizontal}
+            className={
+              isVertical
+                ? (isRight ? styles.indicatorVerticalRight : styles.indicatorVertical)
+                : (isBottom ? styles.indicatorHorizontalBottom : styles.indicatorHorizontal)
+            }
             style={
               isVertical
                 ? {
@@ -725,7 +782,12 @@ export function Tabs(props: TabsProps) {
   );
 
   const contentEl = activeItem?.children != null && (
-    <div className={[styles.content, isVertical ? styles.contentVertical : styles.contentHorizontal].join(" ")}>
+    <div className={[
+      styles.content,
+      isVertical
+        ? (isRight ? styles.contentVerticalRight : styles.contentVertical)
+        : (isBottom ? styles.contentHorizontalBottom : styles.contentHorizontal),
+    ].join(" ")}>
       {destroyOnHidden
         ? activeItem.children
         : items.map((it) => (
@@ -736,10 +798,12 @@ export function Tabs(props: TabsProps) {
     </div>
   );
 
-  // For bottom placement, content goes first; for top/left/right, strip first.
-  if (isBottom) {
+  // For bottom placement, content goes first (strip below); for right
+  // placement, content goes first (strip on the right); otherwise strip
+  // first.
+  if (isBottom || isRight) {
     return (
-      <div className={styles.wrapperHorizontal}>
+      <div className={[styles.wrapper, isVertical ? styles.wrapperVertical : styles.wrapperHorizontal].join(" ")}>
         {contentEl}
         {stripEl}
       </div>
