@@ -100,9 +100,13 @@ const styles = makeStyles({
 
 ## Star 趋势
 
-<a href="https://star-history.com/#wisebreeze/breeze-design&Date">
-  <img src="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date" width="400" />
-</a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date&theme=dark">
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date&theme=light">
+  <a href="https://star-history.com/#wisebreeze/breeze-design&Date">
+    <img src="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date&theme=light" width="400" />
+  </a>
+</picture>
 
 ## 许可证
 
