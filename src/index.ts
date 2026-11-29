@@ -71,5 +71,5 @@ export type { AnchorProps, AnchorLinkItem, AnchorDirection } from "./Anchor";
 export { Anchor } from "./Anchor";
 export type { StepsProps, StepItem, StepStatus, StepsType, StepsOrientation, StepsTitlePlacement, StepsSize, StepsVariant, IconRenderInfo } from "./Steps";
 export { Steps } from "./Steps";
-export type { ContextMenuProps } from "./ContextMenu";
+export type { ContextMenuProps, ContextMenuDefaultLabels } from "./ContextMenu";
 export { ContextMenu } from "./ContextMenu";

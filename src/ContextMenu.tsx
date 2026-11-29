@@ -34,12 +34,43 @@ import {
   ArrowUndoRegular,
   ArrowRedoRegular,
 } from "@fluentui/react-icons";
-import { useTranslation } from "react-i18next";
 import { Menu, type MenuItem } from "./Menu";
+
+/**
+ * Labels for the default text-editing menu.
+ *
+ * The component ships with English defaults. Consumers that need a different
+ * language pass a `defaultLabels` prop to override one or more keys; any key
+ * not provided falls back to English.
+ */
+export interface ContextMenuDefaultLabels {
+  undo?: string;
+  redo?: string;
+  cut?: string;
+  copy?: string;
+  paste?: string;
+  selectAll?: string;
+}
+
+/** English defaults for the built-in text-editing menu. */
+const DEFAULT_LABELS: Required<ContextMenuDefaultLabels> = {
+  undo: "Undo",
+  redo: "Redo",
+  cut: "Cut",
+  copy: "Copy",
+  paste: "Paste",
+  selectAll: "Select all",
+};
 
 export interface ContextMenuProps {
   /** Menu items. If omitted, a default text-editing menu is used. */
   items?: MenuItem[];
+  /**
+   * Labels for the default text-editing menu (Undo / Redo / Cut / Copy /
+   * Paste / Select All). Only consulted when `items` is not provided.
+   * Pass translated strings here; any omitted key falls back to English.
+   */
+  defaultLabels?: ContextMenuDefaultLabels;
   /** The content whose subtree triggers the context menu. */
   children: ReactNode;
   /** Disable the context menu entirely (e.g. on read-only views). */
@@ -47,14 +78,19 @@ export interface ContextMenuProps {
   className?: string;
 }
 
-/** Default text-editing menu items (Undo / Redo / Cut / Copy / Paste / Select All). */
-function useDefaultItems(dismiss: () => void): MenuItem[] {
-  const { t } = useTranslation();
+/**
+ * Default text-editing menu items (Undo / Redo / Cut / Copy / Paste / Select All).
+ * Labels come from `defaultLabels` (English by default).
+ */
+function useDefaultItems(
+  dismiss: () => void,
+  labels: Required<ContextMenuDefaultLabels>,
+): MenuItem[] {
   return [
     {
       key: "undo",
       icon: <ArrowUndoRegular />,
-      label: t("contextMenu.undo"),
+      label: labels.undo,
       shortcut: "Ctrl+Z",
       onClick: () => {
         document.execCommand("undo");
@@ -64,7 +100,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
     {
       key: "redo",
       icon: <ArrowRedoRegular />,
-      label: t("contextMenu.redo"),
+      label: labels.redo,
       shortcut: "Ctrl+Y",
       onClick: () => {
         document.execCommand("redo");
@@ -75,7 +111,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
     {
       key: "cut",
       icon: <CutRegular />,
-      label: t("contextMenu.cut"),
+      label: labels.cut,
       shortcut: "Ctrl+X",
       onClick: () => {
         document.execCommand("cut");
@@ -85,7 +121,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
     {
       key: "copy",
       icon: <ClipboardRegular />,
-      label: t("contextMenu.copy"),
+      label: labels.copy,
       shortcut: "Ctrl+C",
       onClick: () => {
         document.execCommand("copy");
@@ -95,7 +131,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
     {
       key: "paste",
       icon: <ClipboardPasteRegular />,
-      label: t("contextMenu.paste"),
+      label: labels.paste,
       shortcut: "Ctrl+V",
       onClick: () => {
         document.execCommand("paste");
@@ -106,7 +142,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
     {
       key: "selectAll",
       icon: <SelectAllOnRegular />,
-      label: t("contextMenu.selectAll"),
+      label: labels.selectAll,
       shortcut: "Ctrl+A",
       onClick: () => {
         document.execCommand("selectAll");
@@ -118,6 +154,7 @@ function useDefaultItems(dismiss: () => void): MenuItem[] {
 
 export function ContextMenu({
   items,
+  defaultLabels,
   children,
   disabled,
   className,
@@ -134,8 +171,14 @@ export function ContextMenu({
     }, 120);
   }, []);
 
+  // Merge consumer-provided labels with English defaults.
+  const labels: Required<ContextMenuDefaultLabels> = {
+    ...DEFAULT_LABELS,
+    ...defaultLabels,
+  };
+
   // Default text-editing items.
-  const defaultItems = useDefaultItems(dismiss);
+  const defaultItems = useDefaultItems(dismiss, labels);
   const effectiveItems = items ?? defaultItems;
 
   useEffect(() => {
