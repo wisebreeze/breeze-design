@@ -23,7 +23,17 @@
 ## 安装
 
 ```bash
+# npm
 npm install breeze-design
+
+# yarn
+yarn add breeze-design
+
+# pnpm
+pnpm add breeze-design
+
+# bun
+bun add breeze-design
 ```
 
 Peer 依赖：`react` 和 `react-dom`（>=18）。

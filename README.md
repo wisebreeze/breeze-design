@@ -23,7 +23,17 @@ Built for [BreezeLauncher](https://github.com/wisebreeze) and extracted as a sta
 ## Install
 
 ```bash
+# npm
 npm install breeze-design
+
+# yarn
+yarn add breeze-design
+
+# pnpm
+pnpm add breeze-design
+
+# bun
+bun add breeze-design
 ```
 
 Peer dependencies: `react` and `react-dom` (>=18).
