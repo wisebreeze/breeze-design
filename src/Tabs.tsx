@@ -253,7 +253,7 @@ const useStyles = makeStyles({
     height: "3px",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.brand,
-    zIndex: 0,
+    zIndex: 1,
     transitionProperty: "transform, width",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,

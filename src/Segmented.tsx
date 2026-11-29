@@ -96,7 +96,7 @@ const useStyles = makeStyles({
     left: "0",
     height: "100%",
     borderRadius: breeze.radius.full,
-    zIndex: 0,
+    zIndex: 1,
     // width + transform are set inline based on the active button's rect;
     // transition here drives the slide.
     transitionProperty: "transform, width, border-radius",
@@ -117,7 +117,7 @@ const useStyles = makeStyles({
     columnGap: "6px",
     pointerEvents: "none",
     position: "relative",
-    zIndex: 1,
+    zIndex: 2,
   },
   // ── Custom overlay scrollbar ──────────────────────────────────
   scrollTrack: {
