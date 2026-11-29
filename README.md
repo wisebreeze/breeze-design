@@ -100,8 +100,8 @@ Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔
 
 ## Star history
 
-<a href="https://star-history.com/#wisebreeze/breeze-design&Date">
-  <img src="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date" width="400" />
+<a href="https://next.ossinsight.io/widgets/official/analyze-repo-stars-history?repo_id=1476287934">
+  <img src="https://ossinsight-next-pingcap.vercel.app/widgets/official/analyze-repo-stars-history/thumbnail.png?repo_id=1476287934&image_size=auto&color_scheme=light" width="600" />
 </a>
 
 ## License
