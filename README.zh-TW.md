@@ -5,10 +5,6 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
 
-![Chrome](https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) | ![Edge](https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png) | ![Firefox](https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) | ![Safari](https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png)
---- | --- | --- | ---
-最新版 ✔ | 最新版 ✔ | 最新版 ✔ | 最新版 ✔
-
 [English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文
 
 一個 React 元件庫，基於 CSS 變數設計權杖，支援淺色/深色主題與強調色色階生成。
@@ -82,6 +78,12 @@ const styles = makeStyles({
 - `@griffel/react` —— CSS-in-JS 樣式引擎（`makeStyles` / `shorthands`）
 - 內嵌 SVG 圖示（提取自 Fluent System Icons，MIT）
 - CSS transition + `getBoundingClientRect` 測量，用於滑動指示器（Tabs、Segmented）和掛載/卸載動畫（Fab）——無動畫庫
+
+## 瀏覽器支援
+
+![Chrome](https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) | ![Edge](https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png) | ![Firefox](https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) | ![Safari](https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png) | ![Electron](https://raw.githubusercontent.com/alrra/browser-logos/master/src/electron/electron_48x48.png)
+--- | --- | --- | --- | ---
+最新版 ✔ | 最新版 ✔ | 最新版 ✔ | 最新版 ✔ | 最新版 ✔
 
 ## 授權條款
 

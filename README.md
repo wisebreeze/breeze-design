@@ -5,10 +5,6 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
 
-![Chrome](https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) | ![Edge](https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png) | ![Firefox](https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) | ![Safari](https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png)
---- | --- | --- | ---
-Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔
-
 English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 A React component library with CSS-variable design tokens, light/dark theming, and accent-color ramp generation.
@@ -82,6 +78,12 @@ const styles = makeStyles({
 - `@griffel/react` — CSS-in-JS style engine (`makeStyles` / `shorthands`)
 - Inline SVG icons (extracted from Fluent System Icons, MIT)
 - CSS transitions + `getBoundingClientRect` measurement for sliding indicators (Tabs, Segmented) and mount/unmount animations (Fab) — no animation library
+
+## Browser support
+
+![Chrome](https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) | ![Edge](https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png) | ![Firefox](https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) | ![Safari](https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png) | ![Electron](https://raw.githubusercontent.com/alrra/browser-logos/master/src/electron/electron_48x48.png)
+--- | --- | --- | --- | ---
+Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔
 
 ## License
 
