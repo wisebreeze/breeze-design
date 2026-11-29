@@ -40,7 +40,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────

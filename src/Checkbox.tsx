@@ -29,7 +29,7 @@
  */
 
 import { forwardRef, type ReactNode } from "react";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
 export type ChoiceSize = "sm" | "md" | "lg";

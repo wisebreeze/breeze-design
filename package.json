@@ -24,7 +24,7 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@fluentui/react-components": "^9.0.0",
+    "@griffel/react": "^1.7.8",
     "framer-motion": "^14.6.0"
   },
   "devDependencies": {

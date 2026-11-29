@@ -43,7 +43,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "framer-motion";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { AddRegular, DismissRegular, MoreHorizontalRegular } from "./icons";
 import { breeze } from "./tokens";
 import { Dropdown } from "./Dropdown";

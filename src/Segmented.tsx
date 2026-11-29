@@ -30,7 +30,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { useBreezeWindowSize } from "./Provider";
 

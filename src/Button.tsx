@@ -30,7 +30,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { useBreezeWindowSize } from "./Provider";
 import { Spinner } from "./Spinner";

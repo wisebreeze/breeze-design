@@ -13,7 +13,7 @@
  */
 
 import { useCallback } from "react";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
 const useStyles = makeStyles({

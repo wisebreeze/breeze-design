@@ -37,7 +37,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { Input, type InputProps } from "./Input";
 import { Menu, type MenuItem } from "./Menu";
 

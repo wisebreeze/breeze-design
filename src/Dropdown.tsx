@@ -33,7 +33,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { Button, type ButtonVariant, type ButtonSize } from "./Button";
 import { ChevronDownRegular } from "./icons";

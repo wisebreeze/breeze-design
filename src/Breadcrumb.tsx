@@ -34,7 +34,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { ChevronRightRegular, ChevronDownRegular } from "./icons";
 import { breeze } from "./tokens";
 import { Menu, type MenuItem } from "./Menu";

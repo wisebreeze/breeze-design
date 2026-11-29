@@ -20,7 +20,7 @@
 
 import { forwardRef, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { makeStyles } from "@fluentui/react-components";
+import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
 export type FabVariant = "primary" | "standard";
