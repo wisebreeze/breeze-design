@@ -45,6 +45,19 @@ const useStyles = makeStyles({
     display: "inline-flex",
     maxWidth: "100%",
   },
+  // Clip layer for the indicator — sits over the track, matching its
+  // shape (border-radius) and size, with overflow hidden so the indicator
+  // is clipped to the track bounds without being inside the scrolling
+  // container. Pointer events pass through to the buttons below.
+  indicatorClip: {
+    position: "absolute",
+    top: "0",
+    left: "0",
+    right: "0",
+    bottom: "0",
+    overflow: "hidden",
+    pointerEvents: "none",
+  },
   track: {
     display: "inline-flex",
     alignItems: "center",
@@ -326,22 +339,23 @@ export function Segmented({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Sliding indicator — rendered as a child of the wrapper (not the
-          scrolling track) so it stays fixed relative to the viewport and
-          is never clipped by the track's overflow. Its position is
-          measured from the active button's live getBoundingClientRect,
-          which already accounts for scroll position. */}
+      {/* Sliding indicator — wrapped in a clip layer that matches the
+          track's shape (border-radius) so the indicator is clipped to the
+          track bounds. The clip layer is a sibling of the track (not
+          inside it), so the indicator does not scroll with the content. */}
       {indicatorStyle && (
-        <div
-          className={`${styles.indicator} ${
-            variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
-          }`}
-          style={{
-            borderRadius: radius,
-            width: `${indicatorStyle.width}px`,
-            transform: `translateX(${indicatorStyle.x}px)`,
-          }}
-        />
+        <div className={styles.indicatorClip} style={{ borderRadius: radius }}>
+          <div
+            className={`${styles.indicator} ${
+              variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
+            }`}
+            style={{
+              borderRadius: radius,
+              width: `${indicatorStyle.width}px`,
+              transform: `translateX(${indicatorStyle.x}px)`,
+            }}
+          />
+        </div>
       )}
       <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
         style={{ borderRadius: radius }}
