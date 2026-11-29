@@ -1,11 +1,11 @@
 # Breeze Design
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文
-
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
+
+[English](./README.md) | [简体中文](./README.zh-CN.md) | 繁體中文
 
 一個 React 元件庫，基於 CSS 變數設計權杖，支援淺色/深色主題與強調色色階生成。
 

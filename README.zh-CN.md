@@ -1,11 +1,11 @@
 # Breeze Design
 
-[English](./README.md) | 简体中文 | [繁體中文](./README.zh-TW.md)
-
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
+
+[English](./README.md) | 简体中文 | [繁體中文](./README.zh-TW.md)
 
 一个 React 组件库，基于 CSS 变量设计令牌，支持浅色/深色主题与强调色色阶生成。
 
