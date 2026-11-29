@@ -1,5 +1,5 @@
 {
-  "name": "@wisebreeze/breeze-design",
+  "name": "@breeze-design/react",
   "version": "0.0.1",
   "description": "Breeze Design — a React component library with CSS-variable design tokens, light/dark theming, and accent-color ramp generation.",
   "license": "MIT",

@@ -24,16 +24,16 @@ Built for [BreezeLauncher](https://github.com/wisebreeze) and extracted as a sta
 
 ```bash
 # npm
-npm install @wisebreeze/breeze-design
+npm install @breeze-design/react
 
 # yarn
-yarn add @wisebreeze/breeze-design
+yarn add @breeze-design/react
 
 # pnpm
-pnpm add @wisebreeze/breeze-design
+pnpm add @breeze-design/react
 
 # bun
-bun add @wisebreeze/breeze-design
+bun add @breeze-design/react
 ```
 
 Peer dependencies: `react` and `react-dom` (>=18).
@@ -41,8 +41,8 @@ Peer dependencies: `react` and `react-dom` (>=18).
 ## Usage
 
 ```tsx
-import { BreezeProvider, Button, Card, Text } from "@wisebreeze/breeze-design";
-import "@wisebreeze/breeze-design/tokens.css";
+import { BreezeProvider, Button, Card, Text } from "@breeze-design/react";
+import "@breeze-design/react/tokens.css";
 
 function App() {
   return (
@@ -70,7 +70,7 @@ The two contexts are split so theme-only consumers don't re-render on resize, an
 Tokens are CSS custom properties scoped under `[data-breeze-theme]`. `BreezeProvider` sets the attribute on its wrapper div; portal-rendered components read the mirrored attribute on `<html>`.
 
 ```ts
-import { breeze, makeStyles } from "@wisebreeze/breeze-design";
+import { breeze, makeStyles } from "@breeze-design/react";
 
 const styles = makeStyles({
   root: {

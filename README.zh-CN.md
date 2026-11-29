@@ -24,16 +24,16 @@
 
 ```bash
 # npm
-npm install @wisebreeze/breeze-design
+npm install @breeze-design/react
 
 # yarn
-yarn add @wisebreeze/breeze-design
+yarn add @breeze-design/react
 
 # pnpm
-pnpm add @wisebreeze/breeze-design
+pnpm add @breeze-design/react
 
 # bun
-bun add @wisebreeze/breeze-design
+bun add @breeze-design/react
 ```
 
 Peer 依赖：`react` 和 `react-dom`（>=18）。
@@ -41,8 +41,8 @@ Peer 依赖：`react` 和 `react-dom`（>=18）。
 ## 用法
 
 ```tsx
-import { BreezeProvider, Button, Card, Text } from "@wisebreeze/breeze-design";
-import "@wisebreeze/breeze-design/tokens.css";
+import { BreezeProvider, Button, Card, Text } from "@breeze-design/react";
+import "@breeze-design/react/tokens.css";
 
 function App() {
   return (
@@ -70,7 +70,7 @@ function App() {
 令牌是作用域限定在 `[data-breeze-theme]` 下的 CSS 自定义属性。`BreezeProvider` 在其包裹层 div 上设置该属性；portal 渲染的组件则读取同步到 `<html>` 上的属性。
 
 ```ts
-import { breeze, makeStyles } from "@wisebreeze/breeze-design";
+import { breeze, makeStyles } from "@breeze-design/react";
 
 const styles = makeStyles({
   root: {
