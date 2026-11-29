@@ -323,7 +323,7 @@ const ClearIcon = () => (
   </svg>
 );
 
-export const Input = forwardRef<
+const Input = forwardRef<
   HTMLInputElement | HTMLTextAreaElement,
   InputProps
 >(function Input(
@@ -617,5 +617,13 @@ export const Input = forwardRef<
 });
 
 // Attach InputAI as Input.AI for the namespaced API (Input.AI).
+//
+// Object.assign produces a real intersection type
+//   ForwardRefExoticComponent<InputProps> & { AI: typeof InputAI }
+// so the generated .d.ts correctly exposes Input.AI. The previous
+// `as unknown as { AI: typeof InputAI }` cast was a runtime-only side
+// effect — the .AI property existed at runtime but was dropped from
+// type declarations, leaving consumers without Input.AI typing.
 import { InputAI } from "./InputAI";
-(Input as unknown as { AI: typeof InputAI }).AI = InputAI;
+const CompoundedInput = Object.assign(Input, { AI: InputAI });
+export { CompoundedInput as Input };

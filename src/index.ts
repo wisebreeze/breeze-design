@@ -32,6 +32,7 @@ export type { TextVariant } from "./Text";
 export { Text } from "./Text";
 export type { InputProps, InputAppearance, InputSize, InputStatus } from "./Input";
 export { Input } from "./Input";
+export type { QueuedMessage, InputAIProps } from "./InputAI";
 export type { SpinnerProps, SpinnerSize } from "./Spinner";
 export { Spinner } from "./Spinner";
 export type { SegmentedOption, SegmentedProps } from "./Segmented";
