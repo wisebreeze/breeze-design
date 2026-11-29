@@ -7,7 +7,6 @@
 
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
-[![GitHub stars](https://img.shields.io/github/stars/wisebreeze/breeze-design.svg?label=GitHub%20stars&color=blue)](https://github.com/wisebreeze/breeze-design)
 
 English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
