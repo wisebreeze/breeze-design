@@ -1,0 +1,706 @@
+/**
+ * BreezeTabs — tab list with sliding indicator, card mode and editable
+ * cards.
+ *
+ * API (aligned with the common Tabs pattern):
+ *   <Tabs
+ *     items={[
+ *       { key: "info", label: "Info", icon: <Icon/>, children: <Content/> },
+ *       { key: "mods", label: "Mods", children: <Content/> },
+ *     ]}
+ *     activeKey="info"
+ *     onChange={setKey}
+ *   />
+ *
+ * Features:
+ *   - items: array of { key, label, icon, disabled, children, closable }
+ *   - activeKey / defaultActiveKey (controlled / uncontrolled)
+ *   - type: "line" (default) | "card" | "editable-card"
+ *   - tabPlacement: "top" (default) | "bottom" | "left" | "right"
+ *   - size: "sm" | "md" (default) | "lg"
+ *   - centered: center the tab strip
+ *   - indicator: { size?, align? } for the line indicator
+ *   - addIcon / removeIcon / onEdit (editable-card)
+ *   - hideAdd: hide the add button on editable-card
+ *   - animated: boolean (default true) — slide the indicator
+ *   - destroyOnHidden: unmount inactive tab content
+ *   - more: { icon?, ... } overflow dropdown (when tabs overflow)
+ *   - Keyboard: Arrow keys, Home/End
+ *   - Sliding indicator via framer-motion layout animation
+ *   - Custom overlay scrollbar (same as Segmented)
+ *
+ * Backward compat: the old `options`/`value`/`onChange`/`orientation`
+ * API still works — it's mapped to items/activeKey internally.
+ */
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { motion } from "framer-motion";
+import { makeStyles } from "@fluentui/react-components";
+import { AddRegular, DismissRegular, MoreHorizontalRegular } from "@fluentui/react-icons";
+import { breeze } from "./tokens";
+import { Dropdown } from "./Dropdown";
+import type { MenuItem } from "./Menu";
+
+// ── Types ────────────────────────────────────────────────────────────
+
+export interface TabItem {
+  key: string;
+  label: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+  closable?: boolean;
+  children?: ReactNode;
+}
+
+export type TabsType = "line" | "card" | "editable-card";
+export type TabPlacement = "top" | "bottom" | "left" | "right";
+export type TabsSize = "sm" | "md" | "lg";
+
+export interface TabsIndicator {
+  /** Indicator thickness in px. */
+  size?: number;
+  /** Indicator alignment: "start" | "center" (default) | "end". */
+  align?: "start" | "center" | "end";
+}
+
+export interface TabsMore {
+  icon?: ReactNode;
+}
+
+// Backward-compat: old TabOption
+export interface TabOption {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+}
+
+export interface TabsProps {
+  /** New API: items with key/label/icon/children. */
+  items?: TabItem[];
+  /** New API: controlled active key. */
+  activeKey?: string;
+  /** New API: uncontrolled initial active key. */
+  defaultActiveKey?: string;
+  /** New API: fired when the active tab changes. */
+  onChange?: (key: string) => void;
+
+  /** Tab style. Default "line". */
+  type?: TabsType;
+  /** Tab bar placement. Default "top". */
+  tabPlacement?: TabPlacement;
+  /** Size preset. Default "md". */
+  size?: TabsSize;
+  /** Center the tab strip. */
+  centered?: boolean;
+  /** Indicator config (line type only). */
+  indicator?: TabsIndicator;
+  /** Add button icon (editable-card). */
+  addIcon?: ReactNode;
+  /** Remove button icon (editable-card). */
+  removeIcon?: ReactNode;
+  /** Hide the add button on editable-card. */
+  hideAdd?: boolean;
+  /** Fired on add/remove (editable-card). */
+  onEdit?: (action: "add" | "remove", key: string) => void;
+  /** Animate the indicator. Default true. */
+  animated?: boolean;
+  /** Unmount inactive tab content. Default false. */
+  destroyOnHidden?: boolean;
+  /** Overflow "more" dropdown config. */
+  more?: TabsMore;
+  className?: string;
+  style?: CSSProperties;
+
+  // ── Backward compat (old API) ──
+  options?: TabOption[];
+  value?: string;
+  orientation?: "horizontal" | "vertical";
+}
+
+// ── Styles ───────────────────────────────────────────────────────────
+
+const useStyles = makeStyles({
+  wrapper: {
+    position: "relative",
+    display: "flex",
+    minWidth: 0,
+    minHeight: 0,
+  },
+  wrapperHorizontal: { width: "100%", flexDirection: "column" },
+  wrapperVertical: { height: "100%", flexDirection: "row" },
+
+  // The scrollable strip.
+  strip: {
+    position: "relative",
+    display: "flex",
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  stripHorizontal: {
+    flexDirection: "row",
+    columnGap: "4px",
+    overflowX: "auto",
+    overflowY: "hidden",
+    paddingBottom: "3px",
+  },
+  stripVertical: {
+    flexDirection: "column",
+    rowGap: "2px",
+    overflowX: "hidden",
+    overflowY: "auto",
+    paddingRight: "4px",
+  },
+  stripCentered: { justifyContent: "center" },
+
+  // ── Tab button ──
+  tab: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    flexShrink: 0,
+    backgroundColor: "transparent",
+    border: "none",
+    borderRadius: breeze.radius.sm,
+    cursor: "pointer",
+    userSelect: "none",
+    whiteSpace: "nowrap",
+    fontFamily: breeze.font.family,
+    color: breeze.color.text2,
+    fontWeight: breeze.weight.normal,
+    transitionProperty: "color, background-color, font-weight, border-color",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":hover": {
+      color: breeze.color.text,
+      backgroundColor: breeze.color.cardHover,
+    },
+    ":focus-visible": {
+      outline: `2px solid ${breeze.color.brand}`,
+      outlineOffset: "-2px",
+    },
+  },
+  tabActive: {
+    color: breeze.color.text,
+    fontWeight: breeze.weight.semibold,
+    ":hover": {
+      color: breeze.color.text,
+      backgroundColor: breeze.color.cardHover,
+    },
+  },
+  tabDisabled: {
+    cursor: "not-allowed",
+    opacity: "0.4",
+    ":hover": {
+      color: breeze.color.text2,
+      backgroundColor: "transparent",
+    },
+  },
+
+  // ── Card type ──
+  // Card tabs use a border that appears/disappears on activation. The
+  // base tab transition includes border-color, which would animate the
+  // border on switch and cause a flash (none → solid can't transition
+  // smoothly). Override transitionProperty here to exclude border-color.
+  tabCard: {
+    borderRadius: `${breeze.radius.md} ${breeze.radius.md} 0 0`,
+    border: `1px solid ${breeze.color.stroke}`,
+    borderBottom: "none",
+    backgroundColor: breeze.color.surface2,
+    transitionProperty: "color, background-color, font-weight",
+    ":hover": {
+      backgroundColor: breeze.color.cardHover,
+    },
+  },
+  tabCardActive: {
+    backgroundColor: breeze.color.surface,
+    borderBottom: `1px solid ${breeze.color.surface}`,
+    // Negative margin bottom to overlap the content border below.
+    marginBottom: "-1px",
+    zIndex: 1,
+  },
+
+  // ── Sizes ──
+  smHorizontal: { height: "32px", paddingInline: "10px", columnGap: "6px", fontSize: breeze.text.xs },
+  mdHorizontal: { height: "36px", paddingInline: "14px", columnGap: "6px", fontSize: breeze.text.sm },
+  lgHorizontal: { height: "44px", paddingInline: "18px", columnGap: "8px", fontSize: breeze.text.base },
+  smVertical: { height: "32px", paddingInline: "12px", columnGap: "6px", fontSize: breeze.text.xs },
+  mdVertical: { height: "36px", paddingInline: "12px", columnGap: "6px", fontSize: breeze.text.sm },
+  lgVertical: { height: "44px", paddingInline: "14px", columnGap: "8px", fontSize: breeze.text.base },
+
+  label: {
+    display: "inline-flex",
+    alignItems: "center",
+    columnGap: "6px",
+    pointerEvents: "none",
+    position: "relative",
+    zIndex: 1,
+  },
+
+  // ── Indicator (line type) ──
+  indicatorHorizontal: {
+    position: "absolute",
+    bottom: "0",
+    left: "8px",
+    right: "8px",
+    height: "3px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.brand,
+    zIndex: 0,
+  },
+  indicatorVertical: {
+    position: "absolute",
+    left: "0",
+    top: "8px",
+    bottom: "8px",
+    width: "3px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.brand,
+    zIndex: 2,
+  },
+
+  // ── Close button (editable-card) ──
+  closeBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "16px",
+    height: "16px",
+    marginLeft: "4px",
+    padding: "0",
+    border: "none",
+    borderRadius: breeze.radius.sm,
+    backgroundColor: "transparent",
+    color: breeze.color.text3,
+    cursor: "pointer",
+    pointerEvents: "auto",
+    ":hover": {
+      backgroundColor: breeze.color.cardHover,
+      color: breeze.color.text,
+    },
+  },
+
+  // ── Add button (editable-card) ──
+  addBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    height: "32px",
+    width: "32px",
+    padding: "0",
+    border: "none",
+    borderRadius: breeze.radius.sm,
+    backgroundColor: "transparent",
+    color: breeze.color.text2,
+    cursor: "pointer",
+    ":hover": {
+      backgroundColor: breeze.color.cardHover,
+      color: breeze.color.text,
+    },
+  },
+
+  // ── Content area ──
+  content: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+    overflow: "auto",
+  },
+  contentHorizontal: { borderTop: `1px solid ${breeze.color.stroke}` },
+  contentVertical: { borderLeft: `1px solid ${breeze.color.stroke}` },
+
+  // ── Custom overlay scrollbar ──
+  scrollTrackHorizontal: {
+    position: "absolute", bottom: "0", left: "0", right: "0", height: "6px",
+    pointerEvents: "none", display: "flex", alignItems: "flex-end",
+  },
+  scrollTrackVertical: {
+    position: "absolute", top: "0", right: "0", bottom: "0", width: "6px",
+    pointerEvents: "none", display: "flex", justifyContent: "flex-end",
+  },
+  scrollThumb: {
+    position: "absolute", borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.stroke, pointerEvents: "auto", cursor: "pointer",
+    transitionProperty: "background-color",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":hover": { backgroundColor: breeze.color.strokeStrong },
+  },
+  scrollThumbHorizontal: { bottom: "0", height: "2px" },
+  scrollThumbVertical: { right: "0", width: "2px" },
+  scrollThumbActiveHorizontal: { height: "6px", backgroundColor: breeze.color.strokeStrong },
+  scrollThumbActiveVertical: { width: "6px", backgroundColor: breeze.color.strokeStrong },
+});
+
+// ── Component ────────────────────────────────────────────────────────
+
+export function Tabs(props: TabsProps) {
+  const {
+    items: itemsProp,
+    activeKey: activeKeyProp,
+    defaultActiveKey,
+    onChange,
+    type = "line",
+    tabPlacement = "top",
+    size = "md",
+    centered = false,
+    indicator,
+    addIcon,
+    removeIcon,
+    hideAdd = false,
+    onEdit,
+    animated = true,
+    destroyOnHidden = false,
+    more,
+    className,
+    style,
+    // backward compat
+    options,
+    value,
+    orientation,
+  } = props;
+
+  const styles = useStyles();
+
+  // ── Normalize items from new API or old options ──
+  const items: TabItem[] = itemsProp ?? (options ?? []).map((o) => ({
+    key: o.value,
+    label: o.label,
+    icon: o.icon,
+    disabled: o.disabled,
+  }));
+
+  // ── Orientation from tabPlacement or backward-compat orientation ──
+  const isVertical = tabPlacement === "left" || tabPlacement === "right" || orientation === "vertical";
+  const isBottom = tabPlacement === "bottom";
+
+  // ── Active key (controlled / uncontrolled) ──
+  // Backward compat: old API uses `value` instead of `activeKey`.
+  const controlledKey = activeKeyProp ?? value;
+  const [internalKey, setInternalKey] = useState<string>(
+    controlledKey ?? defaultActiveKey ?? items[0]?.key ?? "",
+  );
+  const activeKey = controlledKey ?? internalKey;
+
+  const setActive = useCallback((key: string) => {
+    if (activeKeyProp === undefined) setInternalKey(key);
+    onChange?.(key);
+  }, [activeKeyProp, onChange]);
+
+  // ── Unique layoutId for the indicator ──
+  const layoutUid = useId();
+  const indicatorLayoutId = `breeze-tabs-indicator-${layoutUid}`;
+
+  const stripRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Map<string, HTMLElement>>(new Map());
+
+  // ── Scrollbar state ──
+  const [thumbLen, setThumbLen] = useState(0);
+  const [thumbPos, setThumbPos] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const dragStart = useRef<{ mouse: number; scroll: number } | null>(null);
+
+  const updateThumb = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    if (isVertical) {
+      const { scrollHeight, clientHeight, scrollTop } = el;
+      if (scrollHeight <= clientHeight) { setThumbLen(0); return; }
+      const trackLen = clientHeight;
+      const ratio = trackLen / scrollHeight;
+      const len = Math.max(ratio * trackLen, 24);
+      const maxScroll = scrollHeight - clientHeight;
+      const pos = maxScroll > 0 ? (scrollTop / maxScroll) * (trackLen - len) : 0;
+      setThumbLen(len); setThumbPos(pos);
+    } else {
+      const { scrollWidth, clientWidth, scrollLeft } = el;
+      if (scrollWidth <= clientWidth) { setThumbLen(0); return; }
+      const trackLen = clientWidth;
+      const ratio = trackLen / scrollWidth;
+      const len = Math.max(ratio * trackLen, 24);
+      const maxScroll = scrollWidth - clientWidth;
+      const pos = maxScroll > 0 ? (scrollLeft / maxScroll) * (trackLen - len) : 0;
+      setThumbLen(len); setThumbPos(pos);
+    }
+  }, [isVertical]);
+
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    updateThumb();
+    const onScroll = () => updateThumb();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = new ResizeObserver(() => updateThumb());
+    ro.observe(el);
+    return () => { el.removeEventListener("scroll", onScroll); ro.disconnect(); };
+  }, [updateThumb, items]);
+
+  // ── Keep active tab in view ──
+  useEffect(() => {
+    const el = stripRef.current;
+    const tab = tabRefs.current.get(activeKey);
+    if (!el || !tab) return;
+    const tabRect = tab.getBoundingClientRect();
+    const stripRect = el.getBoundingClientRect();
+    if (isVertical) {
+      if (tabRect.top < stripRect.top) el.scrollTop -= stripRect.top - tabRect.top + 4;
+      else if (tabRect.bottom > stripRect.bottom) el.scrollTop += tabRect.bottom - stripRect.bottom + 4;
+    } else {
+      if (tabRect.left < stripRect.left) el.scrollLeft -= stripRect.left - tabRect.left + 4;
+      else if (tabRect.right > stripRect.right) el.scrollLeft += tabRect.right - stripRect.right + 4;
+    }
+  }, [activeKey, isVertical, items]);
+
+  // ── Wheel ──
+  const handleWheel = (e: React.WheelEvent) => {
+    const el = stripRef.current;
+    if (!el || isVertical) return;
+    if (e.deltaY !== 0 && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+  };
+
+  // ── Thumb drag ──
+  const handleThumbMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = stripRef.current;
+    if (!el) return;
+    dragStart.current = {
+      mouse: isVertical ? e.clientY : e.clientX,
+      scroll: isVertical ? el.scrollTop : el.scrollLeft,
+    };
+    setDragging(true);
+  };
+
+  useEffect(() => {
+    if (!dragging) return;
+    const onMove = (e: MouseEvent) => {
+      const el = stripRef.current;
+      if (!el || !dragStart.current) return;
+      const dx = (isVertical ? e.clientY : e.clientX) - dragStart.current.mouse;
+      if (isVertical) {
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        const thumbRange = el.clientHeight - thumbLen;
+        if (thumbRange > 0) el.scrollTop = dragStart.current.scroll + dx * (maxScroll / thumbRange);
+      } else {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        const thumbRange = el.clientWidth - thumbLen;
+        if (thumbRange > 0) el.scrollLeft = dragStart.current.scroll + dx * (maxScroll / thumbRange);
+      }
+    };
+    const onUp = () => { setDragging(false); dragStart.current = null; };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+  }, [dragging, thumbLen, isVertical]);
+
+  // ── Keyboard ──
+  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    const next = (delta: number) => {
+      const n = items.length;
+      let i = idx;
+      for (let step = 0; step < n; step++) {
+        i = (i + delta + n) % n;
+        if (!items[i].disabled) {
+          setActive(items[i].key);
+          tabRefs.current.get(items[i].key)?.focus();
+          break;
+        }
+      }
+    };
+    if (isVertical) {
+      if (e.key === "ArrowDown") { e.preventDefault(); next(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); next(-1); }
+    } else {
+      if (e.key === "ArrowRight") { e.preventDefault(); next(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); next(-1); }
+    }
+    if (e.key === "Home") {
+      e.preventDefault();
+      const first = items.find((o) => !o.disabled);
+      if (first) { setActive(first.key); tabRefs.current.get(first.key)?.focus(); }
+    } else if (e.key === "End") {
+      e.preventDefault();
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (!items[i].disabled) { setActive(items[i].key); tabRefs.current.get(items[i].key)?.focus(); break; }
+      }
+    }
+  };
+
+  const sizeClass = isVertical
+    ? size === "sm" ? styles.smVertical : size === "lg" ? styles.lgVertical : styles.mdVertical
+    : size === "sm" ? styles.smHorizontal : size === "lg" ? styles.lgHorizontal : styles.mdHorizontal;
+
+  const showThumb = thumbLen > 0;
+  const thumbActive = hovered || dragging;
+  const isCard = type === "card" || type === "editable-card";
+  const isEditable = type === "editable-card";
+
+  // ── Overflow "more" dropdown items ──
+  const moreItems: MenuItem[] = items.map((it) => ({
+    key: it.key,
+    type: "action" as const,
+    icon: it.icon,
+    label: typeof it.label === "string" ? it.label : it.key,
+    disabled: it.disabled,
+    selected: it.key === activeKey,
+    onClick: () => setActive(it.key),
+  }));
+
+  // ── Content ──
+  const activeItem = items.find((it) => it.key === activeKey);
+
+  // ── Layout: strip + content, order depends on placement ──
+  const stripEl = (
+    <div
+      className={[
+        styles.wrapper,
+        isVertical ? styles.wrapperVertical : styles.wrapperHorizontal,
+        className ?? "",
+      ].join(" ")}
+      style={style}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div
+        ref={stripRef}
+        className={[
+          styles.strip,
+          isVertical ? styles.stripVertical : styles.stripHorizontal,
+          centered ? styles.stripCentered : "",
+        ].join(" ")}
+        onWheel={handleWheel}
+        role="tablist"
+        aria-orientation={isVertical ? "vertical" : "horizontal"}
+      >
+        {items.map((opt, idx) => {
+          const active = opt.key === activeKey;
+          return (
+            <div
+              key={opt.key}
+              ref={(el) => { if (el) tabRefs.current.set(opt.key, el); else tabRefs.current.delete(opt.key); }}
+              role="tab"
+              aria-selected={active}
+              aria-disabled={opt.disabled || undefined}
+              tabIndex={opt.disabled ? -1 : (active ? 0 : -1)}
+              className={[
+                styles.tab,
+                sizeClass,
+                active ? styles.tabActive : "",
+                opt.disabled ? styles.tabDisabled : "",
+                isCard ? styles.tabCard : "",
+                isCard && active ? styles.tabCardActive : "",
+              ].join(" ")}
+              onClick={() => { if (!opt.disabled) setActive(opt.key); }}
+              onKeyDown={(e) => {
+                if (!opt.disabled && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  setActive(opt.key);
+                }
+                handleKeyDown(e, idx);
+              }}
+            >
+              {active && !isCard && animated && (
+                <motion.div
+                  layoutId={indicatorLayoutId}
+                  className={isVertical ? styles.indicatorVertical : styles.indicatorHorizontal}
+                  style={indicator?.size ? { [isVertical ? "width" : "height"]: `${indicator.size}px` } : undefined}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                />
+              )}
+              <span className={styles.label}>
+                {opt.icon}
+                {opt.label}
+              </span>
+              {isEditable && opt.closable !== false && (
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  aria-label="Close tab"
+                  onClick={(e) => { e.stopPropagation(); onEdit?.("remove", opt.key); }}
+                >
+                  {removeIcon ?? <DismissRegular fontSize={10} />}
+                </button>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Add button (editable-card) */}
+        {isEditable && !hideAdd && (
+          <button
+            type="button"
+            className={styles.addBtn}
+            aria-label="Add tab"
+            onClick={() => onEdit?.("add", "")}
+          >
+            {addIcon ?? <AddRegular fontSize={16} />}
+          </button>
+        )}
+
+        {/* More (overflow) */}
+        {showThumb && more && (
+          <Dropdown items={moreItems} icon={more.icon ?? <MoreHorizontalRegular />} />
+        )}
+      </div>
+
+      {/* Custom overlay scrollbar */}
+      {showThumb && (
+        <div className={isVertical ? styles.scrollTrackVertical : styles.scrollTrackHorizontal}>
+          <div
+            className={[
+              styles.scrollThumb,
+              isVertical ? styles.scrollThumbVertical : styles.scrollThumbHorizontal,
+              thumbActive ? (isVertical ? styles.scrollThumbActiveVertical : styles.scrollThumbActiveHorizontal) : "",
+            ].join(" ")}
+            style={isVertical
+              ? { height: `${thumbLen}px`, transform: `translateY(${thumbPos}px)` }
+              : { width: `${thumbLen}px`, transform: `translateX(${thumbPos}px)` }}
+            onMouseDown={handleThumbMouseDown}
+          />
+        </div>
+      )}
+    </div>
+  );
+
+  const contentEl = activeItem?.children != null && (
+    <div className={[styles.content, isVertical ? styles.contentVertical : styles.contentHorizontal].join(" ")}>
+      {destroyOnHidden
+        ? activeItem.children
+        : items.map((it) => (
+            <div key={it.key} style={{ display: it.key === activeKey ? "block" : "none" }}>
+              {it.children}
+            </div>
+          ))}
+    </div>
+  );
+
+  // For bottom placement, content goes first; for top/left/right, strip first.
+  if (isBottom) {
+    return (
+      <div className={styles.wrapperHorizontal}>
+        {contentEl}
+        {stripEl}
+      </div>
+    );
+  }
+
+  return (
+    <div className={[styles.wrapper, isVertical ? styles.wrapperVertical : styles.wrapperHorizontal].join(" ")}>
+      {stripEl}
+      {contentEl}
+    </div>
+  );
+}

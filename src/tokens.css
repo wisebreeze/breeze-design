@@ -1,0 +1,296 @@
+/**
+ * Breeze Design — design tokens.
+ *
+ * CSS custom properties scoped under [data-breeze-theme]. BreezeProvider
+ * sets data-breeze-theme="light" or "dark" on its wrapper div, and the
+ * matching token set cascades to all Breeze components inside.
+ *
+ * Tokens are grouped: color, spacing, radius, typography, shadow, motion.
+ *
+ * A :root copy of the light token set is also exported so that
+ * portal-rendered Breeze components (e.g. Menu, which mounts on
+ * document.body via createPortal and therefore escapes the BreezeProvider
+ * subtree) still resolve the CSS variables. The BreezeProvider-scoped
+ * rules below override these for the in-tree content when a dark theme
+ * is active; portals that need dark values read the data-breeze-theme
+ * attribute that BreezeProvider also mirrors onto <html>.
+ */
+
+:root {
+  /* ── Brand ─────────────────────────────────────────────── */
+  --breeze-brand: #0a6cff;
+  --breeze-brand-hover: #0058d4;
+  --breeze-brand-pressed: #004bb3;
+  --breeze-brand-soft: rgba(10, 108, 255, 0.10);
+  --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
+
+  /* ── Danger (hover/pressed derived for button states) ──── */
+  --breeze-danger-hover: #c82336;
+  --breeze-danger-pressed: #a51d2c;
+
+  /* ── Surface ───────────────────────────────────────────── */
+  --breeze-bg: #f5f6f8;
+  --breeze-surface: #ffffff;
+  --breeze-surface-2: #eef0f3;
+  --breeze-card: #ffffff;
+  --breeze-card-hover: #eef0f3;
+  --breeze-elevated: #ffffff;
+  --breeze-overlay: rgba(0, 0, 0, 0.45);
+
+  /* ── Stroke ────────────────────────────────────────────── */
+  --breeze-stroke: #d1d5db;
+  --breeze-stroke-strong: #9ca3af;
+
+  /* ── Text ──────────────────────────────────────────────── */
+  --breeze-text: #1a1a1a;
+  --breeze-text-2: #5a5a5a;
+  --breeze-text-3: #8a8a8a;
+  --breeze-text-on-brand: #ffffff;
+
+  /* ── Status ────────────────────────────────────────────── */
+  --breeze-success: #16a34a;
+  --breeze-success-soft: rgba(22, 163, 74, 0.14);
+  --breeze-warning: #ca7400;
+  --breeze-warning-soft: rgba(202, 116, 0, 0.14);
+  --breeze-danger: #e62d42;
+  --breeze-danger-soft: rgba(230, 45, 66, 0.14);
+  --breeze-accent: #8957e5;
+  --breeze-accent-soft: rgba(137, 87, 229, 0.16);
+
+  /* ── Spacing ───────────────────────────────────────────── */
+  --breeze-space-xs: 4px;
+  --breeze-space-sm: 8px;
+  --breeze-space-md: 12px;
+  --breeze-space-lg: 16px;
+  --breeze-space-xl: 24px;
+  --breeze-space-2xl: 32px;
+
+  /* ── Radius ────────────────────────────────────────────── */
+  --breeze-radius-sm: 4px;
+  --breeze-radius-md: 8px;
+  --breeze-radius-lg: 12px;
+  --breeze-radius-full: 9999px;
+
+  /* ── Typography ────────────────────────────────────────── */
+  --breeze-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --breeze-font-mono: "Cascadia Code", "Sarasa Mono SC", monospace;
+  --breeze-text-xs: 11px;
+  --breeze-text-sm: 13px;
+  --breeze-text-base: 14px;
+  --breeze-text-md: 15px;
+  --breeze-text-lg: 16px;
+  --breeze-text-xl: 20px;
+  --breeze-text-2xl: 24px;
+  --breeze-text-3xl: 32px;
+  --breeze-weight-normal: 400;
+  --breeze-weight-medium: 500;
+  --breeze-weight-semibold: 600;
+  --breeze-weight-bold: 700;
+
+  /* ── Shadow ────────────────────────────────────────────── */
+  --breeze-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --breeze-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --breeze-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  /* ── Motion ────────────────────────────────────────────── */
+  --breeze-duration-fast: 120ms;
+  --breeze-duration-normal: 200ms;
+  --breeze-duration-slow: 320ms;
+  --breeze-ease: cubic-bezier(0.33, 0, 0.67, 1);
+  --breeze-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-breeze-theme] {
+  /* ── Brand ─────────────────────────────────────────────── */
+  --breeze-brand: #0a6cff;
+  --breeze-brand-hover: #0058d4;
+  --breeze-brand-pressed: #004bb3;
+  --breeze-brand-soft: rgba(10, 108, 255, 0.10);
+  --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
+
+  /* ── Danger (hover/pressed derived for button states) ──── */
+  --breeze-danger-hover: #c82336;
+  --breeze-danger-pressed: #a51d2c;
+
+  /* ── Surface ───────────────────────────────────────────── */
+  --breeze-bg: #f5f6f8;
+  --breeze-surface: #ffffff;
+  --breeze-surface-2: #eef0f3;
+  --breeze-card: #ffffff;
+  --breeze-card-hover: #eef0f3;
+  --breeze-elevated: #ffffff;
+  --breeze-overlay: rgba(0, 0, 0, 0.45);
+
+  /* ── Stroke ────────────────────────────────────────────── */
+  --breeze-stroke: #d1d5db;
+  --breeze-stroke-strong: #9ca3af;
+
+  /* ── Text ──────────────────────────────────────────────── */
+  --breeze-text: #1a1a1a;
+  --breeze-text-2: #5a5a5a;
+  --breeze-text-3: #8a8a8a;
+  --breeze-text-on-brand: #ffffff;
+
+  /* ── Status ────────────────────────────────────────────── */
+  --breeze-success: #16a34a;
+  --breeze-success-soft: rgba(22, 163, 74, 0.14);
+  --breeze-warning: #ca7400;
+  --breeze-warning-soft: rgba(202, 116, 0, 0.14);
+  --breeze-danger: #e62d42;
+  --breeze-danger-soft: rgba(230, 45, 66, 0.14);
+  --breeze-accent: #8957e5;
+  --breeze-accent-soft: rgba(137, 87, 229, 0.16);
+
+  /* ── Spacing ───────────────────────────────────────────── */
+  --breeze-space-xs: 4px;
+  --breeze-space-sm: 8px;
+  --breeze-space-md: 12px;
+  --breeze-space-lg: 16px;
+  --breeze-space-xl: 24px;
+  --breeze-space-2xl: 32px;
+
+  /* ── Radius ────────────────────────────────────────────── */
+  --breeze-radius-sm: 4px;
+  --breeze-radius-md: 8px;
+  --breeze-radius-lg: 12px;
+  --breeze-radius-full: 9999px;
+
+  /* ── Typography ────────────────────────────────────────── */
+  --breeze-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --breeze-font-mono: "Cascadia Code", "Sarasa Mono SC", monospace;
+  --breeze-text-xs: 11px;
+  --breeze-text-sm: 13px;
+  --breeze-text-base: 14px;
+  --breeze-text-md: 15px;
+  --breeze-text-lg: 16px;
+  --breeze-text-xl: 20px;
+  --breeze-text-2xl: 24px;
+  --breeze-text-3xl: 32px;
+  --breeze-weight-normal: 400;
+  --breeze-weight-medium: 500;
+  --breeze-weight-semibold: 600;
+  --breeze-weight-bold: 700;
+
+  /* ── Shadow ────────────────────────────────────────────── */
+  --breeze-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --breeze-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --breeze-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  /* ── Motion ────────────────────────────────────────────── */
+  --breeze-duration-fast: 120ms;
+  --breeze-duration-normal: 200ms;
+  --breeze-duration-slow: 320ms;
+  --breeze-ease: cubic-bezier(0.33, 0, 0.67, 1);
+  --breeze-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Inline overlay scrollbar for horizontal scroll containers ─────────
+ * Uses overflow:overlay so the bar floats over content without taking
+ * vertical space. Very thin (2px) at rest, expands to 6px on hover.
+ * No arrow buttons. Used by Segmented when segments overflow.
+ */
+.breeze-scroll-x {
+  overflow-x: auto;
+  overflow-x: overlay; /* Chromium/WebView2: overlay = no space taken */
+  scrollbar-width: thin;
+  scrollbar-color: var(--breeze-stroke) transparent;
+}
+.breeze-scroll-x::-webkit-scrollbar {
+  height: 2px;
+  background: transparent;
+}
+.breeze-scroll-x:hover::-webkit-scrollbar {
+  height: 6px;
+}
+.breeze-scroll-x::-webkit-scrollbar-thumb {
+  background: var(--breeze-stroke);
+  border-radius: 3px;
+}
+.breeze-scroll-x:hover::-webkit-scrollbar-thumb {
+  background: var(--breeze-stroke-strong);
+}
+.breeze-scroll-x::-webkit-scrollbar-track {
+  background: transparent;
+}
+.breeze-scroll-x::-webkit-scrollbar-button,
+.breeze-scroll-x::-webkit-scrollbar-button:start,
+.breeze-scroll-x::-webkit-scrollbar-button:end {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
+/* ── Thin vertical scrollbar for scrollable textareas ────────────────
+ * Same visual language as breeze-scroll-x: 2px at rest, 6px on hover,
+ * no arrow buttons. Used by Input (multiline) and InputAI.
+ */
+.breeze-scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--breeze-stroke) transparent;
+}
+.breeze-scroll-y::-webkit-scrollbar {
+  width: 2px;
+  background: transparent;
+}
+.breeze-scroll-y:hover::-webkit-scrollbar {
+  width: 6px;
+}
+.breeze-scroll-y::-webkit-scrollbar-thumb {
+  background: var(--breeze-stroke);
+  border-radius: 3px;
+}
+.breeze-scroll-y:hover::-webkit-scrollbar-thumb {
+  background: var(--breeze-stroke-strong);
+}
+.breeze-scroll-y::-webkit-scrollbar-track {
+  background: transparent;
+}
+.breeze-scroll-y::-webkit-scrollbar-button,
+.breeze-scroll-y::-webkit-scrollbar-button:start,
+.breeze-scroll-y::-webkit-scrollbar-button:end {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
+[data-breeze-theme="dark"] {
+  --breeze-brand: #3b8aff;
+  --breeze-brand-hover: #2a7af0;
+  --breeze-brand-pressed: #1f6fe0;
+  --breeze-brand-soft: rgba(59, 138, 255, 0.14);
+  --breeze-brand-stroke: rgba(59, 138, 255, 0.30);
+
+  --breeze-danger-hover: #d63a4d;
+  --breeze-danger-pressed: #b8303f;
+
+  --breeze-bg: #1a1a1a;
+  --breeze-surface: #242424;
+  --breeze-surface-2: #2d2d2d;
+  --breeze-card: #242424;
+  --breeze-card-hover: #2d2d2d;
+  --breeze-elevated: #3a3a3a;
+  --breeze-overlay: rgba(0, 0, 0, 0.65);
+
+  --breeze-stroke: #3a3a3a;
+  --breeze-stroke-strong: #525252;
+
+  --breeze-text: #f0f0f0;
+  --breeze-text-2: #b0b0b0;
+  --breeze-text-3: #808080;
+  --breeze-text-on-brand: #ffffff;
+
+  --breeze-success: #2ea043;
+  --breeze-success-soft: rgba(46, 160, 67, 0.18);
+  --breeze-warning: #d29922;
+  --breeze-warning-soft: rgba(210, 153, 34, 0.18);
+  --breeze-danger: #e62d42;
+  --breeze-danger-soft: rgba(230, 45, 66, 0.18);
+  --breeze-accent: #a374f0;
+  --breeze-accent-soft: rgba(163, 116, 240, 0.18);
+
+  --breeze-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --breeze-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --breeze-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.3);
+}

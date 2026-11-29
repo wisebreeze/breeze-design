@@ -1,0 +1,370 @@
+/**
+ * BreezeButton — native button for the Breeze design system.
+ *
+ * Five variants (per the design spec, Ant-Design-aligned):
+ *   - primary : solid brand fill, white text
+ *   - default : solid stroke border, transparent bg
+ *   - dashed  : dashed stroke border, transparent bg
+ *   - text    : no border, no fill — plain text
+ *   - link    : brand-colored text, underline on hover
+ *
+ * Cross-cutting props:
+ *   - danger  : swaps brand → danger red for primary/default/dashed,
+ *               and text color → danger red for text/link
+ *   - loading : shows an inline SVG spinner (replaces the leading icon),
+ *               disables pointer events, keeps label visible
+ *   - disabled: muted appearance, no pointer events
+ *   - size    : sm | md | lg
+ *   - icon    : ReactNode placed before (or after) the label
+ *   - iconPosition : "start" | "end"
+ *
+ * Content:
+ *   - children : text or any custom ReactNode
+ *   - icon-only buttons: pass `icon` without children (auto square padding)
+ *
+ * Renders a native <button> — no Fluent UI dependency.
+ */
+
+import {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { makeStyles } from "@fluentui/react-components";
+import { breeze } from "./tokens";
+import { useBreezeWindowSize } from "./Provider";
+import { Spinner } from "./Spinner";
+
+export type ButtonVariant = "primary" | "default" | "dashed" | "text" | "link";
+export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonIconPosition = "start" | "end";
+
+export interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
+  /** Visual style. */
+  variant?: ButtonVariant;
+  /** Size preset. */
+  size?: ButtonSize;
+  /** Danger state — uses red instead of brand. */
+  danger?: boolean;
+  /** Loading state — shows spinner, disables interaction. */
+  loading?: boolean;
+  /** Icon element placed alongside the label. */
+  icon?: ReactNode;
+  /** Icon placement relative to the label. */
+  iconPosition?: ButtonIconPosition;
+  children?: ReactNode;
+}
+
+const useStyles = makeStyles({
+  root: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    columnGap: "6px",
+    borderRadius: breeze.radius.md,
+    // Use the border shorthand — Griffel's makeStyles doesn't support
+    // borderStyle / borderWidth / borderColor as individual properties.
+    border: `1px solid transparent`,
+    fontFamily: breeze.font.family,
+    fontWeight: breeze.weight.medium,
+    lineHeight: "1",
+    whiteSpace: "nowrap",
+    userSelect: "none",
+    cursor: "pointer",
+    transitionProperty: "background-color, color, border-color, border-radius, transform, opacity",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":active": { transform: "scale(0.98)" },
+    ":focus-visible": {
+      outline: `2px solid ${breeze.color.brand}`,
+      outlineOffset: "2px",
+    },
+  },
+
+  // ── Sizes ──────────────────────────────────────────────
+  sm: {
+    height: "28px",
+    paddingInline: "12px",
+    fontSize: breeze.text.xs,
+  },
+  md: {
+    height: "32px",
+    paddingInline: "16px",
+    fontSize: breeze.text.sm,
+  },
+  lg: {
+    height: "40px",
+    paddingInline: "20px",
+    fontSize: breeze.text.base,
+  },
+  // Icon-only buttons get square padding (no label to space). They keep
+  // the same height as their labeled siblings so adjacent buttons in a
+  // row align; aspectRatio:1 makes the width match the height (square).
+  iconOnlySm: { height: "28px", aspectRatio: "1", paddingInline: "0" },
+  iconOnlyMd: { height: "32px", aspectRatio: "1", paddingInline: "0" },
+  iconOnlyLg: { height: "40px", aspectRatio: "1", paddingInline: "0" },
+
+  // ── Primary ────────────────────────────────────────────
+  primary: {
+    backgroundColor: breeze.color.brand,
+    color: breeze.color.textOnBrand,
+    ":hover": { backgroundColor: breeze.color.brandHover },
+    ":active": { backgroundColor: breeze.color.brandPressed },
+  },
+  primaryDanger: {
+    backgroundColor: breeze.color.danger,
+    color: breeze.color.textOnBrand,
+    ":hover": { backgroundColor: breeze.color.dangerHover },
+    ":active": { backgroundColor: breeze.color.dangerPressed },
+  },
+
+  // ── Default (solid border) ─────────────────────────────
+  default: {
+    backgroundColor: "transparent",
+    color: breeze.color.text,
+    // `&&` lifts specificity above root's `border: 1px solid transparent`
+    // so the visible border always wins.
+    "&&": {
+      border: `1px solid ${breeze.color.stroke}`,
+    },
+    ":hover": {
+      "&&": {
+        border: `1px solid ${breeze.color.brand}`,
+      },
+      color: breeze.color.brand,
+    },
+    ":active": {
+      "&&": {
+        border: `1px solid ${breeze.color.brandPressed}`,
+      },
+      color: breeze.color.brandPressed,
+    },
+  },
+  defaultDanger: {
+    backgroundColor: "transparent",
+    color: breeze.color.danger,
+    "&&": {
+      border: `1px solid ${breeze.color.danger}`,
+    },
+    ":hover": {
+      backgroundColor: breeze.color.dangerSoft,
+    },
+    ":active": {
+      "&&": {
+        border: `1px solid ${breeze.color.dangerPressed}`,
+      },
+      color: breeze.color.dangerPressed,
+    },
+  },
+
+  // ── Dashed ─────────────────────────────────────────────
+  dashed: {
+    backgroundColor: "transparent",
+    color: breeze.color.text,
+    "&&": {
+      border: `1px dashed ${breeze.color.stroke}`,
+    },
+    ":hover": {
+      "&&": {
+        border: `1px dashed ${breeze.color.brand}`,
+      },
+      color: breeze.color.brand,
+    },
+    ":active": {
+      "&&": {
+        border: `1px dashed ${breeze.color.brandPressed}`,
+      },
+      color: breeze.color.brandPressed,
+    },
+  },
+  dashedDanger: {
+    backgroundColor: "transparent",
+    color: breeze.color.danger,
+    "&&": {
+      border: `1px dashed ${breeze.color.danger}`,
+    },
+    ":hover": { backgroundColor: breeze.color.dangerSoft },
+    ":active": {
+      "&&": {
+        border: `1px dashed ${breeze.color.dangerPressed}`,
+      },
+      color: breeze.color.dangerPressed,
+    },
+  },
+
+  // ── Text ────────────────────────────────────────────────
+  text: {
+    backgroundColor: "transparent",
+    color: breeze.color.text,
+    border: "1px solid transparent",
+    ":hover": {
+      backgroundColor: breeze.color.cardHover,
+      color: breeze.color.brand,
+    },
+    ":active": {
+      backgroundColor: breeze.color.surface2,
+      color: breeze.color.brandPressed,
+    },
+  },
+  textDanger: {
+    backgroundColor: "transparent",
+    color: breeze.color.danger,
+    border: "1px solid transparent",
+    ":hover": {
+      backgroundColor: breeze.color.dangerSoft,
+    },
+    ":active": {
+      color: breeze.color.dangerPressed,
+    },
+  },
+
+  // ── Link ────────────────────────────────────────────────
+  link: {
+    backgroundColor: "transparent",
+    color: breeze.color.brand,
+    border: "1px solid transparent",
+    height: "auto",
+    paddingInline: "0",
+    ":hover": {
+      color: breeze.color.brandHover,
+      textDecoration: "underline",
+    },
+    ":active": {
+      color: breeze.color.brandPressed,
+    },
+  },
+  linkDanger: {
+    backgroundColor: "transparent",
+    color: breeze.color.danger,
+    border: "1px solid transparent",
+    height: "auto",
+    paddingInline: "0",
+    ":hover": {
+      color: breeze.color.dangerHover,
+      textDecoration: "underline",
+    },
+    ":active": {
+      color: breeze.color.dangerPressed,
+    },
+  },
+
+  // ── States ──────────────────────────────────────────────
+  disabled: {
+    cursor: "not-allowed",
+    opacity: "0.45",
+    ":active": { transform: "none" },
+  },
+  loading: {
+    cursor: "default",
+    ":active": { transform: "none" },
+  },
+
+  // ── Content layout ─────────────────────────────────────
+  content: {
+    display: "inline-flex",
+    alignItems: "center",
+    columnGap: "6px",
+  },
+  spinner: {
+    width: "1em",
+    height: "1em",
+    flexShrink: 0,
+    animationName: {
+      "100%": { transform: "rotate(360deg)" },
+    },
+    animationDuration: "0.6s",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  },
+});
+
+function variantClass(
+  styles: ReturnType<typeof useStyles>,
+  variant: ButtonVariant,
+  danger: boolean,
+) {
+  switch (variant) {
+    case "primary":
+      return danger ? styles.primaryDanger : styles.primary;
+    case "default":
+      return danger ? styles.defaultDanger : styles.default;
+    case "dashed":
+      return danger ? styles.dashedDanger : styles.dashed;
+    case "text":
+      return danger ? styles.textDanger : styles.text;
+    case "link":
+      return danger ? styles.linkDanger : styles.link;
+  }
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button(
+    {
+      variant = "default",
+      size = "md",
+      danger = false,
+      loading = false,
+      disabled = false,
+      icon,
+      iconPosition = "start",
+      className,
+      children,
+      type = "button",
+      ...rest
+    },
+    ref,
+  ) {
+    const styles = useStyles();
+    const hasChildren = children !== undefined && children !== null && children !== "";
+    const isIconOnly = !!icon && !hasChildren;
+
+    // Responsive shape: desktop (large) uses a small corner radius for a
+    // crisp rectangular look; small/medium windows use a full capsule.
+    const { size: windowSize } = useBreezeWindowSize();
+    const radius =
+      windowSize === "large" ? breeze.radius.sm : breeze.radius.full;
+
+    // Icon-only buttons use square padding so the icon stays centered.
+    const sizeClass = isIconOnly
+      ? size === "sm" ? styles.iconOnlySm
+        : size === "lg" ? styles.iconOnlyLg
+        : styles.iconOnlyMd
+      : size === "sm" ? styles.sm
+        : size === "lg" ? styles.lg
+        : styles.md;
+
+    const showSpinner = loading;
+    const showIcon = icon && !showSpinner;
+    const iconAtEnd = iconPosition === "end";
+
+    const { style: restStyle, ...otherRest } = rest;
+
+    const classes = [
+      styles.root,
+      sizeClass,
+      variantClass(styles, variant, danger),
+      disabled && styles.disabled,
+      loading && styles.loading,
+      className,
+    ].filter(Boolean).join(" ");
+
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={classes}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        style={{ borderRadius: radius, ...restStyle }}
+        {...otherRest}
+      >
+        {showSpinner && <Spinner size="tiny" />}
+        {showIcon && !iconAtEnd && icon}
+        {hasChildren && <span className={styles.content}>{children}</span>}
+        {showIcon && iconAtEnd && icon}
+      </button>
+    );
+  },
+);

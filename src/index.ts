@@ -1,0 +1,75 @@
+/**
+ * Breeze Design — barrel export.
+ *
+ * Import from "../breeze" (or "../../breeze" depending on depth):
+ *   import { Button, Card, Badge, Text } from "../breeze";
+ *
+ * Migration path:
+ *   1. Swap Fluent UI imports for Breeze equivalents one component at a time.
+ *   2. Breeze components that still delegate to Fluent UI are marked with a
+ *      comment in their source file. Replace the internals when ready.
+ *   3. Once all call sites use Breeze components, the Fluent UI dependency
+ *      can be removed.
+ */
+
+export { breeze } from "./tokens";
+export { generateBrandRamp } from "./colorUtils";
+export type { BrandRamp } from "./colorUtils";
+export type { BreezeThemeMode, BreezeResolvedTheme, BreezeWindowSize } from "./Provider";
+export {
+  BreezeProvider,
+  useBreezeTheme,
+  useBreezeWindowSize,
+  BREEZE_BREAKPOINTS,
+} from "./Provider";
+export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps } from "./Button";
+export { Button } from "./Button";
+export type { CardProps } from "./Card";
+export { Card } from "./Card";
+export type { BadgeVariant } from "./Badge";
+export { Badge } from "./Badge";
+export type { TextVariant } from "./Text";
+export { Text } from "./Text";
+export type { InputProps, InputAppearance, InputSize, InputStatus } from "./Input";
+export { Input } from "./Input";
+export type { SpinnerProps, SpinnerSize } from "./Spinner";
+export { Spinner } from "./Spinner";
+export type { SegmentedOption, SegmentedProps } from "./Segmented";
+export { Segmented } from "./Segmented";
+export type { SliderProps, SliderSize, SliderVariant } from "./Slider";
+export { Slider } from "./Slider";
+export type { PaginationProps } from "./Pagination";
+export { Pagination } from "./Pagination";
+export type { FabProps, FabVariant } from "./Fab";
+export { Fab } from "./Fab";
+export type { MenuItem, MenuAction, MenuDivider, MenuSubmenu, SubmenuTrigger } from "./Menu";
+export { Menu } from "./Menu";
+export type { DropdownProps, DropdownTrigger, DropdownAppearance } from "./Dropdown";
+export { Dropdown } from "./Dropdown";
+export type { TooltipPlacement, TooltipProps } from "./Tooltip";
+export { Tooltip } from "./Tooltip";
+export type { TabOption, TabItem, TabsType, TabPlacement, TabsSize, TabsIndicator, TabsMore, TabsProps } from "./Tabs";
+export { Tabs } from "./Tabs";
+export type { LinkTone, LinkProps } from "./Link";
+export { Link } from "./Link";
+export type { DividerOrientation, DividerVariant, DividerSpacing, DividerProps } from "./Divider";
+export { Divider } from "./Divider";
+export type { ChoiceSize, RadioProps } from "./Radio";
+export { Radio } from "./Radio";
+export type { CheckboxProps } from "./Checkbox";
+export { Checkbox } from "./Checkbox";
+export type { BreadcrumbItem, BreadcrumbMenu, BreadcrumbProps } from "./Breadcrumb";
+export { Breadcrumb } from "./Breadcrumb";
+export type { AutoCompleteOption, AutoCompleteProps } from "./AutoComplete";
+export { AutoComplete } from "./AutoComplete";
+export type { CascaderOption, CascaderProps } from "./Cascader";
+export { Cascader } from "./Cascader";
+export type { SplitterProps, SplitterPanelProps, SplitterLayout, ShowCollapsibleIconMode } from "./Splitter";
+export { Splitter as SplitterCompounded } from "./Splitter";
+export { SplitterPanel as Splitter } from "./Splitter";
+export type { AnchorProps, AnchorLinkItem, AnchorDirection } from "./Anchor";
+export { Anchor } from "./Anchor";
+export type { StepsProps, StepItem, StepStatus, StepsType, StepsOrientation, StepsTitlePlacement, StepsSize, StepsVariant, IconRenderInfo } from "./Steps";
+export { Steps } from "./Steps";
+export type { ContextMenuProps } from "./ContextMenu";
+export { ContextMenu } from "./ContextMenu";
