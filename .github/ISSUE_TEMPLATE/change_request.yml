@@ -1,0 +1,81 @@
+name: 🔧 Change Request
+description: Request a change to an existing component or behavior
+title: "[change] "
+labels: ["change", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to request a change to an existing component, API, or behavior (not a bug, not a new feature).
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current Behavior
+      description: Describe how the component/API currently works.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed Change
+      description: Describe what you'd like to change and why.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Breaking Change?
+      description: Would this change break existing usage?
+      options:
+        - "No — backward compatible"
+        - "Yes — breaking change"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - core (tokens / provider / theme)
+        - Button
+        - Card
+        - Badge
+        - Text
+        - Input
+        - InputAI
+        - Spinner
+        - Segmented
+        - Slider
+        - Pagination
+        - Fab
+        - Menu
+        - Dropdown
+        - Tooltip
+        - Tabs
+        - Link
+        - Divider
+        - Radio
+        - Checkbox
+        - Breadcrumb
+        - AutoComplete
+        - Cascader
+        - Splitter
+        - Anchor
+        - Steps
+        - ContextMenu
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Examples from other libraries, screenshots, or migration notes.
+    validations:
+      required: false
