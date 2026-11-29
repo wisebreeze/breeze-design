@@ -1,0 +1,86 @@
+name: ✨ Feature Request
+description: Suggest a new feature or improvement
+title: "[feat] "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature! Please describe what you'd like and why.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this feature solve? What's currently hard or impossible to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the solution you'd like. API sketches or pseudocode are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: What alternatives have you considered?
+    validations:
+      required: false
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Examples of similar features in other libraries (Ant Design, MUI, Mantine, etc.).
+    validations:
+      required: false
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which component does this relate to? (Select "core" for tokens/provider/theme)
+      options:
+        - core (tokens / provider / theme)
+        - Button
+        - Card
+        - Badge
+        - Text
+        - Input
+        - InputAI
+        - Spinner
+        - Segmented
+        - Slider
+        - Pagination
+        - Fab
+        - Menu
+        - Dropdown
+        - Tooltip
+        - Tabs
+        - Link
+        - Divider
+        - Radio
+        - Checkbox
+        - Breadcrumb
+        - AutoComplete
+        - Cascader
+        - Splitter
+        - Anchor
+        - Steps
+        - ContextMenu
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Add any other context or screenshots.
+    validations:
+      required: false
