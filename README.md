@@ -60,7 +60,7 @@ The two contexts are split so theme-only consumers don't re-render on resize, an
 Tokens are CSS custom properties scoped under `[data-breeze-theme]`. `BreezeProvider` sets the attribute on its wrapper div; portal-rendered components read the mirrored attribute on `<html>`.
 
 ```ts
-import { breeze } from "breeze-design";
+import { breeze, makeStyles } from "breeze-design";
 
 const styles = makeStyles({
   root: {
@@ -71,49 +71,6 @@ const styles = makeStyles({
   },
 });
 ```
-
-### Localization (i18n)
-
-Breeze Design ships with **English defaults** and has no hard dependency on any i18n framework. Components that render user-facing text accept a `defaultLabels` prop so consumers can pass translated strings.
-
-The `ContextMenu` component is the primary example — its built-in text-editing menu (Undo / Redo / Cut / Copy / Paste / Select All) defaults to English, and any subset of labels can be overridden:
-
-```tsx
-import { ContextMenu } from "breeze-design";
-
-// English (default — no props needed)
-<ContextMenu><input /></ContextMenu>
-
-// Chinese
-<ContextMenu
-  defaultLabels={{
-    undo: "撤销",
-    redo: "重做",
-    cut: "剪切",
-    copy: "复制",
-    paste: "粘贴",
-    selectAll: "全选",
-  }}
->
-  <input />
-</ContextMenu>
-
-// Integrate with your own i18n solution (react-i18next, FormatJS, etc.)
-<ContextMenu
-  defaultLabels={{
-    undo: t("contextMenu.undo"),
-    redo: t("contextMenu.redo"),
-    cut: t("contextMenu.cut"),
-    copy: t("contextMenu.copy"),
-    paste: t("contextMenu.paste"),
-    selectAll: t("contextMenu.selectAll"),
-  }}
->
-  <input />
-</ContextMenu>
-```
-
-Any label key not provided falls back to English. This keeps the library framework-agnostic — you bring your own i18n, Breeze just renders whatever strings you pass in.
 
 ## Tech stack
 

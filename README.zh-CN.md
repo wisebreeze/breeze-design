@@ -60,7 +60,7 @@ function App() {
 令牌是作用域限定在 `[data-breeze-theme]` 下的 CSS 自定义属性。`BreezeProvider` 在其包裹层 div 上设置该属性；portal 渲染的组件则读取同步到 `<html>` 上的属性。
 
 ```ts
-import { breeze } from "breeze-design";
+import { breeze, makeStyles } from "breeze-design";
 
 const styles = makeStyles({
   root: {
@@ -71,49 +71,6 @@ const styles = makeStyles({
   },
 });
 ```
-
-### 本地化（i18n）
-
-Breeze Design 内置**英文默认值**，不硬依赖任何 i18n 框架。渲染用户可见文本的组件接受 `defaultLabels` prop，消费方可传入翻译后的字符串。
-
-`ContextMenu` 组件是主要示例——其内置的文本编辑菜单（撤销 / 重做 / 剪切 / 复制 / 粘贴 / 全选）默认为英文，可覆盖任意子集的标签：
-
-```tsx
-import { ContextMenu } from "breeze-design";
-
-// 英文（默认——无需传 props）
-<ContextMenu><input /></ContextMenu>
-
-// 中文
-<ContextMenu
-  defaultLabels={{
-    undo: "撤销",
-    redo: "重做",
-    cut: "剪切",
-    copy: "复制",
-    paste: "粘贴",
-    selectAll: "全选",
-  }}
->
-  <input />
-</ContextMenu>
-
-// 对接你自己的 i18n 方案（react-i18next、FormatJS 等）
-<ContextMenu
-  defaultLabels={{
-    undo: t("contextMenu.undo"),
-    redo: t("contextMenu.redo"),
-    cut: t("contextMenu.cut"),
-    copy: t("contextMenu.copy"),
-    paste: t("contextMenu.paste"),
-    selectAll: t("contextMenu.selectAll"),
-  }}
->
-  <input />
-</ContextMenu>
-```
-
-未提供的标签 key 会回退到英文。这使得本库保持框架无关——你自带 i18n，Breeze 只负责渲染你传入的字符串。
 
 ## 技术栈
 
