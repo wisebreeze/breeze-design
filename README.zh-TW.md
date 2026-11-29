@@ -24,16 +24,16 @@
 
 ```bash
 # npm
-npm install breeze-design
+npm install @wisebreeze/breeze-design
 
 # yarn
-yarn add breeze-design
+yarn add @wisebreeze/breeze-design
 
 # pnpm
-pnpm add breeze-design
+pnpm add @wisebreeze/breeze-design
 
 # bun
-bun add breeze-design
+bun add @wisebreeze/breeze-design
 ```
 
 Peer 相依：`react` 和 `react-dom`（>=18）。
@@ -41,8 +41,8 @@ Peer 相依：`react` 和 `react-dom`（>=18）。
 ## 用法
 
 ```tsx
-import { BreezeProvider, Button, Card, Text } from "breeze-design";
-import "breeze-design/tokens.css";
+import { BreezeProvider, Button, Card, Text } from "@wisebreeze/breeze-design";
+import "@wisebreeze/breeze-design/tokens.css";
 
 function App() {
   return (
@@ -70,7 +70,7 @@ function App() {
 權杖是作用域限定在 `[data-breeze-theme]` 下的 CSS 自訂屬性。`BreezeProvider` 在其包裹層 div 上設定該屬性；portal 渲染的元件則讀取同步到 `<html>` 上的屬性。
 
 ```ts
-import { breeze, makeStyles } from "breeze-design";
+import { breeze, makeStyles } from "@wisebreeze/breeze-design";
 
 const styles = makeStyles({
   root: {
