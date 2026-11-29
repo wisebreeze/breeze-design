@@ -46,6 +46,7 @@ const useStyles = makeStyles({
     maxWidth: "100%",
   },
   track: {
+    position: "relative",
     display: "inline-flex",
     alignItems: "center",
     backgroundColor: breeze.color.surface2,
