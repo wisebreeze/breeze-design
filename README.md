@@ -1,5 +1,7 @@
 # Breeze Design
 
+English | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
+
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
