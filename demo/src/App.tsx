@@ -62,7 +62,7 @@ function Section({ title, hint, children }: {
         {title}
       </h2>
       {hint && (
-        <p style={{ margin: "0 0 20px", fontSize: "13px", color: "var(--breeze-text2)" }}>
+        <p style={{ margin: "0 0 20px", fontSize: "13px", color: "var(--breeze-text-2)" }}>
           {hint}
         </p>
       )}
@@ -275,7 +275,7 @@ export default function App() {
     <BreezeProvider mode={dark ? "dark" : "light"} accentColor="#0a6cff">
       <div style={{
         minHeight: "100vh",
-        background: "var(--breeze-surface2)",
+        background: "var(--breeze-surface-2)",
         padding: "40px 24px",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}>
@@ -285,7 +285,7 @@ export default function App() {
               <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--breeze-text)" }}>
                 Tabs & Segmented — Indicator Demo
               </h1>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text2)" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text-2)" }}>
                 Verify the sliding indicator sits exactly under the active tab / segment in every scenario.
               </p>
             </div>

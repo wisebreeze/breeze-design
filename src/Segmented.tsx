@@ -182,32 +182,43 @@ export function Segmented({
   // Track refs to each segment button so we can measure the active one's
   // position and slide the indicator to it (replaces framer-motion layoutId).
   const segRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [indicatorStyle, setIndicatorStyle] = useState<{
     width: number;
     x: number;
   } | null>(null);
 
   const measureIndicator = useCallback(() => {
+    const wrapper = wrapperRef.current;
     const track = scrollRef.current;
     const btn = segRefs.current.get(value);
-    if (!track || !btn) { setIndicatorStyle(null); return; }
-    const trackRect = track.getBoundingClientRect();
+    if (!wrapper || !track || !btn) { setIndicatorStyle(null); return; }
+    // Measure against the wrapper (non-scrolling) so the indicator stays
+    // fixed relative to the viewport, not the scroll content. The button's
+    // getBoundingClientRect already reflects its current scrolled position,
+    // so no manual scrollLeft compensation is needed.
+    const wrapperRect = wrapper.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
-    // Inset the indicator 1px on each side so it sits slightly inside
-    // the active button rather than matching it edge-to-edge — this
-    // keeps the elevated shadow within the track and looks more refined.
     const inset = 1;
     setIndicatorStyle({
       width: btnRect.width - inset * 2,
-      x: btnRect.left - trackRect.left + track.scrollLeft + inset,
+      x: btnRect.left - wrapperRect.left + inset,
     });
   }, [value]);
 
   useEffect(() => {
     measureIndicator();
     const ro = new ResizeObserver(() => measureIndicator());
-    if (scrollRef.current) ro.observe(scrollRef.current);
-    return () => ro.disconnect();
+    if (wrapperRef.current) ro.observe(wrapperRef.current);
+    // Re-measure on scroll: the active button's viewport position changes
+    // as the track scrolls, and the indicator must follow.
+    const track = scrollRef.current;
+    const onScroll = () => measureIndicator();
+    if (track) track.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      if (track) track.removeEventListener("scroll", onScroll);
+    };
   }, [measureIndicator]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
@@ -310,30 +321,31 @@ export function Segmented({
 
   return (
     <div
+      ref={wrapperRef}
       className={`${styles.wrapper} ${className ?? ""}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
+      {/* Sliding indicator — rendered as a child of the wrapper (not the
+          scrolling track) so it stays fixed relative to the viewport and
+          is never clipped by the track's overflow. Its position is
+          measured from the active button's live getBoundingClientRect,
+          which already accounts for scroll position. */}
+      {indicatorStyle && (
+        <div
+          className={`${styles.indicator} ${
+            variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
+          }`}
+          style={{
+            borderRadius: radius,
+            width: `${indicatorStyle.width}px`,
+            transform: `translateX(${indicatorStyle.x}px)`,
+          }}
+        />
+      )}
       <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
         style={{ borderRadius: radius }}
       >
-        {/* Sliding indicator — rendered as a direct child of the track so
-            its transform origin is the track's top-left, matching the
-            absolute x coordinate computed in measureIndicator. Rendering it
-            inside the active button would double the offset (button position
-            + translateX(button position)). */}
-        {indicatorStyle && (
-          <div
-            className={`${styles.indicator} ${
-              variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
-            }`}
-            style={{
-              borderRadius: radius,
-              width: `${indicatorStyle.width}px`,
-              transform: `translateX(${indicatorStyle.x}px)`,
-            }}
-          />
-        )}
         {options.map((opt) => {
           const active = opt.value === value;
           return (
