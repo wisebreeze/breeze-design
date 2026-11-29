@@ -26,7 +26,7 @@
  *   - destroyOnHidden: unmount inactive tab content
  *   - more: { icon?, ... } overflow dropdown (when tabs overflow)
  *   - Keyboard: Arrow keys, Home/End
- *   - Sliding indicator via framer-motion layout animation
+ *   - Sliding indicator via CSS transform animation
  *   - Custom overlay scrollbar (same as Segmented)
  *
  * Backward compat: the old `options`/`value`/`onChange`/`orientation`
@@ -36,13 +36,11 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { motion } from "framer-motion";
 import { makeStyles } from "@griffel/react";
 import { AddRegular, DismissRegular, MoreHorizontalRegular } from "./icons";
 import { breeze } from "./tokens";
@@ -247,25 +245,31 @@ const useStyles = makeStyles({
   },
 
   // ── Indicator (line type) ──
+  // Position is driven by inline width/height + transform (measured from
+  // the active tab's rect), replacing framer-motion layoutId animation.
   indicatorHorizontal: {
     position: "absolute",
     bottom: "0",
-    left: "8px",
-    right: "8px",
     height: "3px",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.brand,
     zIndex: 0,
+    transitionProperty: "transform, width",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+    willChange: "transform, width",
   },
   indicatorVertical: {
     position: "absolute",
     left: "0",
-    top: "8px",
-    bottom: "8px",
     width: "3px",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.brand,
     zIndex: 2,
+    transitionProperty: "transform, height",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+    willChange: "transform, height",
   },
 
   // ── Close button (editable-card) ──
@@ -397,12 +401,41 @@ export function Tabs(props: TabsProps) {
     onChange?.(key);
   }, [activeKeyProp, onChange]);
 
-  // ── Unique layoutId for the indicator ──
-  const layoutUid = useId();
-  const indicatorLayoutId = `breeze-tabs-indicator-${layoutUid}`;
-
   const stripRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Map<string, HTMLElement>>(new Map());
+
+  // ── Indicator position (replaces framer-motion layoutId) ──
+  // Measure the active tab's rect and slide the indicator to it.
+  const [indicatorPos, setIndicatorPos] = useState<{
+    size: number;   // width (horizontal) or height (vertical)
+    offset: number; // x (horizontal) or y (vertical)
+  } | null>(null);
+
+  const measureIndicator = useCallback(() => {
+    const strip = stripRef.current;
+    const tab = activeKey ? tabRefs.current.get(activeKey) : undefined;
+    if (!strip || !tab) { setIndicatorPos(null); return; }
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    if (isVertical) {
+      setIndicatorPos({
+        size: tabRect.height - 16, // minus 8px top + 8px bottom padding
+        offset: tabRect.top - stripRect.top + strip.scrollTop + 8,
+      });
+    } else {
+      setIndicatorPos({
+        size: tabRect.width - 16, // minus 8px left + 8px right padding
+        offset: tabRect.left - stripRect.left + strip.scrollLeft + 8,
+      });
+    }
+  }, [activeKey, isVertical]);
+
+  useEffect(() => {
+    measureIndicator();
+    const ro = new ResizeObserver(() => measureIndicator());
+    if (stripRef.current) ro.observe(stripRef.current);
+    return () => ro.disconnect();
+  }, [measureIndicator]);
 
   // ── Scrollbar state ──
   const [thumbLen, setThumbLen] = useState(0);
@@ -612,12 +645,22 @@ export function Tabs(props: TabsProps) {
                 handleKeyDown(e, idx);
               }}
             >
-              {active && !isCard && animated && (
-                <motion.div
-                  layoutId={indicatorLayoutId}
+              {active && !isCard && animated && indicatorPos && (
+                <div
                   className={isVertical ? styles.indicatorVertical : styles.indicatorHorizontal}
-                  style={indicator?.size ? { [isVertical ? "width" : "height"]: `${indicator.size}px` } : undefined}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  style={
+                    isVertical
+                      ? {
+                          height: `${indicatorPos.size}px`,
+                          transform: `translateY(${indicatorPos.offset}px)`,
+                          ...(indicator?.size ? { width: `${indicator.size}px` } : {}),
+                        }
+                      : {
+                          width: `${indicatorPos.size}px`,
+                          transform: `translateX(${indicatorPos.offset}px)`,
+                          ...(indicator?.size ? { height: `${indicator.size}px` } : {}),
+                        }
+                  }
                 />
               )}
               <span className={styles.label}>

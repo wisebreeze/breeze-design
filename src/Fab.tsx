@@ -18,8 +18,7 @@
  *   <Fab icon={<AddRegular />} text="New" variant="primary" visible onClick={...} />
  */
 
-import { forwardRef, type ReactNode } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { forwardRef, useEffect, useState, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
@@ -136,6 +135,25 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
 ) {
   const styles = useStyles();
   const isIconOnly = !text;
+
+  // Mount/unmount animation without framer-motion:
+  // keep the button in the DOM for one transition cycle after `visible`
+  // flips to false, so the exit animation can play.
+  const [mounted, setMounted] = useState(visible);
+  const [shown, setShown] = useState(visible);
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      // next frame: flip to shown so the enter transition runs
+      const raf = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(raf);
+    } else {
+      setShown(false);
+      const t = setTimeout(() => setMounted(false), 300);
+      return () => clearTimeout(t);
+    }
+  }, [visible]);
+
   const classes = [
     styles.root,
     isIconOnly && styles.iconOnly,
@@ -144,25 +162,26 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
   ]
     .filter(Boolean)
     .join(" ");
+
+  if (!mounted) return null;
+
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.button
-          ref={ref}
-          type="button"
-          className={classes}
-          aria-label={ariaLabel}
-          onClick={onClick}
-          style={style}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0, opacity: 0 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <span className={styles.icon}>{icon}</span>
-          {text && <span className={styles.label}>{text}</span>}
-        </motion.button>
-      )}
-    </AnimatePresence>
+    <button
+      ref={ref}
+      type="button"
+      className={classes}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      style={{
+        ...style,
+        transform: shown ? "scale(1)" : "scale(0)",
+        opacity: shown ? 1 : 0,
+        transition:
+          "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+      }}
+    >
+      <span className={styles.icon}>{icon}</span>
+      {text && <span className={styles.label}>{text}</span>}
+    </button>
   );
 });

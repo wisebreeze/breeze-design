@@ -15,7 +15,7 @@
  *   - Tonal gray track, no border
  *   - Active segment is an elevated white pill with soft shadow (variant="elevated")
  *     or a solid brand-fill pill with white text (variant="filled")
- *   - The indicator slides between segments using framer-motion layout animation
+ *   - The indicator slides between segments using CSS transform animation
  *   - When segments overflow, a custom overlay scrollbar appears at the bottom
  *     edge — no native scrollbar, zero height cost. 2px at rest, 6px on hover,
  *     draggable. Vertical wheel is translated to horizontal scroll.
@@ -28,8 +28,13 @@
  *   />
  */
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { useBreezeWindowSize } from "./Provider";
@@ -87,12 +92,17 @@ const useStyles = makeStyles({
   inactive: { color: breeze.color.text2, fontWeight: breeze.weight.normal, ":hover": { color: breeze.color.text } },
   indicator: {
     position: "absolute",
-    inset: "0",
+    top: "0",
+    left: "0",
+    height: "100%",
     borderRadius: breeze.radius.full,
     zIndex: 0,
-    transitionProperty: "border-radius",
+    // width + transform are set inline based on the active button's rect;
+    // transition here drives the slide.
+    transitionProperty: "transform, width, border-radius",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
+    willChange: "transform, width",
   },
   indicatorElevated: {
     backgroundColor: breeze.color.elevated,
@@ -167,11 +177,32 @@ export function Segmented({
 }: SegmentedProps) {
   const styles = useStyles();
   const sizeClass = styles[size];
-  // Unique layoutId per Segmented instance. Without this, multiple
-  // Segmented controls on the same page share one layoutId and
-  // framer-motion treats their indicators as a single shared element —
-  // switching one control makes the other's indicator vanish mid-flight.
-  const layoutId = useId();
+  // Track refs to each segment button so we can measure the active one's
+  // position and slide the indicator to it (replaces framer-motion layoutId).
+  const segRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const [indicatorStyle, setIndicatorStyle] = useState<{
+    width: number;
+    x: number;
+  } | null>(null);
+
+  const measureIndicator = useCallback(() => {
+    const track = scrollRef.current;
+    const btn = segRefs.current.get(value);
+    if (!track || !btn) { setIndicatorStyle(null); return; }
+    const trackRect = track.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    setIndicatorStyle({
+      width: btnRect.width,
+      x: btnRect.left - trackRect.left + track.scrollLeft,
+    });
+  }, [value]);
+
+  useEffect(() => {
+    measureIndicator();
+    const ro = new ResizeObserver(() => measureIndicator());
+    if (scrollRef.current) ro.observe(scrollRef.current);
+    return () => ro.disconnect();
+  }, [measureIndicator]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
   // rectangular look; small/medium windows keep the full capsule shape.
@@ -285,6 +316,7 @@ export function Segmented({
           return (
             <button
               key={opt.value}
+              ref={(el) => { if (el) segRefs.current.set(opt.value, el); else segRefs.current.delete(opt.value); }}
               type="button"
               className={`${styles.segment} ${sizeClass} ${
                 active
@@ -295,16 +327,15 @@ export function Segmented({
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
             >
-              {active && (
-                <motion.div
-                  layoutId={layoutId}
+              {active && indicatorStyle && (
+                <div
                   className={`${styles.indicator} ${
                     variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
                   }`}
-                  style={{ borderRadius: radius }}
-                  transition={{
-                    duration: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--breeze-duration-normal")) / 1000 || 0.2,
-                    ease: [0.16, 1, 0.3, 1],
+                  style={{
+                    borderRadius: radius,
+                    width: `${indicatorStyle.width}px`,
+                    transform: `translateX(${indicatorStyle.x}px)`,
                   }}
                 />
               )}
