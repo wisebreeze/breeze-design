@@ -311,6 +311,23 @@ export function Segmented({
       <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
         style={{ borderRadius: radius }}
       >
+        {/* Sliding indicator — rendered as a direct child of the track so
+            its transform origin is the track's top-left, matching the
+            absolute x coordinate computed in measureIndicator. Rendering it
+            inside the active button would double the offset (button position
+            + translateX(button position)). */}
+        {indicatorStyle && (
+          <div
+            className={`${styles.indicator} ${
+              variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
+            }`}
+            style={{
+              borderRadius: radius,
+              width: `${indicatorStyle.width}px`,
+              transform: `translateX(${indicatorStyle.x}px)`,
+            }}
+          />
+        )}
         {options.map((opt) => {
           const active = opt.value === value;
           return (
@@ -327,18 +344,6 @@ export function Segmented({
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
             >
-              {active && indicatorStyle && (
-                <div
-                  className={`${styles.indicator} ${
-                    variant === "filled" ? styles.indicatorFilled : styles.indicatorElevated
-                  }`}
-                  style={{
-                    borderRadius: radius,
-                    width: `${indicatorStyle.width}px`,
-                    transform: `translateX(${indicatorStyle.x}px)`,
-                  }}
-                />
-              )}
               <span className={styles.label}>
                 {opt.icon}
                 {opt.label}

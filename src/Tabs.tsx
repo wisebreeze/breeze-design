@@ -249,7 +249,7 @@ const useStyles = makeStyles({
   // the active tab's rect), replacing framer-motion layoutId animation.
   indicatorHorizontal: {
     position: "absolute",
-    bottom: "0",
+    bottom: "3px",
     height: "3px",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.brand,
@@ -618,6 +618,30 @@ export function Tabs(props: TabsProps) {
         role="tablist"
         aria-orientation={isVertical ? "vertical" : "horizontal"}
       >
+        {/* Sliding indicator — rendered as a direct child of the strip so
+            its transform origin is the strip's top-left, matching the
+            absolute offset computed in measureIndicator. Rendering it inside
+            the active tab would double the offset (tab position +
+            translateX(tab position)). */}
+        {!isCard && animated && indicatorPos && (
+          <div
+            className={isVertical ? styles.indicatorVertical : styles.indicatorHorizontal}
+            style={
+              isVertical
+                ? {
+                    height: `${indicatorPos.size}px`,
+                    transform: `translateY(${indicatorPos.offset}px)`,
+                    ...(indicator?.size ? { width: `${indicator.size}px` } : {}),
+                  }
+                : {
+                    width: `${indicatorPos.size}px`,
+                    transform: `translateX(${indicatorPos.offset}px)`,
+                    ...(indicator?.size ? { height: `${indicator.size}px` } : {}),
+                  }
+            }
+          />
+        )}
+
         {items.map((opt, idx) => {
           const active = opt.key === activeKey;
           return (
@@ -645,24 +669,6 @@ export function Tabs(props: TabsProps) {
                 handleKeyDown(e, idx);
               }}
             >
-              {active && !isCard && animated && indicatorPos && (
-                <div
-                  className={isVertical ? styles.indicatorVertical : styles.indicatorHorizontal}
-                  style={
-                    isVertical
-                      ? {
-                          height: `${indicatorPos.size}px`,
-                          transform: `translateY(${indicatorPos.offset}px)`,
-                          ...(indicator?.size ? { width: `${indicator.size}px` } : {}),
-                        }
-                      : {
-                          width: `${indicatorPos.size}px`,
-                          transform: `translateX(${indicatorPos.offset}px)`,
-                          ...(indicator?.size ? { height: `${indicator.size}px` } : {}),
-                        }
-                  }
-                />
-              )}
               <span className={styles.label}>
                 {opt.icon}
                 {opt.label}
