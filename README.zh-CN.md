@@ -98,6 +98,10 @@ const styles = makeStyles({
 --- | --- | --- | --- | ---
 最新版 ✔ | 最新版 ✔ | 最新版 ✔ | 最新版 ✔ | 最新版 ✔
 
+## Star 趋势
+
+[![Star History Chart](https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date)](https://star-history.com/#wisebreeze/breeze-design&Date)
+
 ## 许可证
 
 MIT

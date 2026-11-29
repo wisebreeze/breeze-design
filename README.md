@@ -98,6 +98,10 @@ const styles = makeStyles({
 --- | --- | --- | --- | ---
 Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔
 
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date)](https://star-history.com/#wisebreeze/breeze-design&Date)
+
 ## License
 
 MIT
