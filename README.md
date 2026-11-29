@@ -100,7 +100,9 @@ Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔
 
 ## Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date)](https://star-history.com/#wisebreeze/breeze-design&Date)
+<a href="https://star-history.com/#wisebreeze/breeze-design&Date">
+  <img src="https://api.star-history.com/svg?repos=wisebreeze/breeze-design&type=Date" width="400" />
+</a>
 
 ## License
 
