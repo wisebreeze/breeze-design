@@ -15,7 +15,7 @@ export default defineConfig({
   clean: true,
 
   // Generate source maps for easier debugging in consumer projects
-  sourcemap: true,
+  sourcemap: false,
 
   // Keep the original file structure (preserves tree-shaking granularity)
   // instead of bundling everything into one file.
