@@ -260,10 +260,9 @@ const useStyles = makeStyles({
     borderTopRightRadius: breeze.radius.sm,
     borderBottomRightRadius: breeze.radius.sm,
   },
-  // Folded corner — positioned below the ribbon (top:100%), at the same
-  // end as the ribbon itself: bottom-right for placement="end",
-  // bottom-left for placement="start". The 8px inset keeps the fold
-  // inside the card edge, and the triangle tip points downward.
+  // Folded corner — positioned below the ribbon (top:100%), at the outer
+  // end: bottom-right for placement="end", bottom-left for placement="start".
+  // It extends past the card edge so the fold sits outside the frame.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
@@ -271,10 +270,10 @@ const useStyles = makeStyles({
     height: "0",
   },
   ribbonCornerEnd: {
-    right: "8px",
+    right: "0",
   },
   ribbonCornerStart: {
-    left: "8px",
+    left: "0",
   },
 });
 
@@ -421,14 +420,14 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      // Fold hangs BELOW the ribbon, at the same end as the label:
-      // placement="end": fold at bottom-right, tip points down-left.
-      // placement="start": fold at bottom-left, tip points down-right.
-      borderWidth: placement === "start" ? "0 8px 8px 0" : "0 0 8px 8px",
+      // Fold hangs BELOW the ribbon and OUTSIDE the card frame:
+      // placement="end": fold at bottom-right, tip points down-right.
+      // placement="start": fold at bottom-left, tip points down-left.
+      borderWidth: placement === "start" ? "0 0 8px 8px" : "0 8px 8px 0",
       borderTopColor: "transparent",
       borderBottomColor: "transparent",
-      borderLeftColor: placement === "end" ? bgColor : "transparent",
-      borderRightColor: placement === "start" ? bgColor : "transparent",
+      borderLeftColor: placement === "start" ? bgColor : "transparent",
+      borderRightColor: placement === "end" ? bgColor : "transparent",
     };
 
     const ribbonClasses = [
