@@ -267,17 +267,6 @@ const useStyles = makeStyles({
     alignItems: "center",
     columnGap: "6px",
   },
-  spinner: {
-    width: "1em",
-    height: "1em",
-    flexShrink: 0,
-    animationName: {
-      "100%": { transform: "rotate(360deg)" },
-    },
-    animationDuration: "0.6s",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
-  },
 });
 
 function variantClass(
