@@ -44,6 +44,7 @@ import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { BreezeDate, breezeDate } from "./dateUtils";
 import { Button } from "./Button";
+import { TimePanel } from "./TimePicker";
 import {
   ChevronDownRegular,
   ChevronLeftRegular,
@@ -341,19 +342,22 @@ const useStyles = makeStyles({
   },
   yearGrid: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px" },
 
-  // ── Time panel ──────────────────────────────────────────────────────
-  timePanel: {
-    marginTop: "8px", paddingTop: "8px",
-    borderTop: `1px solid ${breeze.color.stroke}`,
-    display: "flex", gap: "8px", alignItems: "center", justifyContent: "center",
+  // ── Calendar + Time side-by-side (showTime) ────────────────────────
+  // When showTime is on, the calendar sits on the left and the time columns
+  // on the right (left-right) instead of stacked top-to-bottom. A vertical
+  // stroke separates them; the time side stretches to the calendar height and
+  // centers its columns vertically.
+  calendarWithTime: {
+    display: "flex",
+    alignItems: "stretch",
   },
-  timeSelect: {
-    padding: "4px 8px", borderRadius: breeze.radius.sm,
-    border: `1px solid ${breeze.color.stroke}`,
-    backgroundColor: breeze.color.surface, color: breeze.color.text,
-    fontSize: breeze.text.sm, cursor: "pointer",
-    ":hover": { border: `1px solid ${breeze.color.text3}` },
-    ":focus": { outline: "none", border: `1px solid ${breeze.color.brand}` },
+  timeSide: {
+    borderLeft: `1px solid ${breeze.color.stroke}`,
+    paddingLeft: "12px",
+    marginLeft: "12px",
+    display: "flex",
+    alignItems: "center",
+    alignSelf: "stretch",
   },
 
   // ── Footer ──────────────────────────────────────────────────────────
@@ -639,86 +643,6 @@ function CalendarPanel({
   );
 }
 
-// ── Time Panel ────────────────────────────────────────────────────────
-
-interface TimePanelProps {
-  value: BreezeDate | null;
-  onChange: (d: BreezeDate) => void;
-  showSeconds?: boolean;
-  use12Hours?: boolean;
-}
-
-function TimePanel({ value, onChange, showSeconds = true, use12Hours = false }: TimePanelProps) {
-  const styles = useStyles();
-  const v = value ?? breezeDate().startOf("day");
-
-  const hours = use12Hours ? 12 : 24;
-  const hourVal = use12Hours ? (v.hour() % 12 || 12) : v.hour();
-
-  return (
-    <div className={styles.timePanel}>
-      <select
-        className={styles.timeSelect}
-        value={hourVal}
-        onChange={(e) => {
-          let h = parseInt(e.target.value, 10);
-          if (use12Hours) {
-            const isPM = v.hour() >= 12;
-            h = isPM ? (h % 12) + 12 : h % 12;
-          }
-          onChange(v.hour(h));
-        }}
-      >
-        {Array.from({ length: hours }, (_, i) => (
-          <option key={i} value={use12Hours ? (i + 1) : i}>
-            {String(use12Hours ? (i + 1) : i).padStart(2, "0")}
-          </option>
-        ))}
-      </select>
-      <span style={{ color: breeze.color.text3 }}>:</span>
-      <select
-        className={styles.timeSelect}
-        value={v.minute()}
-        onChange={(e) => onChange(v.minute(parseInt(e.target.value, 10)))}
-      >
-        {Array.from({ length: 60 }, (_, i) => (
-          <option key={i} value={i}>{String(i).padStart(2, "0")}</option>
-        ))}
-      </select>
-      {showSeconds && (
-        <>
-          <span style={{ color: breeze.color.text3 }}>:</span>
-          <select
-            className={styles.timeSelect}
-            value={v.second()}
-            onChange={(e) => onChange(v.second(parseInt(e.target.value, 10)))}
-          >
-            {Array.from({ length: 60 }, (_, i) => (
-              <option key={i} value={i}>{String(i).padStart(2, "0")}</option>
-            ))}
-          </select>
-        </>
-      )}
-      {use12Hours && (
-        <select
-          className={styles.timeSelect}
-          value={v.hour() >= 12 ? "PM" : "AM"}
-          onChange={(e) => {
-            const isPM = e.target.value === "PM";
-            const currentPM = v.hour() >= 12;
-            if (isPM !== currentPM) {
-              onChange(v.hour(isPM ? v.hour() + 12 : v.hour() - 12));
-            }
-          }}
-        >
-          <option value="AM">AM</option>
-          <option value="PM">PM</option>
-        </select>
-      )}
-    </div>
-  );
-}
-
 // ── DatePicker (single / multiple) ────────────────────────────────────
 
 const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
@@ -958,35 +882,39 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
               </div>
             )}
             <div>
-              <CalendarPanel
-                picker={picker}
-                viewDate={viewDate}
-                onViewDateChange={setViewDate}
-                selected={selectedDates}
-                hoveredDate={null}
-                onHover={() => {}}
-                onSelect={handleSelect}
-                disabledDate={disabledDate}
-                minDate={minDate}
-                maxDate={maxDate}
-                rangeMode={false}
-                rangeStart={null}
-                rangeEnd={null}
-                selectingRange={false}
-              />
-              {showTime && (
-                <TimePanel
-                  value={timeValue}
-                  onChange={(d) => {
-                    setTimeValue(d);
-                    if (selectedDates[0]) {
-                      const merged = selectedDates[0].hour(d.hour()).minute(d.minute()).second(d.second());
-                      if (!isControlled) setInternalValue(merged);
-                      onChange?.(merged, merged.format(fullFmt));
-                    }
-                  }}
+              <div className={styles.calendarWithTime}>
+                <CalendarPanel
+                  picker={picker}
+                  viewDate={viewDate}
+                  onViewDateChange={setViewDate}
+                  selected={selectedDates}
+                  hoveredDate={null}
+                  onHover={() => {}}
+                  onSelect={handleSelect}
+                  disabledDate={disabledDate}
+                  minDate={minDate}
+                  maxDate={maxDate}
+                  rangeMode={false}
+                  rangeStart={null}
+                  rangeEnd={null}
+                  selectingRange={false}
                 />
-              )}
+                {showTime && (
+                  <div className={styles.timeSide}>
+                    <TimePanel
+                      value={timeValue}
+                      onChange={(d) => {
+                        setTimeValue(d);
+                        if (selectedDates[0]) {
+                          const merged = selectedDates[0].hour(d.hour()).minute(d.minute()).second(d.second());
+                          if (!isControlled) setInternalValue(merged);
+                          onChange?.(merged, merged.format(fullFmt));
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
               {showTime && (
                 <div className={styles.footer}>
                   <Button variant="primary" size="sm" onClick={closePanel}>OK</Button>

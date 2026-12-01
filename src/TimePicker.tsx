@@ -253,7 +253,7 @@ interface TimePanelProps {
   disabledTime?: DisabledTimeOptions;
 }
 
-function TimePanel({
+export function TimePanel({
   value, onChange, use12Hours = false, hourStep = 1, minuteStep = 1,
   secondStep = 1, showSeconds = true, disabledTime,
 }: TimePanelProps) {
