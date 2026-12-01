@@ -47,8 +47,8 @@ import {
   ChevronDownRegular,
   CheckmarkRegular,
   DismissRegular,
-  SpinnerRegular,
 } from "./icons";
+import { Spinner } from "./Spinner";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -351,15 +351,6 @@ const useStyles = makeStyles({
   },
   chevronOpen: {
     transform: "rotate(180deg)",
-  },
-  spin: {
-    animationName: {
-      from: { transform: "rotate(0deg)" },
-      to: { transform: "rotate(360deg)" },
-    },
-    animationDuration: "0.8s",
-    animationIterationCount: "infinite",
-    animationTimingFunction: "linear",
   },
 });
 
@@ -737,10 +728,8 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
           // MenuAction.label is typed as string, but the Menu renders it as
           // {item.label} which accepts any ReactNode. Cast to satisfy the type.
           label: customLabel as unknown as string,
-          icon:
-            isSelected
-              ? <CheckmarkRegular fontSize={12} />
-              : o.icon,
+          icon: o.icon,
+          trailing: isSelected ? <CheckmarkRegular fontSize={12} /> : undefined,
           disabled: o.disabled,
           selected: isSelected || isActive,
           onClick: () => selectOption(o),
@@ -984,11 +973,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
                 {clearIcon ?? <DismissRegular fontSize={12} />}
               </button>
             )}
-            {loading && (
-              <span className={styles.spin}>
-                <SpinnerRegular fontSize={14} />
-              </span>
-            )}
+            {loading && <Spinner size="tiny" />}
             {suffixIcon ?? (
               <span className={[styles.chevron, open ? styles.chevronOpen : undefined].filter(Boolean).join(" ")}>
                 <ChevronDownRegular fontSize={14} />

@@ -43,6 +43,8 @@ export interface MenuAction extends MenuItemBase {
   type?: "action";
   icon?: ReactNode;
   label: string;
+  /** Right-aligned trailing content, e.g. a selected-state checkmark. */
+  trailing?: ReactNode;
   /** Right-aligned shortcut hint, e.g. "Ctrl+S". */
   shortcut?: string;
   disabled?: boolean;
@@ -166,6 +168,13 @@ const useStyles = makeStyles({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+  },
+  itemTrailing: {
+    flexShrink: "0",
+    display: "inline-flex",
+    alignItems: "center",
+    color: breeze.color.brand,
+    marginLeft: "8px",
   },
   itemShortcut: {
     flexShrink: "0",
@@ -530,6 +539,9 @@ function MenuActionRow({
       >
         {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
         <span className={styles.itemLabel}>{item.label}</span>
+        {isAction && (item as MenuAction).trailing && (
+          <span className={styles.itemTrailing}>{(item as MenuAction).trailing}</span>
+        )}
         {"shortcut" in item && item.shortcut && (
           <span className={styles.itemShortcut}>{item.shortcut}</span>
         )}
