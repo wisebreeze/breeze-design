@@ -418,6 +418,9 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
       ...style,
       backgroundColor: bgColor,
     };
+    // The folded part sits in shadow — blend toward black so it reads as
+    // the back of the ribbon rather than a flat extension of the banner.
+    const foldColor = `color-mix(in srgb, ${bgColor} 72%, #000)`;
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
       // Fold hangs BELOW the ribbon and OUTSIDE the card frame.
@@ -426,7 +429,7 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
       borderWidth: "0 0 8px 8px",
       borderTopColor: "transparent",
       borderBottomColor: "transparent",
-      borderLeftColor: bgColor,
+      borderLeftColor: foldColor,
       borderRightColor: "transparent",
     };
 
