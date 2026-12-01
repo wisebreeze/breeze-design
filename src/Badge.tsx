@@ -262,7 +262,7 @@ const useStyles = makeStyles({
   },
   // Folded corner — positioned below the ribbon (top:100%), at the outer
   // end: bottom-right for placement="end", bottom-left for placement="start".
-  // It extends past the card edge so the fold sits outside the frame.
+  // Both folds point up-left and hang outside the card frame.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
@@ -420,14 +420,14 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      // Fold hangs BELOW the ribbon and OUTSIDE the card frame:
-      // placement="end": fold at bottom-right, tip points down-right.
-      // placement="start": fold at bottom-left, tip points down-left.
-      borderWidth: placement === "start" ? "0 0 8px 8px" : "0 8px 8px 0",
+      // Fold hangs BELOW the ribbon and OUTSIDE the card frame.
+      // Both placements use the same left-border triangle so the fold
+      // points up-left; only the horizontal anchor differs.
+      borderWidth: "0 0 8px 8px",
       borderTopColor: "transparent",
       borderBottomColor: "transparent",
-      borderLeftColor: placement === "start" ? bgColor : "transparent",
-      borderRightColor: placement === "end" ? bgColor : "transparent",
+      borderLeftColor: bgColor,
+      borderRightColor: "transparent",
     };
 
     const ribbonClasses = [
