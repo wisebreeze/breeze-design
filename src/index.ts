@@ -94,6 +94,8 @@ export type { UploadFile, UploadFileStatus, UploadChangeParam, UploadListType, S
 export { Upload } from "./Upload";
 export type { AvatarShape, AvatarSize, AvatarProps, AvatarGroupMaxConfig, AvatarGroupProps } from "./Avatar";
 export { Avatar } from "./Avatar";
+export type { BadgeCountStatus, BadgeCountSize, BadgeCountProps, RibbonPlacement, RibbonPresetColor, RibbonProps } from "./BadgeCount";
+export { BadgeCount } from "./BadgeCount";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
