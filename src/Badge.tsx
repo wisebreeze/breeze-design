@@ -119,14 +119,10 @@ const useStyles = makeStyles({
     flexShrink: 0,
   },
 
-  // ── Sup (the badge circle) ───────────────────────────────────────
-  sup: {
-    position: "absolute",
-    top: "0",
-    right: "0",
-    transform: "translate(50%, -50%)",
-    transformOrigin: "100% 50%",
-    zIndex: 1,
+  // ── Badge base (shared appearance, no positioning) ───────────────
+  // Split from supPosition so standalone mode doesn't inherit
+  // position:absolute and stack at the same offset-parent corner.
+  badgeBase: {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -138,6 +134,16 @@ const useStyles = makeStyles({
     whiteSpace: "nowrap",
     borderRadius: breeze.radius.full,
     boxShadow: `0 0 0 1px ${breeze.color.bg}`,
+  },
+
+  // ── Sup position (wrapped mode — absolute top-right corner) ──────
+  supPosition: {
+    position: "absolute",
+    top: "0",
+    right: "0",
+    transform: "translate(50%, -50%)",
+    transformOrigin: "100% 50%",
+    zIndex: 1,
     animationName: {
       from: { transform: "translate(50%, -50%) scale(0)", opacity: "0" },
       to: { transform: "translate(50%, -50%) scale(1)", opacity: "1" },
@@ -145,6 +151,18 @@ const useStyles = makeStyles({
     animationDuration: breeze.duration.normal,
     animationTimingFunction: breeze.ease.out,
   },
+
+  // ── Standalone position (no children — inline flow) ──────────────
+  standalonePosition: {
+    position: "relative",
+    animationName: {
+      from: { transform: "scale(0)", opacity: "0" },
+      to: { transform: "scale(1)", opacity: "1" },
+    },
+    animationDuration: breeze.duration.normal,
+    animationTimingFunction: breeze.ease.out,
+  },
+
   supSmall: {
     fontSize: "10px",
   },
@@ -172,19 +190,6 @@ const useStyles = makeStyles({
     animationDuration: "1.2s",
     animationIterationCount: "infinite",
     animationTimingFunction: "ease-out",
-  },
-
-  // ── Standalone (no children) ─────────────────────────────────────
-  standalone: {
-    position: "relative",
-    display: "inline-flex",
-    transform: "none",
-    top: "auto",
-    right: "auto",
-    animationName: {
-      from: { transform: "scale(0)", opacity: "0" },
-      to: { transform: "scale(1)", opacity: "1" },
-    },
   },
 
   // ── Status dot ───────────────────────────────────────────────────
@@ -354,8 +359,8 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     }
 
     const badgeClasses = [
-      styles.sup,
-      !hasChildren ? styles.standalone : undefined,
+      styles.badgeBase,
+      !hasChildren ? styles.standalonePosition : styles.supPosition,
       dot ? styles.supDot : undefined,
       !dot ? (size === "small" ? styles.supCountSmall : styles.supCount) : undefined,
       size === "small" ? styles.supSmall : undefined,
