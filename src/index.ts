@@ -78,3 +78,5 @@ export type { MentionsOption, MentionsProps } from "./Mentions";
 export { Mentions } from "./Mentions";
 export type { InputNumberControls, InputNumberProps } from "./InputNumber";
 export { InputNumber } from "./InputNumber";
+export type { SelectOption, SelectOptionGroup, SelectProps, SelectMode } from "./Select";
+export { Select } from "./Select";

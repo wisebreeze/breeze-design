@@ -28,6 +28,7 @@ import Mentions from "./demos/components/Mentions";
 import Pagination from "./demos/components/Pagination";
 import Radio from "./demos/components/Radio";
 import Segmented from "./demos/components/Segmented";
+import Select from "./demos/components/Select";
 import Slider from "./demos/components/Slider";
 import Spinner from "./demos/components/Spinner";
 import Splitter from "./demos/components/Splitter";
@@ -64,6 +65,7 @@ const demos: DemoEntry[] = [
   { path: "/pagination", title: "Pagination", icon: "📄" },
   { path: "/radio", title: "Radio", icon: "📻" },
   { path: "/segmented", title: "Segmented", icon: "🔀" },
+  { path: "/select", title: "Select", icon: "📋" },
   { path: "/slider", title: "Slider", icon: "🎚️" },
   { path: "/spinner", title: "Spinner", icon: "⏳" },
   { path: "/splitter", title: "Splitter", icon: "↔️" },
@@ -176,6 +178,7 @@ export default function App() {
           <Route path="/pagination" element={<Pagination />} />
           <Route path="/radio" element={<Radio />} />
           <Route path="/segmented" element={<Segmented />} />
+          <Route path="/select" element={<Select />} />
           <Route path="/slider" element={<Slider />} />
           <Route path="/spinner" element={<Spinner />} />
           <Route path="/splitter" element={<Splitter />} />
