@@ -356,14 +356,18 @@ const useStyles = makeStyles({
   },
   actionBtnDisabled: {
     cursor: "not-allowed",
-    opacity: 0.4,
     pointerEvents: "none",
+    // Muted fill so the button stays visible against the panel instead of
+    // dissolving into it.
+    backgroundColor: breeze.color.surface2,
+    border: `1px solid ${breeze.color.stroke}`,
+    color: breeze.color.text3,
   },
   actionBtnPrimary: {
     "&&": {
       border: `1px solid ${breeze.color.brand}`,
-      backgroundColor: breeze.color.brand,
-      color: breeze.color.textOnBrand,
+      backgroundColor: breeze.color.brandSoft,
+      color: breeze.color.brand,
     },
     ":hover": {
       "&&": {
