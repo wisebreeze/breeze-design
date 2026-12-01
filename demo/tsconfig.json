@@ -13,7 +13,6 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "baseUrl": ".",
     "typeRoots": ["../node_modules/@types"],
     "paths": {
       "@breeze-design/react": ["../src/index.ts"],
