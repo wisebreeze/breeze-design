@@ -5,6 +5,19 @@ import { Button } from "@breeze-design/react";
 
 const { Dragger } = Upload;
 
+// Inline SVG data-URI placeholder image — no external dependency.
+const placeholderImg =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#f0f0f0"/><text x="50" y="55" font-size="14" text-anchor="middle" fill="#999">IMG</text></svg>',
+  );
+
+// A no-op custom request that immediately marks the file as done.
+// Avoids hitting any external upload endpoint.
+const noopRequest: UploadProps["customRequest"] = ({ file, onSuccess }) => {
+  setTimeout(() => onSuccess?.({}), 500);
+};
+
 export default function UploadDemo() {
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [cardList, setCardList] = useState<UploadFile[]>([
@@ -12,7 +25,7 @@ export default function UploadDemo() {
       uid: "-1",
       name: "demo1.png",
       status: "done",
-      url: "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+      url: placeholderImg,
     },
   ]);
   const [circleList, setCircleList] = useState<UploadFile[]>([]);
@@ -48,12 +61,7 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Basic (text list)</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Click to select files. Shows a text list with name, size, and status.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            multiple
-            fileList={fileList}
-            onChange={handleChange}
-          >
+          <Upload customRequest={noopRequest} multiple fileList={fileList} onChange={handleChange}>
             <Button>Click to Upload</Button>
           </Upload>
         </div>
@@ -61,11 +69,7 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Picture list</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>listType="picture" — small thumbnail next to each file name.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            listType="picture"
-            multiple
-          >
+          <Upload customRequest={noopRequest} listType="picture" multiple>
             <Button>Upload Pictures</Button>
           </Upload>
         </div>
@@ -74,7 +78,7 @@ export default function UploadDemo() {
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Picture wall (picture-card)</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Grid of square cards with thumbnail. Hover to preview / remove. maxCount=8.</p>
           <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+            customRequest={noopRequest}
             listType="picture-card"
             fileList={cardList}
             onChange={handleCardChange}
@@ -88,7 +92,7 @@ export default function UploadDemo() {
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Avatar (picture-circle)</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Circular avatar upload. maxCount=1, no list shown.</p>
           <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+            customRequest={noopRequest}
             listType="picture-circle"
             fileList={circleList}
             onChange={handleCircleChange}
@@ -101,20 +105,13 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Drag &amp; drop</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Drag files into the zone or click to browse. Supports multiple files.</p>
-          <Dragger
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            multiple
-          />
+          <Dragger customRequest={noopRequest} multiple />
         </div>
 
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Paste to upload</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>pastable=true — paste files from clipboard with Ctrl+V.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            pastable
-            multiple
-          >
+          <Upload customRequest={noopRequest} pastable multiple>
             <Button>Paste or click to upload</Button>
           </Upload>
         </div>
@@ -122,11 +119,7 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Folder upload</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>directory=true — select an entire folder to upload.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            directory
-            multiple
-          >
+          <Upload customRequest={noopRequest} directory multiple>
             <Button>Upload Directory</Button>
           </Upload>
         </div>
@@ -134,12 +127,7 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>PNG only (format limit)</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>beforeUpload rejects non-PNG files. accept="image/png" filters the file picker.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            accept="image/png"
-            beforeUpload={beforeUploadPng}
-            multiple
-          >
+          <Upload customRequest={noopRequest} accept="image/png" beforeUpload={beforeUploadPng} multiple>
             <Button>Upload PNG only</Button>
           </Upload>
         </div>
@@ -147,12 +135,7 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Max count (3)</h3>
           <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>maxCount=3 — additional files are rejected after the limit is reached.</p>
-          <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-            listType="picture"
-            maxCount={3}
-            multiple
-          >
+          <Upload customRequest={noopRequest} listType="picture" maxCount={3} multiple>
             <Button>Upload (Max: 3)</Button>
           </Upload>
         </div>
@@ -160,10 +143,10 @@ export default function UploadDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Disabled</h3>
           <Upload
-            action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+            customRequest={noopRequest}
             disabled
             defaultFileList={[
-              { uid: "1", name: "disabled.png", status: "done", url: "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png" },
+              { uid: "1", name: "disabled.png", status: "done", url: placeholderImg },
             ]}
           >
             <Button disabled>Disabled</Button>

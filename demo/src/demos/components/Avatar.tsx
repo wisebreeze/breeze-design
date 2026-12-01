@@ -3,7 +3,21 @@ import { PersonRegular } from "@breeze-design/react";
 
 const { Group } = Avatar;
 
-const avatarUrl = "https://api.dicebear.com/10.x/lorelei/svg?seed=";
+// Inline SVG data-URI avatars — no external image dependency.
+// Each is a simple colored circle with a letter, generated at build time.
+function svgAvatar(color: string, letter: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="${color}"/><text x="32" y="42" font-size="28" font-family="sans-serif" font-weight="bold" fill="white" text-anchor="middle">${letter}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const avatars = [
+  svgAvatar("#f56a00", "A"),
+  svgAvatar("#87d068", "B"),
+  svgAvatar("#1677ff", "C"),
+  svgAvatar("#722ed1", "D"),
+  svgAvatar("#13c2c2", "E"),
+  svgAvatar("#eb2f96", "F"),
+];
 
 export default function AvatarDemo() {
   return (
@@ -37,7 +51,7 @@ export default function AvatarDemo() {
             <Avatar icon={<PersonRegular />} />
             <Avatar>U</Avatar>
             <Avatar size={40}>USER</Avatar>
-            <Avatar src={`${avatarUrl}1`} />
+            <Avatar src={avatars[0]} />
             <Avatar style={{ backgroundColor: "#fde3cf", color: "#f56a00" }}>U</Avatar>
             <Avatar style={{ backgroundColor: "#87d068" }} icon={<PersonRegular />} />
           </div>
@@ -47,16 +61,16 @@ export default function AvatarDemo() {
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Fallback</h3>
           <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--breeze-text-2)" }}>When the image fails to load, falls back to children or default icon.</p>
           <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
-            <Avatar src="http://abc.com/not-exist.jpg">A</Avatar>
-            <Avatar src="http://abc.com/not-exist.jpg">ABC</Avatar>
-            <Avatar src="http://abc.com/not-exist.jpg" icon={<PersonRegular />} />
+            <Avatar src="data:image/svg+xml,%3Csvg/%3E">A</Avatar>
+            <Avatar src="data:image/svg+xml,%3Csvg/%3E">ABC</Avatar>
+            <Avatar src="data:image/svg+xml,%3Csvg/%3E" icon={<PersonRegular />} />
           </div>
         </div>
 
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Group — basic</h3>
           <Group>
-            <Avatar src={`${avatarUrl}1`} />
+            <Avatar src={avatars[0]} />
             <Avatar style={{ backgroundColor: "#f56a00" }}>K</Avatar>
             <Avatar style={{ backgroundColor: "#87d068" }} icon={<PersonRegular />} />
             <Avatar style={{ backgroundColor: "#1677ff" }}>A</Avatar>
@@ -72,7 +86,7 @@ export default function AvatarDemo() {
               style: { color: "#f56a00", backgroundColor: "#fde3cf" },
             }}
           >
-            <Avatar src={`${avatarUrl}2`} />
+            <Avatar src={avatars[1]} />
             <Avatar style={{ backgroundColor: "#f56a00" }}>K</Avatar>
             <Avatar style={{ backgroundColor: "#87d068" }} icon={<PersonRegular />} />
             <Avatar style={{ backgroundColor: "#1677ff" }}>A</Avatar>
@@ -88,7 +102,7 @@ export default function AvatarDemo() {
               popover: { trigger: "click", placement: "bottom" },
             }}
           >
-            <Avatar src={`${avatarUrl}3`} />
+            <Avatar src={avatars[2]} />
             <Avatar style={{ backgroundColor: "#f56a00" }}>K</Avatar>
             <Avatar style={{ backgroundColor: "#87d068" }} icon={<PersonRegular />} />
             <Avatar style={{ backgroundColor: "#1677ff" }}>A</Avatar>
@@ -110,8 +124,8 @@ export default function AvatarDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Group — no overflow (all visible)</h3>
           <Group size="small">
-            <Avatar src={`${avatarUrl}4`} />
-            <Avatar src={`${avatarUrl}5`} />
+            <Avatar src={avatars[3]} />
+            <Avatar src={avatars[4]} />
           </Group>
         </div>
       </section>
