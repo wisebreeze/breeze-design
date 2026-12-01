@@ -150,6 +150,14 @@ const useStyles = makeStyles({
     color: breeze.color.warning,
     pointerEvents: "none",
   },
+  // Keep the character at its natural size so the clipped top layer
+  // reveals half of a full icon instead of squishing it into half width.
+  starTopChar: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    flexShrink: 0,
+  },
 
   // Half-star hit areas (only active when allowHalf)
   halfLeft: {
@@ -336,7 +344,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
                 lineHeight: 1,
               }}
             >
-              {char}
+              <span className={styles.starTopChar}>{char}</span>
             </span>
           )}
           {/* Half-star hit areas */}
