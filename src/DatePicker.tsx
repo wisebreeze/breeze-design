@@ -301,12 +301,27 @@ const useStyles = makeStyles({
     fontSize: breeze.text.sm, color: breeze.color.text,
     cursor: "pointer", userSelect: "none", transitionProperty: "background-color, color",
     transitionDuration: breeze.duration.fast,
-    ":hover": { backgroundColor: breeze.color.cardHover },
+    // Hover is a light brand tint (not the neutral cardHover grey) so it reads
+    // as "one step stronger than rest" and stays in the same color family as
+    // the selected / in-range states instead of fighting them.
+    ":hover": { backgroundColor: breeze.color.brandSoft, color: breeze.color.brand },
   },
-  cellDisabled: { color: breeze.color.text3, cursor: "not-allowed", ":hover": { backgroundColor: "transparent" } },
+  cellDisabled: { color: breeze.color.text3, cursor: "not-allowed", ":hover": { backgroundColor: "transparent", color: breeze.color.text3 } },
   cellToday: { fontWeight: breeze.weight.semibold, border: `1px solid ${breeze.color.brand}` },
-  cellSelected: { backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand, ":hover": { backgroundColor: breeze.color.brandHover } },
-  cellInRange: { backgroundColor: breeze.color.brandSoft, borderRadius: "0" },
+  // Selected is the strongest state, so its hover lifts toward white instead
+  // of dropping to brandHover — hovering must never look "less than rest".
+  cellSelected: {
+    backgroundColor: breeze.color.brand,
+    color: breeze.color.textOnBrand,
+    ":hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 86%, #fff)`, color: breeze.color.textOnBrand },
+  },
+  // In-range days keep their tint on hover; just deepen it a step so the
+  // grey cardHover never swallows the range band.
+  cellInRange: {
+    backgroundColor: breeze.color.brandSoft,
+    borderRadius: "0",
+    ":hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 20%, transparent)` },
+  },
   cellRangeStart: { borderTopLeftRadius: breeze.radius.sm, borderBottomLeftRadius: breeze.radius.sm },
   cellRangeEnd: { borderTopRightRadius: breeze.radius.sm, borderBottomRightRadius: breeze.radius.sm },
   cellOtherMonth: { color: breeze.color.text3 },
@@ -318,7 +333,7 @@ const useStyles = makeStyles({
     height: "48px", borderRadius: breeze.radius.sm,
     fontSize: breeze.text.sm, color: breeze.color.text,
     cursor: "pointer", userSelect: "none",
-    ":hover": { backgroundColor: breeze.color.cardHover },
+    ":hover": { backgroundColor: breeze.color.brandSoft, color: breeze.color.brand },
   },
   yearGrid: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px" },
 

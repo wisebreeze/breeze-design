@@ -165,10 +165,22 @@ const useStyles = makeStyles({
     fontSize: breeze.text.sm, color: breeze.color.text2,
     transitionProperty: "background-color, color",
     transitionDuration: breeze.duration.fast,
-    ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text },
+    // Brand tint rather than neutral grey: hover stays in the same color
+    // family as the selected row instead of replacing it.
+    ":hover": { backgroundColor: breeze.color.brandSoft, color: breeze.color.brand },
   },
-  columnItemSelected: { backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand, fontWeight: breeze.weight.semibold, ":hover": { backgroundColor: breeze.color.brandHover } },
-  columnItemDisabled: { color: breeze.color.text3, cursor: "not-allowed", ":hover": { backgroundColor: "transparent" } },
+  columnItemSelected: {
+    backgroundColor: breeze.color.brand,
+    color: breeze.color.textOnBrand,
+    fontWeight: breeze.weight.semibold,
+    // Lift toward white on hover — never darker than the rest state.
+    ":hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 86%, #fff)`, color: breeze.color.textOnBrand },
+  },
+  columnItemDisabled: {
+    color: breeze.color.text3,
+    cursor: "not-allowed",
+    ":hover": { backgroundColor: "transparent", color: breeze.color.text3 },
+  },
   columnSeparator: { width: "1px", backgroundColor: breeze.color.stroke, margin: "0" },
 
   // ── Footer ──────────────────────────────────────────────────────────
