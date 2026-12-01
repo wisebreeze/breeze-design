@@ -83,14 +83,21 @@ function Layout({ children }: { children: React.ReactNode }) {
         padding: "40px 24px",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}>
-        <div style={{ maxWidth: "900px", margin: "0 auto 24px", display: "flex", justifyContent: "flex-end" }}>
+        <div style={{ maxWidth: "900px", margin: "0 auto 24px", display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
           <Link
             to="/"
             style={{
-              fontSize: "13px",
-              color: "var(--breeze-text-2)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              border: "1px solid var(--breeze-stroke)",
+              background: "var(--breeze-surface)",
+              color: "var(--breeze-text)",
               textDecoration: "none",
-              marginRight: "16px",
+              cursor: "pointer",
+              fontSize: "13px",
             }}
           >
             ← Home
