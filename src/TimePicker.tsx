@@ -133,7 +133,19 @@ const useStyles = makeStyles({
     animationDuration: breeze.duration.fast,
     animationTimingFunction: breeze.ease.out,
   },
-  panelClosing: { animationName: { from: { opacity: "1", transform: "scale(1)" }, to: { opacity: "0", transform: "scale(0.96)" } } },
+  panelClosing: {
+    // `&&` so the exit animation reliably wins over the base enter rule,
+    // and `forwards` so the panel stays faded out between the animation
+    // ending and the unmount timer firing (otherwise it flashes back to
+    // opacity 1 for a frame).
+    "&&": {
+      animationName: { from: { opacity: "1", transform: "scale(1)" }, to: { opacity: "0", transform: "scale(0.96)" } },
+      animationDuration: breeze.duration.fast,
+      animationTimingFunction: breeze.ease.standard,
+      animationFillMode: "forwards",
+      transformOrigin: "center top",
+    },
+  },
   panelWithPresets: { display: "flex", gap: "0" },
   presets: { flexShrink: 0, width: "100px", paddingInlineEnd: "12px", borderRight: `1px solid ${breeze.color.stroke}`, marginInlineEnd: "12px" },
   presetBtn: { display: "block", width: "100%", textAlign: "left", padding: "6px 8px", border: "none", backgroundColor: "transparent", color: breeze.color.text2, fontSize: breeze.text.sm, cursor: "pointer", borderRadius: breeze.radius.sm, ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text } },
@@ -363,7 +375,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
         setOpen(false);
         setClosing(false);
         closeAnimTimer.current = undefined;
-      }, 120);
+      }, 150);
       onOpenChange?.(false);
     }, [open, onOpenChange]);
 
@@ -552,7 +564,7 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
         setOpen(false);
         setClosing(false);
         closeAnimTimer.current = undefined;
-      }, 120);
+      }, 150);
       onOpenChange?.(false);
     }, [open, onOpenChange]);
 

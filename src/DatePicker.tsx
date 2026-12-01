@@ -235,9 +235,19 @@ const useStyles = makeStyles({
     animationTimingFunction: breeze.ease.out,
   },
   panelClosing: {
-    animationName: {
-      from: { opacity: "1", transform: "scale(1)" },
-      to: { opacity: "0", transform: "scale(0.96)" },
+    // `&&` so the exit animation reliably wins over the base enter rule,
+    // and `forwards` so the panel stays faded out between the animation
+    // ending and the unmount timer firing (otherwise it flashes back to
+    // opacity 1 for a frame).
+    "&&": {
+      animationName: {
+        from: { opacity: "1", transform: "scale(1)" },
+        to: { opacity: "0", transform: "scale(0.96)" },
+      },
+      animationDuration: breeze.duration.fast,
+      animationTimingFunction: breeze.ease.standard,
+      animationFillMode: "forwards",
+      transformOrigin: "center top",
     },
   },
   panelWithPresets: { display: "flex", gap: "0" },
@@ -763,7 +773,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         setOpen(false);
         setClosing(false);
         closeAnimTimer.current = undefined;
-      }, 120);
+      }, 150);
       onOpenChange?.(false);
     }, [open, onOpenChange]);
 
@@ -1018,7 +1028,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
         setOpen(false);
         setClosing(false);
         closeAnimTimer.current = undefined;
-      }, 120);
+      }, 150);
       onOpenChange?.(false);
     }, [open, onOpenChange]);
 
