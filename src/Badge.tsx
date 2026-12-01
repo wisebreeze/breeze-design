@@ -260,10 +260,10 @@ const useStyles = makeStyles({
     borderTopRightRadius: breeze.radius.sm,
     borderBottomRightRadius: breeze.radius.sm,
   },
-  // Folded corner — positioned below the ribbon (top:100%), at the edge
-  // nearest the card. The triangle's tip points DOWNWARD, away from the
-  // ribbon, with the hypotenuse running from the ribbon's inner corner
-  // down toward the card.
+  // Folded corner — positioned below the ribbon (top:100%), at the same
+  // end as the ribbon itself: bottom-right for placement="end",
+  // bottom-left for placement="start". The 8px inset keeps the fold
+  // inside the card edge, and the triangle tip points downward.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
@@ -271,10 +271,10 @@ const useStyles = makeStyles({
     height: "0",
   },
   ribbonCornerEnd: {
-    left: "0",
+    right: "8px",
   },
   ribbonCornerStart: {
-    right: "0",
+    left: "8px",
   },
 });
 
@@ -421,9 +421,9 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      // Fold hangs BELOW the ribbon, with its tip pointing down:
-      // placement="end": fold at bottom-left, tip points down-left.
-      // placement="start": fold at bottom-right, tip points down-right.
+      // Fold hangs BELOW the ribbon, at the same end as the label:
+      // placement="end": fold at bottom-right, tip points down-left.
+      // placement="start": fold at bottom-left, tip points down-right.
       borderWidth: placement === "start" ? "0 8px 8px 0" : "0 0 8px 8px",
       borderTopColor: "transparent",
       borderBottomColor: "transparent",
