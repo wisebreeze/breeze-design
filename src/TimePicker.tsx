@@ -170,11 +170,13 @@ const useStyles = makeStyles({
     ":hover": { backgroundColor: breeze.color.brandSoft, color: breeze.color.brand },
   },
   columnItemSelected: {
-    backgroundColor: breeze.color.brand,
-    color: breeze.color.textOnBrand,
+    // Low-saturation brand tint background + brand-colored text for contrast,
+    // matching the Menu itemSelected pattern. Hover deepens the tint one step
+    // (menu-selected-hover) instead of lifting toward white.
+    backgroundColor: breeze.color.brandSoft,
+    color: breeze.color.brand,
     fontWeight: breeze.weight.semibold,
-    // Lift toward white on hover — never darker than the rest state.
-    ":hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 86%, #fff)`, color: breeze.color.textOnBrand },
+    ":hover": { backgroundColor: "var(--breeze-menu-selected-hover)", color: breeze.color.brand },
   },
   columnItemDisabled: {
     color: breeze.color.text3,

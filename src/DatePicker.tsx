@@ -308,12 +308,16 @@ const useStyles = makeStyles({
   },
   cellDisabled: { color: breeze.color.text3, cursor: "not-allowed", ":hover": { backgroundColor: "transparent", color: breeze.color.text3 } },
   cellToday: { fontWeight: breeze.weight.semibold, border: `1px solid ${breeze.color.brand}` },
-  // Selected is the strongest state, so its hover lifts toward white instead
-  // of dropping to brandHover — hovering must never look "less than rest".
+  // Selected is the strongest state. Use a low-saturation brand tint
+  // (brandSoft) background with brand-colored text for contrast, matching the
+  // Menu itemSelected pattern. Hover deepens the tint one step
+  // (menu-selected-hover). Range start/end stay distinguishable from the
+  // in-range band via bold brand text + restored rounded corners.
   cellSelected: {
-    backgroundColor: breeze.color.brand,
-    color: breeze.color.textOnBrand,
-    ":hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 86%, #fff)`, color: breeze.color.textOnBrand },
+    backgroundColor: breeze.color.brandSoft,
+    color: breeze.color.brand,
+    fontWeight: breeze.weight.semibold,
+    ":hover": { backgroundColor: "var(--breeze-menu-selected-hover)", color: breeze.color.brand },
   },
   // In-range days keep their tint on hover; just deepen it a step so the
   // grey cardHover never swallows the range band.
