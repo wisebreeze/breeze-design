@@ -285,8 +285,12 @@ export function Dropdown({
     : undefined;
   const effectiveVariant: ButtonVariant = appearance ? "text" : variant;
 
+  // When iconOnly is true, skip the trigger class so the Button keeps its
+  // native square icon-only shape (aspectRatio:1, centered icon). The
+  // trigger class forces width:100% + space-between which stretches the
+  // button and pushes the icon off-center.
   const triggerClasses = [
-    styles.trigger,
+    !iconOnly && styles.trigger,
     appearanceClass,
     className,
   ].filter(Boolean).join(" ");

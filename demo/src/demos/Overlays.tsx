@@ -50,7 +50,9 @@ export default function Overlays() {
       }}>
         <h2 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: 600 }}>Dropdown</h2>
         <Row label="click trigger">
-          <Dropdown items={menuItems}>Actions</Dropdown>
+          <div style={{ width: "200px" }}>
+            <Dropdown items={menuItems}>Actions</Dropdown>
+          </div>
         </Row>
         <Row label="icon only">
           <Dropdown items={menuItems} iconOnly icon={<SettingsRegular />} />
