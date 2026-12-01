@@ -26,8 +26,8 @@ export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps } from 
 export { Button } from "./Button";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
-export type { BadgeVariant } from "./Badge";
-export { Badge } from "./Badge";
+export type { TagVariant, TagProps } from "./Tag";
+export { Tag } from "./Tag";
 export type { TextVariant } from "./Text";
 export { Text } from "./Text";
 export type { InputProps, InputAppearance, InputSize, InputStatus } from "./Input";
@@ -94,8 +94,8 @@ export type { UploadFile, UploadFileStatus, UploadChangeParam, UploadListType, S
 export { Upload } from "./Upload";
 export type { AvatarShape, AvatarSize, AvatarProps, AvatarGroupMaxConfig, AvatarGroupProps } from "./Avatar";
 export { Avatar } from "./Avatar";
-export type { BadgeCountStatus, BadgeCountSize, BadgeCountProps, RibbonPlacement, RibbonPresetColor, RibbonProps } from "./BadgeCount";
-export { BadgeCount } from "./BadgeCount";
+export type { BadgeStatus, BadgeSize, BadgeProps, RibbonPlacement, RibbonPresetColor, RibbonProps } from "./Badge";
+export { Badge } from "./Badge";
 export {
   ChevronRightRegular,
   ChevronDownRegular,

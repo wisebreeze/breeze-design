@@ -12,7 +12,7 @@ import Anchor from "./demos/components/Anchor";
 import AutoComplete from "./demos/components/AutoComplete";
 import Avatar from "./demos/components/Avatar";
 import Badge from "./demos/components/Badge";
-import BadgeCount from "./demos/components/BadgeCount";
+import Tag from "./demos/components/Tag";
 import Breadcrumb from "./demos/components/Breadcrumb";
 import Button from "./demos/components/Button";
 import CardDemo from "./demos/components/Card";
@@ -56,8 +56,8 @@ const demos: DemoEntry[] = [
   { path: "/anchor", title: "Anchor", icon: "⚓" },
   { path: "/autocomplete", title: "AutoComplete", icon: "🔤" },
   { path: "/avatar", title: "Avatar", icon: "👤" },
-  { path: "/badge", title: "Badge", icon: "🏷️" },
-  { path: "/badge-count", title: "BadgeCount", icon: "🔴" },
+  { path: "/badge", title: "Badge", icon: "🔴" },
+  { path: "/tag", title: "Tag", icon: "🏷️" },
   { path: "/breadcrumb", title: "Breadcrumb", icon: "🧭" },
   { path: "/button", title: "Button", icon: "🔘" },
   { path: "/card", title: "Card", icon: "💳" },
@@ -178,7 +178,7 @@ export default function App() {
           <Route path="/autocomplete" element={<AutoComplete />} />
           <Route path="/avatar" element={<Avatar />} />
           <Route path="/badge" element={<Badge />} />
-          <Route path="/badge-count" element={<BadgeCount />} />
+          <Route path="/tag" element={<Tag />} />
           <Route path="/breadcrumb" element={<Breadcrumb />} />
           <Route path="/button" element={<Button />} />
           <Route path="/card" element={<CardDemo />} />
