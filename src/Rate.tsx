@@ -150,13 +150,15 @@ const useStyles = makeStyles({
     color: breeze.color.warning,
     pointerEvents: "none",
   },
-  // Keep the character at its natural size so the clipped top layer
-  // reveals half of a full icon instead of squishing it into half width.
+  // Full-size, centered clone of the bottom character. The outer top layer
+  // clips it from the left, so the highlighted glyph aligns exactly with the
+  // gray one underneath instead of sitting beside it (double image).
   starTopChar: {
     display: "inline-flex",
     alignItems: "center",
-    justifyContent: "flex-start",
+    justifyContent: "center",
     flexShrink: 0,
+    height: "100%",
   },
 
   // Half-star hit areas (only active when allowHalf)
@@ -344,7 +346,12 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
                 lineHeight: 1,
               }}
             >
-              <span className={styles.starTopChar}>{char}</span>
+              <span
+                className={styles.starTopChar}
+                style={{ width: `${iconSize}px` }}
+              >
+                {char}
+              </span>
             </span>
           )}
           {/* Half-star hit areas */}
