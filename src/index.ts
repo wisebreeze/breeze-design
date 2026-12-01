@@ -84,3 +84,7 @@ export type { TreeSelectNode, TreeSelectProps, TreeSelectSize, TreeSelectAppeara
 export { TreeSelect } from "./TreeSelect";
 export type { TransferItem, TransferDirection, TransferProps } from "./Transfer";
 export { Transfer } from "./Transfer";
+export type { DatePickerType, DatePickerSize, DatePickerAppearance, DatePickerStatus, DatePickerPreset, DatePickerProps, RangePickerProps } from "./DatePicker";
+export { DatePicker } from "./DatePicker";
+export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePickerPreset, DisabledTimeOptions, TimePickerProps, TimeRangePickerProps } from "./TimePicker";
+export { TimePicker } from "./TimePicker";

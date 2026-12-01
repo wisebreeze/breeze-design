@@ -17,6 +17,7 @@ import CardDemo from "./demos/components/Card";
 import Cascader from "./demos/components/Cascader";
 import Checkbox from "./demos/components/Checkbox";
 import ContextMenu from "./demos/components/ContextMenu";
+import DatePicker from "./demos/components/DatePicker";
 import Divider from "./demos/components/Divider";
 import Dropdown from "./demos/components/Dropdown";
 import Fab from "./demos/components/Fab";
@@ -35,6 +36,7 @@ import Splitter from "./demos/components/Splitter";
 import Steps from "./demos/components/Steps";
 import Tabs from "./demos/components/Tabs";
 import TextDemo from "./demos/components/Text";
+import TimePicker from "./demos/components/TimePicker";
 import Tooltip from "./demos/components/Tooltip";
 import Transfer from "./demos/components/Transfer";
 import TreeSelect from "./demos/components/TreeSelect";
@@ -56,6 +58,7 @@ const demos: DemoEntry[] = [
   { path: "/cascader", title: "Cascader", icon: "📂" },
   { path: "/checkbox", title: "Checkbox", icon: "☑️" },
   { path: "/context-menu", title: "ContextMenu", icon: "🖱️" },
+  { path: "/date-picker", title: "DatePicker", icon: "📅" },
   { path: "/divider", title: "Divider", icon: "➖" },
   { path: "/dropdown", title: "Dropdown", icon: "📋" },
   { path: "/fab", title: "Fab", icon: "➕" },
@@ -74,6 +77,7 @@ const demos: DemoEntry[] = [
   { path: "/steps", title: "Steps", icon: "📊" },
   { path: "/tabs", title: "Tabs", icon: "📑" },
   { path: "/text", title: "Text", icon: "✏️" },
+  { path: "/time-picker", title: "TimePicker", icon: "🕐" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
@@ -171,6 +175,7 @@ export default function App() {
           <Route path="/cascader" element={<Cascader />} />
           <Route path="/checkbox" element={<Checkbox />} />
           <Route path="/context-menu" element={<ContextMenu />} />
+          <Route path="/date-picker" element={<DatePicker />} />
           <Route path="/divider" element={<Divider />} />
           <Route path="/dropdown" element={<Dropdown />} />
           <Route path="/fab" element={<Fab />} />
@@ -189,6 +194,7 @@ export default function App() {
           <Route path="/steps" element={<Steps />} />
           <Route path="/tabs" element={<Tabs />} />
           <Route path="/text" element={<TextDemo />} />
+          <Route path="/time-picker" element={<TimePicker />} />
           <Route path="/tooltip" element={<Tooltip />} />
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/tree-select" element={<TreeSelect />} />

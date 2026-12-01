@@ -1,0 +1,1201 @@
+/**
+ * BreezeDatePicker — date / week / month / quarter / year picker with
+ * optional time selection, range mode, and multiple mode.
+ *
+ * Built on dayjs for date math. The trigger visually matches Breeze Input
+ * (filled / outline / underline × small / medium / large × status colors).
+ * The dropdown is a custom calendar panel portalled to document.body.
+ *
+ * Modes:
+ *   - Single (default): pick one date
+ *   - Range (RangePicker): pick a start and end date
+ *   - Multiple (multiple={true}): pick multiple individual dates
+ *
+ * Picker types (picker prop):
+ *   - "date" (default): day-level selection
+ *   - "week": select a week (Monday-based)
+ *   - "month": select a month
+ *   - "quarter": select a quarter (Q1–Q4)
+ *   - "year": select a year
+ *
+ * Features:
+ *   - showTime: adds a time panel (HH:mm:ss) below the calendar
+ *   - format: custom display format (default depends on picker type)
+ *   - presets: quick-select buttons (e.g. "Today", "Last 7 Days")
+ *   - disabledDate: function to disable specific dates
+ *   - minDate / maxDate: bound the selectable range
+ *   - allowClear, disabled, readOnly
+ *   - Keyboard: Arrow keys to navigate, Enter to select, Escape to close
+ */
+
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { makeStyles } from "@griffel/react";
+import dayjs, { type Dayjs } from "dayjs";
+import quarterOfYear from "dayjs/plugin/quarterOfYear";
+dayjs.extend(quarterOfYear);
+import { breeze } from "./tokens";
+import {
+  ChevronDownRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
+  DismissRegular,
+} from "./icons";
+
+// ── Types ─────────────────────────────────────────────────────────────
+
+export type DatePickerType = "date" | "week" | "month" | "quarter" | "year";
+export type DatePickerSize = "small" | "medium" | "large";
+export type DatePickerAppearance = "filled" | "outline" | "underline" | "none";
+export type DatePickerStatus = "default" | "success" | "warning" | "error";
+
+export interface DatePickerPreset {
+  label: ReactNode;
+  value: Dayjs | Dayjs[] | (() => Dayjs | Dayjs[]);
+}
+
+export interface DatePickerProps {
+  /** Current value (controlled). Dayjs for single, [Dayjs, Dayjs] for range, Dayjs[] for multiple. */
+  value?: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null;
+  /** Initial value (uncontrolled). */
+  defaultValue?: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null;
+  /** Fired when the value changes. */
+  onChange?: (
+    value: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null,
+    dateString: string | string[],
+  ) => void;
+  /** Picker type. Default "date". */
+  picker?: DatePickerType;
+  /** Enable multiple date selection (single picker only). */
+  multiple?: boolean;
+  /** Show time selection panel. */
+  showTime?: boolean;
+  /** Display format. Default depends on picker type. */
+  format?: string;
+  /** Placeholder text. */
+  placeholder?: ReactNode;
+  /** Quick-select presets. */
+  presets?: DatePickerPreset[];
+  /** Disable specific dates. */
+  disabledDate?: (current: Dayjs) => boolean;
+  /** Minimum selectable date. */
+  minDate?: Dayjs;
+  /** Maximum selectable date. */
+  maxDate?: Dayjs;
+  /** Show a clear (×) button. */
+  allowClear?: boolean;
+  /** Disable the entire picker. */
+  disabled?: boolean;
+  /** Read-only. */
+  readOnly?: boolean;
+  /** Size preset. Default "medium". */
+  size?: DatePickerSize;
+  /** Visual style. Default "filled". */
+  appearance?: DatePickerAppearance;
+  /** Validation status. */
+  status?: DatePickerStatus;
+  /** Fired when the dropdown visibility changes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Custom suffix icon. */
+  suffixIcon?: ReactNode;
+  style?: CSSProperties;
+  className?: string;
+}
+
+export interface RangePickerProps extends Omit<DatePickerProps, "value" | "defaultValue" | "onChange" | "multiple"> {
+  value?: [Dayjs, Dayjs] | null;
+  defaultValue?: [Dayjs, Dayjs] | null;
+  onChange?: (value: [Dayjs, Dayjs] | null, dateString: [string, string]) => void;
+  /** Placeholder for the start and end inputs. */
+  placeholders?: [ReactNode, ReactNode];
+  /** Separator between the two inputs. */
+  separator?: ReactNode;
+}
+
+// ── Constants ─────────────────────────────────────────────────────────
+
+const WEEKDAYS_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const WEEKDAYS_MIN = ["S", "M", "T", "W", "T", "F", "S"];
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const QUARTERS = ["Q1", "Q2", "Q3", "Q4"];
+
+const DEFAULT_FORMATS: Record<DatePickerType, string> = {
+  date: "YYYY-MM-DD",
+  week: "YYYY-[W]ww",
+  month: "YYYY-MM",
+  quarter: "YYYY-[Q]Q",
+  year: "YYYY",
+};
+
+const TIME_FORMAT = "HH:mm:ss";
+
+// ── Styles ────────────────────────────────────────────────────────────
+
+const useStyles = makeStyles({
+  // ── Trigger (matches Select/Input visual style) ─────────────────────
+  root: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    width: "100%",
+    minWidth: "0",
+    minHeight: "32px",
+    borderRadius: breeze.radius.md,
+    transitionProperty: "background-color, border-color, box-shadow",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    cursor: "pointer",
+    boxSizing: "border-box",
+  },
+  rootSmall: { minHeight: "28px" },
+  rootLarge: { minHeight: "40px" },
+  filled: {
+    backgroundColor: breeze.color.surface2,
+    border: "1px solid transparent",
+    ":hover": { backgroundColor: breeze.color.cardHover },
+  },
+  outline: {
+    backgroundColor: "transparent",
+    border: `1px solid ${breeze.color.stroke}`,
+    ":hover": { border: `1px solid ${breeze.color.text3}` },
+  },
+  underline: {
+    backgroundColor: "transparent",
+    border: "none",
+    borderBottom: `1px solid ${breeze.color.stroke}`,
+    borderRadius: 0,
+    ":hover": { borderBottom: `1px solid ${breeze.color.text3}` },
+  },
+  none: { backgroundColor: "transparent", border: "none" },
+  statusSuccess: {}, statusWarning: {}, statusError: {},
+  focused: {},
+  disabled: { cursor: "not-allowed", opacity: 0.5, pointerEvents: "none" },
+
+  prefix: {
+    display: "flex", alignItems: "center", flexShrink: 0,
+    color: breeze.color.text3, paddingLeft: "8px",
+  },
+  prefixLarge: { paddingLeft: "12px" },
+  selection: {
+    flex: "1", minWidth: "0", display: "flex", alignItems: "center",
+    gap: "4px", paddingInline: "12px", minHeight: "100%",
+  },
+  selectionSmall: { paddingInline: "8px" },
+  selectionLarge: { paddingInline: "16px" },
+  label: {
+    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    color: breeze.color.text, fontSize: breeze.text.sm, lineHeight: "20px",
+    flex: "1", minWidth: "0",
+  },
+  labelLarge: { fontSize: breeze.text.base },
+  placeholder: { color: breeze.color.text3, userSelect: "none" },
+  separator: {
+    color: breeze.color.text3, flexShrink: 0, fontSize: breeze.text.sm,
+  },
+  actions: {
+    display: "flex", alignItems: "center", gap: "2px",
+    flexShrink: 0, paddingRight: "8px", color: breeze.color.text3,
+  },
+  actionsLarge: { paddingRight: "12px" },
+  actionBtn: {
+    display: "flex", alignItems: "center", justifyContent: "center",
+    width: "16px", height: "16px", border: "none",
+    backgroundColor: "transparent", color: breeze.color.text3,
+    cursor: "pointer", padding: 0, flexShrink: 0,
+    ":hover": { color: breeze.color.text },
+  },
+  chevron: {
+    transitionProperty: "transform", transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  chevronOpen: { transform: "rotate(180deg)" },
+
+  // ── Dropdown panel ──────────────────────────────────────────────────
+  panel: {
+    position: "fixed",
+    backgroundColor: breeze.color.elevated,
+    borderRadius: breeze.radius.md,
+    boxShadow: breeze.shadow.lg,
+    padding: "12px",
+    zIndex: 1000002,
+    boxSizing: "border-box",
+    animationName: {
+      from: { opacity: "0", transform: "scale(0.96)" },
+      to: { opacity: "1", transform: "scale(1)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.out,
+  },
+  panelClosing: {
+    animationName: {
+      from: { opacity: "1", transform: "scale(1)" },
+      to: { opacity: "0", transform: "scale(0.96)" },
+    },
+  },
+  panelWithPresets: { display: "flex", gap: "0" },
+  presets: {
+    flexShrink: 0, width: "120px", paddingInlineEnd: "12px",
+    borderRight: `1px solid ${breeze.color.stroke}`,
+    marginInlineEnd: "12px",
+  },
+  presetBtn: {
+    display: "block", width: "100%", textAlign: "left",
+    padding: "6px 8px", border: "none",
+    backgroundColor: "transparent", color: breeze.color.text2,
+    fontSize: breeze.text.sm, cursor: "pointer",
+    borderRadius: breeze.radius.sm,
+    ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text },
+  },
+
+  // ── Calendar header ─────────────────────────────────────────────────
+  header: {
+    display: "flex", alignItems: "center", justifyContent: "space-between",
+    marginBottom: "8px",
+  },
+  headerBtn: {
+    display: "flex", alignItems: "center", justifyContent: "center",
+    width: "28px", height: "28px", border: "none",
+    backgroundColor: "transparent", color: breeze.color.text2,
+    cursor: "pointer", borderRadius: breeze.radius.sm, padding: 0,
+    ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text },
+  },
+  headerLabel: {
+    fontSize: breeze.text.sm, fontWeight: breeze.weight.semibold,
+    color: breeze.color.text, cursor: "pointer", padding: "4px 8px",
+    borderRadius: breeze.radius.sm, userSelect: "none",
+    ":hover": { backgroundColor: breeze.color.cardHover },
+  },
+
+  // ── Date grid ───────────────────────────────────────────────────────
+  grid: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" },
+  weekHeader: {
+    display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px",
+    marginBottom: "4px",
+  },
+  weekDay: {
+    textAlign: "center", fontSize: breeze.text.xs, color: breeze.color.text3,
+    padding: "4px 0", userSelect: "none",
+  },
+  cell: {
+    display: "flex", alignItems: "center", justifyContent: "center",
+    height: "32px", borderRadius: breeze.radius.sm,
+    fontSize: breeze.text.sm, color: breeze.color.text,
+    cursor: "pointer", userSelect: "none", transitionProperty: "background-color, color",
+    transitionDuration: breeze.duration.fast,
+    ":hover": { backgroundColor: breeze.color.cardHover },
+  },
+  cellDisabled: { color: breeze.color.text3, cursor: "not-allowed", ":hover": { backgroundColor: "transparent" } },
+  cellToday: { fontWeight: breeze.weight.semibold, border: `1px solid ${breeze.color.brand}` },
+  cellSelected: { backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand, ":hover": { backgroundColor: breeze.color.brandHover } },
+  cellInRange: { backgroundColor: breeze.color.brandSoft, borderRadius: "0" },
+  cellRangeStart: { borderTopLeftRadius: breeze.radius.sm, borderBottomLeftRadius: breeze.radius.sm },
+  cellRangeEnd: { borderTopRightRadius: breeze.radius.sm, borderBottomRightRadius: breeze.radius.sm },
+  cellOtherMonth: { color: breeze.color.text3 },
+
+  // ── Month / Quarter / Year grid ─────────────────────────────────────
+  monthGrid: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4px" },
+  monthCell: {
+    display: "flex", alignItems: "center", justifyContent: "center",
+    height: "48px", borderRadius: breeze.radius.sm,
+    fontSize: breeze.text.sm, color: breeze.color.text,
+    cursor: "pointer", userSelect: "none",
+    ":hover": { backgroundColor: breeze.color.cardHover },
+  },
+  yearGrid: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px" },
+
+  // ── Time panel ──────────────────────────────────────────────────────
+  timePanel: {
+    marginTop: "8px", paddingTop: "8px",
+    borderTop: `1px solid ${breeze.color.stroke}`,
+    display: "flex", gap: "8px", alignItems: "center", justifyContent: "center",
+  },
+  timeSelect: {
+    padding: "4px 8px", borderRadius: breeze.radius.sm,
+    border: `1px solid ${breeze.color.stroke}`,
+    backgroundColor: breeze.color.surface, color: breeze.color.text,
+    fontSize: breeze.text.sm, cursor: "pointer",
+    ":hover": { border: `1px solid ${breeze.color.text3}` },
+    ":focus": { outline: "none", border: `1px solid ${breeze.color.brand}` },
+  },
+
+  // ── Footer ──────────────────────────────────────────────────────────
+  footer: {
+    marginTop: "8px", paddingTop: "8px",
+    borderTop: `1px solid ${breeze.color.stroke}`,
+    display: "flex", justifyContent: "flex-end", gap: "8px",
+  },
+  footerBtn: {
+    padding: "4px 12px", borderRadius: breeze.radius.sm,
+    border: `1px solid ${breeze.color.stroke}`,
+    backgroundColor: "transparent", color: breeze.color.text2,
+    fontSize: breeze.text.sm, cursor: "pointer",
+    ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text },
+  },
+  footerBtnPrimary: {
+    backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand,
+    border: `1px solid ${breeze.color.brand}`,
+    ":hover": { backgroundColor: breeze.color.brandHover, border: `1px solid ${breeze.color.brandHover}` },
+  },
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────
+
+function isSameDate(a: Dayjs | null | undefined, b: Dayjs | null | undefined, picker: DatePickerType): boolean {
+  if (!a || !b) return false;
+  if (picker === "date") return a.isSame(b, "day");
+  if (picker === "week") return a.isSame(b, "week");
+  if (picker === "month") return a.isSame(b, "month");
+  if (picker === "quarter") return a.isSame(b, "quarter");
+  if (picker === "year") return a.isSame(b, "year");
+  return a.isSame(b, "day");
+}
+
+function isDateDisabled(date: Dayjs, picker: DatePickerType, disabledDate?: (d: Dayjs) => boolean, minDate?: Dayjs, maxDate?: Dayjs): boolean {
+  if (minDate && date.isBefore(minDate, picker === "date" || picker === "week" ? "day" : picker)) return true;
+  if (maxDate && date.isAfter(maxDate, picker === "date" || picker === "week" ? "day" : picker)) return true;
+  if (disabledDate && disabledDate(date)) return true;
+  return false;
+}
+
+function getWeekNumber(date: Dayjs): number {
+  return Math.ceil(date.date() / 7);
+}
+
+function startOfQuarter(date: Dayjs): Dayjs {
+  const q = Math.floor(date.month() / 3);
+  return date.month(q * 3).startOf("month");
+}
+
+// ── Calendar Panel ────────────────────────────────────────────────────
+
+interface CalendarPanelProps {
+  picker: DatePickerType;
+  viewDate: Dayjs;
+  onViewDateChange: (d: Dayjs) => void;
+  selected: Dayjs[];
+  hoveredDate: Dayjs | null;
+  onHover: (d: Dayjs | null) => void;
+  onSelect: (d: Dayjs) => void;
+  disabledDate?: (d: Dayjs) => boolean;
+  minDate?: Dayjs;
+  maxDate?: Dayjs;
+  rangeMode: boolean;
+  rangeStart: Dayjs | null;
+  rangeEnd: Dayjs | null;
+  selectingRange: boolean;
+}
+
+function CalendarPanel({
+  picker, viewDate, onViewDateChange, selected, hoveredDate, onHover,
+  onSelect, disabledDate, minDate, maxDate, rangeMode, rangeStart, rangeEnd, selectingRange,
+}: CalendarPanelProps) {
+  const styles = useStyles();
+  const [panelMode, setPanelMode] = useState<"date" | "month" | "year">(picker === "month" ? "month" : picker === "year" ? "year" : "date");
+
+  // ── Navigation ─────────────────────────────────────────────────────
+  const goPrev = useCallback(() => {
+    if (panelMode === "date") onViewDateChange(viewDate.subtract(1, "month"));
+    else if (panelMode === "month") onViewDateChange(viewDate.subtract(1, "year"));
+    else onViewDateChange(viewDate.subtract(10, "year"));
+  }, [panelMode, viewDate, onViewDateChange]);
+
+  const goNext = useCallback(() => {
+    if (panelMode === "date") onViewDateChange(viewDate.add(1, "month"));
+    else if (panelMode === "month") onViewDateChange(viewDate.add(1, "year"));
+    else onViewDateChange(viewDate.add(10, "year"));
+  }, [panelMode, viewDate, onViewDateChange]);
+
+  // ── Header label ───────────────────────────────────────────────────
+  const headerLabel = useMemo(() => {
+    if (panelMode === "date") return `${viewDate.year()} ${MONTHS_SHORT[viewDate.month()]}`;
+    if (panelMode === "month") return `${viewDate.year()}`;
+    const start = Math.floor(viewDate.year() / 10) * 10;
+    return `${start} - ${start + 9}`;
+  }, [panelMode, viewDate]);
+
+  // ── Date grid (picker === "date" or "week") ────────────────────────
+  const days = useMemo(() => {
+    if (panelMode !== "date") return [];
+    const start = viewDate.startOf("month");
+    const end = viewDate.endOf("month");
+    const gridStart = start.startOf("week");
+    const gridEnd = end.endOf("week");
+    const cells: Dayjs[] = [];
+    let d = gridStart;
+    while (d.isBefore(gridEnd) || d.isSame(gridEnd, "day")) {
+      cells.push(d);
+      d = d.add(1, "day");
+    }
+    return cells;
+  }, [panelMode, viewDate]);
+
+  // ── Month grid (picker === "month" or panelMode === "month") ───────
+  const months = useMemo(() => {
+    return Array.from({ length: 12 }, (_, i) => viewDate.month(i));
+  }, [viewDate]);
+
+  // ── Year grid (panelMode === "year") ───────────────────────────────
+  const years = useMemo(() => {
+    const start = Math.floor(viewDate.year() / 10) * 10;
+    return Array.from({ length: 10 }, (_, i) => viewDate.year(start + i));
+  }, [viewDate]);
+
+  // ── Quarter grid (picker === "quarter") ────────────────────────────
+  const quarters = useMemo(() => {
+    return Array.from({ length: 4 }, (_, i) => startOfQuarter(viewDate).add(i * 3, "month"));
+  }, [viewDate]);
+
+  // ── Cell click ─────────────────────────────────────────────────────
+  const handleCellClick = useCallback((d: Dayjs) => {
+    if (isDateDisabled(d, picker, disabledDate, minDate, maxDate)) return;
+    onSelect(d);
+  }, [picker, disabledDate, minDate, maxDate, onSelect]);
+
+  // ── Check if a date is in range (for range mode hover preview) ─────
+  const isInRange = useCallback((d: Dayjs) => {
+    if (!rangeMode || !rangeStart) return false;
+    const end = selectingRange ? hoveredDate : rangeEnd;
+    if (!end) return false;
+    const s = rangeStart.isBefore(end) ? rangeStart : end;
+    const e = rangeStart.isBefore(end) ? end : rangeStart;
+    return d.isAfter(s, "day") && d.isBefore(e, "day");
+  }, [rangeMode, rangeStart, rangeEnd, hoveredDate, selectingRange]);
+
+  // ── Render ─────────────────────────────────────────────────────────
+  if (picker === "quarter") {
+    return (
+      <div style={{ width: "280px" }}>
+        <div className={styles.header}>
+          <button type="button" className={styles.headerBtn} onClick={goPrev}><ChevronLeftRegular fontSize={14} /></button>
+          <span className={styles.headerLabel}>{viewDate.year()}</span>
+          <button type="button" className={styles.headerBtn} onClick={goNext}><ChevronRightRegular fontSize={14} /></button>
+        </div>
+        <div className={styles.monthGrid}>
+          {quarters.map((q) => {
+            const qNum = Math.floor(q.month() / 3) + 1;
+            const isSelected = selected.some((s) => s.isSame(q, "quarter"));
+            const isDisabled = isDateDisabled(q, "quarter", disabledDate, minDate, maxDate);
+            return (
+              <div
+                key={qNum}
+                className={[
+                  styles.monthCell,
+                  isSelected ? styles.cellSelected : undefined,
+                  isDisabled ? styles.cellDisabled : undefined,
+                ].filter(Boolean).join(" ")}
+                onClick={() => !isDisabled && handleCellClick(q)}
+              >
+                Q{qNum}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (picker === "year" || panelMode === "year") {
+    return (
+      <div style={{ width: "280px" }}>
+        <div className={styles.header}>
+          <button type="button" className={styles.headerBtn} onClick={goPrev}><ChevronLeftRegular fontSize={14} /></button>
+          <span className={styles.headerLabel} onClick={() => setPanelMode("date")}>{headerLabel}</span>
+          <button type="button" className={styles.headerBtn} onClick={goNext}><ChevronRightRegular fontSize={14} /></button>
+        </div>
+        <div className={styles.yearGrid}>
+          {years.map((y) => {
+            const isSelected = selected.some((s) => s.isSame(y, "year"));
+            const isDisabled = isDateDisabled(y, "year", disabledDate, minDate, maxDate);
+            return (
+              <div
+                key={y.year()}
+                className={[
+                  styles.monthCell,
+                  isSelected ? styles.cellSelected : undefined,
+                  isDisabled ? styles.cellDisabled : undefined,
+                ].filter(Boolean).join(" ")}
+                onClick={() => {
+                  if (isDisabled) return;
+                  if (picker === "year") { handleCellClick(y); }
+                  else { onViewDateChange(y); setPanelMode("month"); }
+                }}
+              >
+                {y.year()}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (picker === "month" || panelMode === "month") {
+    return (
+      <div style={{ width: "280px" }}>
+        <div className={styles.header}>
+          <button type="button" className={styles.headerBtn} onClick={goPrev}><ChevronLeftRegular fontSize={14} /></button>
+          <span className={styles.headerLabel} onClick={() => setPanelMode("year")}>{headerLabel}</span>
+          <button type="button" className={styles.headerBtn} onClick={goNext}><ChevronRightRegular fontSize={14} /></button>
+        </div>
+        <div className={styles.monthGrid}>
+          {months.map((m) => {
+            const isSelected = selected.some((s) => s.isSame(m, "month"));
+            const isDisabled = isDateDisabled(m, "month", disabledDate, minDate, maxDate);
+            return (
+              <div
+                key={m.month()}
+                className={[
+                  styles.monthCell,
+                  isSelected ? styles.cellSelected : undefined,
+                  isDisabled ? styles.cellDisabled : undefined,
+                ].filter(Boolean).join(" ")}
+                onClick={() => {
+                  if (isDisabled) return;
+                  if (picker === "month") { handleCellClick(m); }
+                  else { onViewDateChange(m); setPanelMode("date"); }
+                }}
+              >
+                {MONTHS_SHORT[m.month()]}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // ── Date / Week grid ───────────────────────────────────────────────
+  return (
+    <div style={{ width: "280px" }}>
+      <div className={styles.header}>
+        <button type="button" className={styles.headerBtn} onClick={goPrev}><ChevronLeftRegular fontSize={14} /></button>
+        <span className={styles.headerLabel} onClick={() => setPanelMode("month")}>{headerLabel}</span>
+        <button type="button" className={styles.headerBtn} onClick={goNext}><ChevronRightRegular fontSize={14} /></button>
+      </div>
+      <div className={styles.weekHeader}>
+        {WEEKDAYS_SHORT.map((wd, i) => (
+          <div key={i} className={styles.weekDay}>{wd}</div>
+        ))}
+      </div>
+      <div className={styles.grid}>
+        {days.map((d) => {
+          const isOtherMonth = !d.isSame(viewDate, "month");
+          const isSelected = selected.some((s) => isSameDate(s, d, picker));
+          const isToday = d.isSame(dayjs(), "day");
+          const isDisabled = isDateDisabled(d, "date", disabledDate, minDate, maxDate);
+          const isRangeStart = rangeMode && rangeStart && d.isSame(rangeStart, "day");
+          const isRangeEnd = rangeMode && rangeEnd && d.isSame(rangeEnd, "day");
+          const inRange = isInRange(d);
+          const isWeekSelected = picker === "week" && selected.some((s) => s.isSame(d, "week"));
+
+          return (
+            <div
+              key={d.format("YYYY-MM-DD")}
+              className={[
+                styles.cell,
+                isOtherMonth ? styles.cellOtherMonth : undefined,
+                isToday && !isSelected && !isWeekSelected ? styles.cellToday : undefined,
+                (isSelected || isWeekSelected || isRangeStart || isRangeEnd) ? styles.cellSelected : undefined,
+                inRange ? styles.cellInRange : undefined,
+                isRangeStart ? styles.cellRangeStart : undefined,
+                isRangeEnd ? styles.cellRangeEnd : undefined,
+                isDisabled ? styles.cellDisabled : undefined,
+              ].filter(Boolean).join(" ")}
+              onClick={() => handleCellClick(d)}
+              onMouseEnter={() => rangeMode && onHover(d)}
+            >
+              {picker === "week" ? `W${getWeekNumber(d)}` : d.date()}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Time Panel ────────────────────────────────────────────────────────
+
+interface TimePanelProps {
+  value: Dayjs | null;
+  onChange: (d: Dayjs) => void;
+  showSeconds?: boolean;
+  use12Hours?: boolean;
+}
+
+function TimePanel({ value, onChange, showSeconds = true, use12Hours = false }: TimePanelProps) {
+  const styles = useStyles();
+  const v = value ?? dayjs().startOf("day");
+
+  const hours = use12Hours ? 12 : 24;
+  const hourVal = use12Hours ? (v.hour() % 12 || 12) : v.hour();
+
+  return (
+    <div className={styles.timePanel}>
+      <select
+        className={styles.timeSelect}
+        value={hourVal}
+        onChange={(e) => {
+          let h = parseInt(e.target.value, 10);
+          if (use12Hours) {
+            const isPM = v.hour() >= 12;
+            h = isPM ? (h % 12) + 12 : h % 12;
+          }
+          onChange(v.hour(h));
+        }}
+      >
+        {Array.from({ length: hours }, (_, i) => (
+          <option key={i} value={use12Hours ? (i + 1) : i}>
+            {String(use12Hours ? (i + 1) : i).padStart(2, "0")}
+          </option>
+        ))}
+      </select>
+      <span style={{ color: breeze.color.text3 }}>:</span>
+      <select
+        className={styles.timeSelect}
+        value={v.minute()}
+        onChange={(e) => onChange(v.minute(parseInt(e.target.value, 10)))}
+      >
+        {Array.from({ length: 60 }, (_, i) => (
+          <option key={i} value={i}>{String(i).padStart(2, "0")}</option>
+        ))}
+      </select>
+      {showSeconds && (
+        <>
+          <span style={{ color: breeze.color.text3 }}>:</span>
+          <select
+            className={styles.timeSelect}
+            value={v.second()}
+            onChange={(e) => onChange(v.second(parseInt(e.target.value, 10)))}
+          >
+            {Array.from({ length: 60 }, (_, i) => (
+              <option key={i} value={i}>{String(i).padStart(2, "0")}</option>
+            ))}
+          </select>
+        </>
+      )}
+      {use12Hours && (
+        <select
+          className={styles.timeSelect}
+          value={v.hour() >= 12 ? "PM" : "AM"}
+          onChange={(e) => {
+            const isPM = e.target.value === "PM";
+            const currentPM = v.hour() >= 12;
+            if (isPM !== currentPM) {
+              onChange(v.hour(isPM ? v.hour() + 12 : v.hour() - 12));
+            }
+          }}
+        >
+          <option value="AM">AM</option>
+          <option value="PM">PM</option>
+        </select>
+      )}
+    </div>
+  );
+}
+
+// ── DatePicker (single / multiple) ────────────────────────────────────
+
+const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
+  function DatePicker(
+    {
+      value: valueProp, defaultValue, onChange, picker = "date", multiple = false,
+      showTime = false, format, placeholder = "Select date", presets,
+      disabledDate, minDate, maxDate, allowClear = false, disabled = false,
+      readOnly = false, size = "medium", appearance = "filled", status = "default",
+      onOpenChange, suffixIcon, style, className,
+    },
+    ref,
+  ) {
+    const styles = useStyles();
+    const triggerRef = useRef<HTMLDivElement | null>(null);
+    const closeAnimTimer = useRef<number | undefined>(undefined);
+    const dismissTimeRef = useRef(0);
+
+    const isControlled = valueProp !== undefined;
+    const fmt = format ?? DEFAULT_FORMATS[picker];
+    const fullFmt = showTime ? `${fmt} ${TIME_FORMAT}` : fmt;
+
+    // ── Value state ───────────────────────────────────────────────────
+    const [internalValue, setInternalValue] = useState<Dayjs | Dayjs[] | null>(
+      () => (defaultValue ?? null) as Dayjs | Dayjs[] | null,
+    );
+    const rawValue = isControlled ? (valueProp as Dayjs | Dayjs[] | null) : internalValue;
+    const selectedDates: Dayjs[] = useMemo(() => {
+      if (!rawValue) return [];
+      if (multiple) return rawValue as Dayjs[];
+      return [rawValue as Dayjs];
+    }, [rawValue, multiple]);
+
+    // ── UI state ──────────────────────────────────────────────────────
+    const [open, setOpen] = useState(false);
+    const [closing, setClosing] = useState(false);
+    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const [viewDate, setViewDate] = useState<Dayjs>(() => selectedDates[0] ?? dayjs());
+    const [timeValue, setTimeValue] = useState<Dayjs | null>(selectedDates[0] ?? null);
+
+    // ── Open / close ──────────────────────────────────────────────────
+    const openPanel = useCallback(() => {
+      if (disabled || readOnly) return;
+      const el = triggerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      setClosing(false);
+      setOpen(true);
+      setViewDate(selectedDates[0] ?? dayjs());
+      setTimeValue(selectedDates[0] ?? null);
+      onOpenChange?.(true);
+    }, [disabled, readOnly, selectedDates, onOpenChange]);
+
+    const closePanel = useCallback(() => {
+      if (!open) return;
+      setClosing(true);
+      if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current);
+      closeAnimTimer.current = window.setTimeout(() => {
+        setOpen(false);
+        setClosing(false);
+        closeAnimTimer.current = undefined;
+      }, 120);
+      onOpenChange?.(false);
+    }, [open, onOpenChange]);
+
+    const handleDismiss = useCallback(() => {
+      dismissTimeRef.current = Date.now();
+      closePanel();
+    }, [closePanel]);
+
+    const handleTriggerClick = useCallback(() => {
+      if (Date.now() - dismissTimeRef.current < 150) return;
+      if (open) closePanel();
+      else openPanel();
+    }, [open, openPanel, closePanel]);
+
+    // ── Select date ───────────────────────────────────────────────────
+    const handleSelect = useCallback((d: Dayjs) => {
+      // Merge time from timeValue
+      const withTime = showTime && timeValue ? d.hour(timeValue.hour()).minute(timeValue.minute()).second(timeValue.second()) : d;
+
+      if (multiple) {
+        const current = (rawValue as Dayjs[]) ?? [];
+        const idx = current.findIndex((s) => isSameDate(s, d, picker));
+        let next: Dayjs[];
+        if (idx >= 0) {
+          next = current.filter((_, i) => i !== idx);
+        } else {
+          next = [...current, withTime];
+        }
+        if (!isControlled) setInternalValue(next);
+        onChange?.(next, next.map((n) => n.format(fullFmt)));
+      } else {
+        if (!isControlled) setInternalValue(withTime);
+        onChange?.(withTime, withTime.format(fullFmt));
+        if (!showTime) closePanel();
+      }
+    }, [multiple, rawValue, picker, showTime, timeValue, isControlled, onChange, fullFmt, closePanel]);
+
+    // ── Clear ─────────────────────────────────────────────────────────
+    const handleClear = useCallback((e: React.MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (disabled || readOnly) return;
+      if (!isControlled) setInternalValue(null);
+      onChange?.(null, "");
+    }, [disabled, readOnly, isControlled, onChange]);
+
+    // ── Display label ─────────────────────────────────────────────────
+    const displayLabel = useMemo(() => {
+      if (!rawValue) return "";
+      if (multiple) {
+        const arr = rawValue as Dayjs[];
+        if (arr.length === 0) return "";
+        return `${arr.length} selected`;
+      }
+      return (rawValue as Dayjs).format(fullFmt);
+    }, [rawValue, multiple, fullFmt]);
+
+    const hasValue = !!displayLabel;
+
+    // ── Re-measure anchor on scroll ───────────────────────────────────
+    useEffect(() => {
+      if (!open) return;
+      const update = () => {
+        const el = triggerRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      };
+      window.addEventListener("scroll", update, true);
+      window.addEventListener("resize", update);
+      return () => {
+        window.removeEventListener("scroll", update, true);
+        window.removeEventListener("resize", update);
+      };
+    }, [open]);
+
+    useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
+
+    // ── Classes ───────────────────────────────────────────────────────
+    const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
+    const variantClass = appearance === "outline" ? styles.outline : appearance === "underline" ? styles.underline : appearance === "none" ? styles.none : styles.filled;
+    const statusClass = status === "success" ? styles.statusSuccess : status === "warning" ? styles.statusWarning : status === "error" ? styles.statusError : undefined;
+    const rootClasses = [styles.root, sizeClass, variantClass, statusClass, disabled && styles.disabled, className].filter(Boolean).join(" ");
+
+    return (
+      <>
+        <div
+          ref={(el) => {
+            triggerRef.current = el;
+            if (typeof ref === "function") ref(el);
+            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el;
+          }}
+          className={rootClasses}
+          style={style}
+          onClick={handleTriggerClick}
+          tabIndex={disabled ? -1 : 0}
+          role="combobox"
+          aria-expanded={open}
+          aria-disabled={disabled}
+        >
+          <div className={[styles.selection, size === "small" ? styles.selectionSmall : size === "large" ? styles.selectionLarge : undefined].filter(Boolean).join(" ")}>
+            <span className={[styles.label, size === "large" ? styles.labelLarge : undefined, !hasValue ? styles.placeholder : undefined].filter(Boolean).join(" ")}>
+              {hasValue ? displayLabel : placeholder}
+            </span>
+          </div>
+          <div className={[styles.actions, size === "large" ? styles.actionsLarge : undefined].filter(Boolean).join(" ")}>
+            {allowClear && hasValue && !disabled && !readOnly && (
+              <button type="button" className={styles.actionBtn} tabIndex={-1} aria-label="Clear" onMouseDown={(e) => e.stopPropagation()} onClick={handleClear}>
+                <DismissRegular fontSize={12} />
+              </button>
+            )}
+            {suffixIcon ?? (
+              <span className={[styles.chevron, open ? styles.chevronOpen : undefined].filter(Boolean).join(" ")}>
+                <ChevronDownRegular fontSize={14} />
+              </span>
+            )}
+          </div>
+        </div>
+
+        {open && anchor && createPortal(
+          <div
+            className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
+            style={{ top: anchor.top, left: anchor.left }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            {presets && (
+              <div className={styles.presets}>
+                {presets.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={styles.presetBtn}
+                    onClick={() => {
+                      const val = typeof p.value === "function" ? (p.value as () => Dayjs | Dayjs[])() : p.value;
+                      if (multiple) {
+                        const arr = val as Dayjs[];
+                        if (!isControlled) setInternalValue(arr);
+                        onChange?.(arr, arr.map((n) => n.format(fullFmt)));
+                      } else {
+                        const d = val as Dayjs;
+                        if (!isControlled) setInternalValue(d);
+                        onChange?.(d, d.format(fullFmt));
+                        closePanel();
+                      }
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div>
+              <CalendarPanel
+                picker={picker}
+                viewDate={viewDate}
+                onViewDateChange={setViewDate}
+                selected={selectedDates}
+                hoveredDate={null}
+                onHover={() => {}}
+                onSelect={handleSelect}
+                disabledDate={disabledDate}
+                minDate={minDate}
+                maxDate={maxDate}
+                rangeMode={false}
+                rangeStart={null}
+                rangeEnd={null}
+                selectingRange={false}
+              />
+              {showTime && (
+                <TimePanel
+                  value={timeValue}
+                  onChange={(d) => {
+                    setTimeValue(d);
+                    if (selectedDates[0]) {
+                      const merged = selectedDates[0].hour(d.hour()).minute(d.minute()).second(d.second());
+                      if (!isControlled) setInternalValue(merged);
+                      onChange?.(merged, merged.format(fullFmt));
+                    }
+                  }}
+                />
+              )}
+              {showTime && (
+                <div className={styles.footer}>
+                  <button type="button" className={styles.footerBtn} onClick={closePanel}>OK</button>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+      </>
+    );
+  },
+);
+
+// ── RangePicker ───────────────────────────────────────────────────────
+
+export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
+  function RangePicker(
+    {
+      value: valueProp, defaultValue, onChange, picker = "date", showTime = false,
+      format, placeholders = ["Start date", "End date"], separator = "~",
+      presets, disabledDate, minDate, maxDate, allowClear = false, disabled = false,
+      readOnly = false, size = "medium", appearance = "filled", status = "default",
+      onOpenChange, suffixIcon, style, className,
+    },
+    ref,
+  ) {
+    const styles = useStyles();
+    const triggerRef = useRef<HTMLDivElement | null>(null);
+    const closeAnimTimer = useRef<number | undefined>(undefined);
+    const dismissTimeRef = useRef(0);
+
+    const isControlled = valueProp !== undefined;
+    const fmt = format ?? DEFAULT_FORMATS[picker];
+    const fullFmt = showTime ? `${fmt} ${TIME_FORMAT}` : fmt;
+
+    const [internalValue, setInternalValue] = useState<[Dayjs, Dayjs] | null>(
+      () => (defaultValue ?? null) as [Dayjs, Dayjs] | null,
+    );
+    const rawValue = isControlled ? (valueProp as [Dayjs, Dayjs] | null) : internalValue;
+
+    const [open, setOpen] = useState(false);
+    const [closing, setClosing] = useState(false);
+    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const [viewDate, setViewDate] = useState<Dayjs>(() => rawValue?.[0] ?? dayjs());
+    const [rangeStart, setRangeStart] = useState<Dayjs | null>(rawValue?.[0] ?? null);
+    const [rangeEnd, setRangeEnd] = useState<Dayjs | null>(rawValue?.[1] ?? null);
+    const [selectingEnd, setSelectingEnd] = useState(false);
+    const [hoveredDate, setHoveredDate] = useState<Dayjs | null>(null);
+
+    const openPanel = useCallback(() => {
+      if (disabled || readOnly) return;
+      const el = triggerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      setClosing(false);
+      setOpen(true);
+      setViewDate(rawValue?.[0] ?? dayjs());
+      setRangeStart(rawValue?.[0] ?? null);
+      setRangeEnd(rawValue?.[1] ?? null);
+      setSelectingEnd(false);
+      onOpenChange?.(true);
+    }, [disabled, readOnly, rawValue, onOpenChange]);
+
+    const closePanel = useCallback(() => {
+      if (!open) return;
+      setClosing(true);
+      if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current);
+      closeAnimTimer.current = window.setTimeout(() => {
+        setOpen(false);
+        setClosing(false);
+        closeAnimTimer.current = undefined;
+      }, 120);
+      onOpenChange?.(false);
+    }, [open, onOpenChange]);
+
+    const handleDismiss = useCallback(() => {
+      dismissTimeRef.current = Date.now();
+      closePanel();
+    }, [closePanel]);
+
+    const handleTriggerClick = useCallback(() => {
+      if (Date.now() - dismissTimeRef.current < 150) return;
+      if (open) closePanel();
+      else openPanel();
+    }, [open, openPanel, closePanel]);
+
+    // ── Range select ──────────────────────────────────────────────────
+    const handleSelect = useCallback((d: Dayjs) => {
+      if (!selectingEnd) {
+        // Selecting start
+        setRangeStart(d);
+        setRangeEnd(null);
+        setSelectingEnd(true);
+      } else {
+        // Selecting end
+        let start = rangeStart!;
+        let end = d;
+        if (end.isBefore(start)) { [start, end] = [end, start]; }
+        setRangeEnd(end);
+        setSelectingEnd(false);
+        const val: [Dayjs, Dayjs] = [start, end];
+        if (!isControlled) setInternalValue(val);
+        onChange?.(val, [start.format(fullFmt), end.format(fullFmt)]);
+        if (!showTime) closePanel();
+      }
+    }, [selectingEnd, rangeStart, isControlled, onChange, fullFmt, showTime, closePanel]);
+
+    const handleClear = useCallback((e: React.MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (disabled || readOnly) return;
+      setRangeStart(null);
+      setRangeEnd(null);
+      setSelectingEnd(false);
+      if (!isControlled) setInternalValue(null);
+      onChange?.(null, ["", ""]);
+    }, [disabled, readOnly, isControlled, onChange]);
+
+    const startLabel = rangeStart ? rangeStart.format(fullFmt) : "";
+    const endLabel = rangeEnd ? rangeEnd.format(fullFmt) : "";
+    const hasValue = !!(startLabel || endLabel);
+
+    useEffect(() => {
+      if (!open) return;
+      const update = () => {
+        const el = triggerRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      };
+      window.addEventListener("scroll", update, true);
+      window.addEventListener("resize", update);
+      return () => {
+        window.removeEventListener("scroll", update, true);
+        window.removeEventListener("resize", update);
+      };
+    }, [open]);
+
+    useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
+
+    const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
+    const variantClass = appearance === "outline" ? styles.outline : appearance === "underline" ? styles.underline : appearance === "none" ? styles.none : styles.filled;
+    const statusClass = status === "success" ? styles.statusSuccess : status === "warning" ? styles.statusWarning : status === "error" ? styles.statusError : undefined;
+    const rootClasses = [styles.root, sizeClass, variantClass, statusClass, disabled && styles.disabled, className].filter(Boolean).join(" ");
+
+    return (
+      <>
+        <div
+          ref={(el) => {
+            triggerRef.current = el;
+            if (typeof ref === "function") ref(el);
+            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el;
+          }}
+          className={rootClasses}
+          style={style}
+          onClick={handleTriggerClick}
+          tabIndex={disabled ? -1 : 0}
+          role="combobox"
+          aria-expanded={open}
+          aria-disabled={disabled}
+        >
+          <div className={[styles.selection, size === "small" ? styles.selectionSmall : size === "large" ? styles.selectionLarge : undefined].filter(Boolean).join(" ")}>
+            <span className={[styles.label, size === "large" ? styles.labelLarge : undefined, !startLabel ? styles.placeholder : undefined].filter(Boolean).join(" ")}>
+              {startLabel || placeholders[0]}
+            </span>
+            <span className={styles.separator}>{separator}</span>
+            <span className={[styles.label, size === "large" ? styles.labelLarge : undefined, !endLabel ? styles.placeholder : undefined].filter(Boolean).join(" ")}>
+              {endLabel || placeholders[1]}
+            </span>
+          </div>
+          <div className={[styles.actions, size === "large" ? styles.actionsLarge : undefined].filter(Boolean).join(" ")}>
+            {allowClear && hasValue && !disabled && !readOnly && (
+              <button type="button" className={styles.actionBtn} tabIndex={-1} aria-label="Clear" onMouseDown={(e) => e.stopPropagation()} onClick={handleClear}>
+                <DismissRegular fontSize={12} />
+              </button>
+            )}
+            {suffixIcon ?? (
+              <span className={[styles.chevron, open ? styles.chevronOpen : undefined].filter(Boolean).join(" ")}>
+                <ChevronDownRegular fontSize={14} />
+              </span>
+            )}
+          </div>
+        </div>
+
+        {open && anchor && createPortal(
+          <div
+            className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
+            style={{ top: anchor.top, left: anchor.left }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            {presets && (
+              <div className={styles.presets}>
+                {presets.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={styles.presetBtn}
+                    onClick={() => {
+                      const val = typeof p.value === "function" ? (p.value as () => Dayjs | Dayjs[])() : p.value;
+                      const arr = val as Dayjs[];
+                      if (arr.length >= 2) {
+                        const v: [Dayjs, Dayjs] = [arr[0], arr[1]];
+                        setRangeStart(v[0]);
+                        setRangeEnd(v[1]);
+                        setSelectingEnd(false);
+                        if (!isControlled) setInternalValue(v);
+                        onChange?.(v, [v[0].format(fullFmt), v[1].format(fullFmt)]);
+                        closePanel();
+                      }
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div>
+              <CalendarPanel
+                picker={picker}
+                viewDate={viewDate}
+                onViewDateChange={setViewDate}
+                selected={[]}
+                hoveredDate={hoveredDate}
+                onHover={setHoveredDate}
+                onSelect={handleSelect}
+                disabledDate={disabledDate}
+                minDate={minDate}
+                maxDate={maxDate}
+                rangeMode={true}
+                rangeStart={rangeStart}
+                rangeEnd={rangeEnd}
+                selectingRange={selectingEnd}
+              />
+              {showTime && (
+                <div className={styles.footer}>
+                  <button type="button" className={styles.footerBtn} onClick={closePanel}>OK</button>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+      </>
+    );
+  },
+);
+
+// Attach RangePicker as DatePicker.RangePicker
+const CompoundedDatePicker = Object.assign(DatePicker, { RangePicker: RangePicker });
+export { CompoundedDatePicker as DatePicker };
