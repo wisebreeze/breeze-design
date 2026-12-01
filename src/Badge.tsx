@@ -233,12 +233,14 @@ const useStyles = makeStyles({
     position: "relative",
     display: "block",
   },
-  ribbon: {
+  // Shared appearance — no left/right here to avoid atomic-CSS conflicts
+  // between ribbonEnd (right:-8px) and ribbonStart (left:-8px). If both
+  // values lived in the same class chain, the losing side's class would
+  // still emit a rule and could win by stylesheet order, stretching the
+  // ribbon to full width.
+  ribbonBase: {
     position: "absolute",
     top: "8px",
-    // Offset outward by the corner width (8px) so the ribbon extends
-    // beyond the card edge, like a real ribbon wrapping around.
-    right: "-8px",
     zIndex: 1,
     height: "22px",
     paddingInline: "8px",
@@ -247,30 +249,31 @@ const useStyles = makeStyles({
     fontSize: breeze.text.xs,
     fontWeight: breeze.weight.bold,
     whiteSpace: "nowrap",
+  },
+  ribbonEnd: {
+    right: "-8px",
     borderTopLeftRadius: breeze.radius.sm,
     borderBottomLeftRadius: breeze.radius.sm,
   },
   ribbonStart: {
-    right: "auto",
     left: "-8px",
-    borderTopLeftRadius: "0",
-    borderBottomLeftRadius: "0",
     borderTopRightRadius: breeze.radius.sm,
     borderBottomRightRadius: breeze.radius.sm,
   },
-  // Folded corner triangle — for placement="end" (ribbon on right side),
-  // the fold sits at the ribbon's bottom-LEFT (the side nearest the card
-  // edge), pointing down-left to simulate the ribbon wrapping behind the
-  // card. For placement="start", mirrored to bottom-right.
+  // Folded corner — positioned below the ribbon (top:100%), at the edge
+  // nearest the card. The fold hangs DOWNWARD with the fold-line (hypotenuse)
+  // going from the ribbon's inner corner down toward the card, simulating
+  // the ribbon wrapping behind it.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
-    left: "0",
     width: "0",
     height: "0",
   },
+  ribbonCornerEnd: {
+    left: "0",
+  },
   ribbonCornerStart: {
-    left: "auto",
     right: "0",
   },
 });
@@ -418,26 +421,26 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      // placement="end": fold at bottom-left, right angle at top-left,
-      // hypotenuse from top-right to bottom-left. Left border = ribbon color.
-      // placement="start": fold at bottom-right, right angle at top-right,
-      // hypotenuse from top-left to bottom-right. Right border = ribbon color.
-      borderWidth: placement === "start" ? "8px 8px 0 0" : "8px 0 0 8px",
+      // Fold hangs BELOW the ribbon (bottom border), not above it.
+      // placement="end": fold at bottom-left, fold-line from the ribbon's
+      //   inner corner going down-left toward the card.
+      // placement="start": fold at bottom-right, fold-line going down-right.
+      borderWidth: placement === "start" ? "0 8px 8px 0" : "0 0 8px 8px",
+      borderBottomColor: bgColor,
       borderTopColor: "transparent",
-      borderRightColor: placement === "start" ? bgColor : "transparent",
-      borderLeftColor: placement === "end" ? bgColor : "transparent",
-      borderBottomColor: "transparent",
+      borderLeftColor: "transparent",
+      borderRightColor: "transparent",
     };
 
     const ribbonClasses = [
-      styles.ribbon,
-      placement === "start" ? styles.ribbonStart : undefined,
+      styles.ribbonBase,
+      placement === "start" ? styles.ribbonStart : styles.ribbonEnd,
       className,
     ].filter(Boolean).join(" ");
 
     const cornerClasses = [
       styles.ribbonCorner,
-      placement === "start" ? styles.ribbonCornerStart : undefined,
+      placement === "start" ? styles.ribbonCornerStart : styles.ribbonCornerEnd,
     ].filter(Boolean).join(" ");
 
     return (
