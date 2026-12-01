@@ -88,3 +88,5 @@ export type { DatePickerType, DatePickerSize, DatePickerAppearance, DatePickerSt
 export { DatePicker } from "./DatePicker";
 export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePickerPreset, DisabledTimeOptions, TimePickerProps, TimeRangePickerProps } from "./TimePicker";
 export { TimePicker } from "./TimePicker";
+export type { RateSize, RateCharacter, RateCharacterInfo, RateTooltipItem, RateProps } from "./Rate";
+export { Rate } from "./Rate";
