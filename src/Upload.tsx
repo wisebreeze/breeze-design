@@ -476,6 +476,13 @@ const useStyles = makeStyles({
   triggerCardText: {
     fontSize: breeze.text.xs,
   },
+  // Once the tile holds an image it becomes a solid-bordered thumbnail.
+  triggerCardFilled: {
+    padding: 0,
+    overflow: "hidden",
+    border: `1px solid ${breeze.color.stroke}`,
+    ":hover": { border: `1px solid ${breeze.color.brand}` },
+  },
 
   // ── Preview modal ───────────────────────────────────────────────────
   previewMask: {
@@ -1190,21 +1197,32 @@ const Upload = forwardRef<HTMLDivElement, UploadProps>(
       }
 
       if (isCardType) {
-        if (reachedMax) return null;
+        // Avatar-style usage hides the list (showUploadList={false}) and
+        // caps maxCount at 1. In that case the uploaded image *is* the
+        // tile — otherwise the trigger disappears at maxCount and leaves
+        // an empty spot behind.
+        const filled = !showList ? fileList[fileList.length - 1] : undefined;
+        const filledUrl = filled ? filled.thumbUrl || filled.url : undefined;
+        if (reachedMax && !filledUrl) return null;
         return (
           <div
             className={[
               styles.triggerCard,
               listType === "picture-circle" ? styles.triggerCardCircle : undefined,
+              filledUrl ? styles.triggerCardFilled : undefined,
               disabled ? styles.triggerDisabled : undefined,
             ].filter(Boolean).join(" ")}
             onClick={handleTriggerClick}
           >
-            {children ?? (
-              <>
-                <PlusIcon />
-                <span className={styles.triggerCardText}>Upload</span>
-              </>
+            {filledUrl ? (
+              <img className={styles.cardImg} src={filledUrl} alt={filled?.name ?? ""} />
+            ) : (
+              children ?? (
+                <>
+                  <PlusIcon />
+                  <span className={styles.triggerCardText}>Upload</span>
+                </>
+              )
             )}
           </div>
         );
@@ -1221,7 +1239,7 @@ const Upload = forwardRef<HTMLDivElement, UploadProps>(
     }, [
       isDragType, isCardType, reachedMax, disabled, listType, dragActive,
       styles, dragRef, handleTriggerClick, handleDragEnter, handleDragOver,
-      handleDragLeave, handleDrop, children,
+      handleDragLeave, handleDrop, children, showList, fileList,
     ]);
 
     // ── Render ───────────────────────────────────────────────────────
