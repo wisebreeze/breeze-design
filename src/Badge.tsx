@@ -138,9 +138,12 @@ const useStyles = makeStyles({
     whiteSpace: "nowrap",
     borderRadius: breeze.radius.full,
     boxShadow: `0 0 0 1px ${breeze.color.bg}`,
-    transitionProperty: "transform",
-    transitionDuration: breeze.duration.fast,
-    transitionTimingFunction: breeze.ease.standard,
+    animationName: {
+      from: { transform: "translate(50%, -50%) scale(0)", opacity: "0" },
+      to: { transform: "translate(50%, -50%) scale(1)", opacity: "1" },
+    },
+    animationDuration: breeze.duration.normal,
+    animationTimingFunction: breeze.ease.out,
   },
   supSmall: {
     fontSize: "10px",
@@ -174,9 +177,14 @@ const useStyles = makeStyles({
   // ── Standalone (no children) ─────────────────────────────────────
   standalone: {
     position: "relative",
+    display: "inline-flex",
     transform: "none",
     top: "auto",
     right: "auto",
+    animationName: {
+      from: { transform: "scale(0)", opacity: "0" },
+      to: { transform: "scale(1)", opacity: "1" },
+    },
   },
 
   // ── Status dot ───────────────────────────────────────────────────
@@ -223,7 +231,9 @@ const useStyles = makeStyles({
   ribbon: {
     position: "absolute",
     top: "8px",
-    right: "0",
+    // Offset outward by the corner width (8px) so the ribbon extends
+    // beyond the card edge, like a real ribbon wrapping around.
+    right: "-8px",
     zIndex: 1,
     height: "22px",
     paddingInline: "8px",
@@ -237,12 +247,15 @@ const useStyles = makeStyles({
   },
   ribbonStart: {
     right: "auto",
-    left: "0",
+    left: "-8px",
     borderTopLeftRadius: "0",
     borderBottomLeftRadius: "0",
     borderTopRightRadius: breeze.radius.sm,
     borderBottomRightRadius: breeze.radius.sm,
   },
+  // Folded corner triangle — sits at the bottom of the ribbon, pointing
+  // inward toward the card to simulate the fold of a ribbon wrapping
+  // around the edge.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
@@ -399,11 +412,18 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      borderWidth: placement === "start" ? "0 0 8px 8px" : "0 8px 8px 0",
+      // placement="end" (right side): corner at bottom-left of ribbon,
+      // right angle at top-left, hypotenuse from top-right to bottom-left.
+      // borderWidth "8px 0 0 8px" = top 8, right 0, bottom 0, left 8.
+      // Left border is the ribbon color (visible), top border transparent.
+      // placement="start" (left side): mirrored — corner at bottom-right,
+      // right angle at top-right. borderWidth "8px 8px 0 0" = top 8, right 8.
+      // Right border is the ribbon color, top border transparent.
+      borderWidth: placement === "start" ? "8px 8px 0 0" : "8px 0 0 8px",
       borderTopColor: "transparent",
-      borderRightColor: "transparent",
-      borderLeftColor: "transparent",
-      borderBottomColor: bgColor,
+      borderRightColor: placement === "start" ? bgColor : "transparent",
+      borderLeftColor: placement === "end" ? bgColor : "transparent",
+      borderBottomColor: "transparent",
     };
 
     const ribbonClasses = [
