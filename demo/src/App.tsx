@@ -5,8 +5,8 @@
  * to that component's individual preview page.
  */
 import { useState } from "react";
-import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom";
-import { BreezeProvider, Card, Text } from "@breeze-design/react";
+import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { BreezeProvider, Button as BreezeButton, Card, Text } from "@breeze-design/react";
 
 import Anchor from "./demos/components/Anchor";
 import AutoComplete from "./demos/components/AutoComplete";
@@ -120,6 +120,7 @@ function Home() {
 
 function Layout({ children }: { children: React.ReactNode }) {
   const [dark, setDark] = useState(false);
+  const navigate = useNavigate();
   return (
     <BreezeProvider mode={dark ? "dark" : "light"} accentColor="#0a6cff">
       <div style={{
@@ -129,38 +130,12 @@ function Layout({ children }: { children: React.ReactNode }) {
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}>
         <div style={{ maxWidth: "900px", margin: "0 auto 24px", display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
-          <Link
-            to="/"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "6px 14px",
-              borderRadius: "8px",
-              border: "1px solid var(--breeze-stroke)",
-              background: "var(--breeze-surface)",
-              color: "var(--breeze-text)",
-              textDecoration: "none",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
+          <BreezeButton size="sm" variant="default" onClick={() => navigate("/")}>
             ← Home
-          </Link>
-          <button
-            onClick={() => setDark((d) => !d)}
-            style={{
-              padding: "6px 14px",
-              borderRadius: "8px",
-              border: "1px solid var(--breeze-stroke)",
-              background: "var(--breeze-surface)",
-              color: "var(--breeze-text)",
-              cursor: "pointer",
-              fontSize: "13px",
-            }}
-          >
+          </BreezeButton>
+          <BreezeButton size="sm" variant="default" onClick={() => setDark((d) => !d)}>
             {dark ? "Light" : "Dark"} mode
-          </button>
+          </BreezeButton>
         </div>
         {children}
       </div>
