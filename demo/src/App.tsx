@@ -41,6 +41,7 @@ import TimePicker from "./demos/components/TimePicker";
 import Tooltip from "./demos/components/Tooltip";
 import Transfer from "./demos/components/Transfer";
 import TreeSelect from "./demos/components/TreeSelect";
+import Upload from "./demos/components/Upload";
 import TabsSegmented from "./demos/TabsSegmented";
 
 interface DemoEntry {
@@ -83,6 +84,7 @@ const demos: DemoEntry[] = [
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
+  { path: "/upload", title: "Upload", icon: "📤" },
   { path: "/tabs-segmented", title: "Tabs & Segmented (full)", icon: "🧪" },
 ];
 
@@ -201,6 +203,7 @@ export default function App() {
           <Route path="/tooltip" element={<Tooltip />} />
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/tree-select" element={<TreeSelect />} />
+          <Route path="/upload" element={<Upload />} />
           <Route path="/tabs-segmented" element={<TabsSegmented />} />
         </Routes>
       </Layout>

@@ -90,3 +90,5 @@ export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePicker
 export { TimePicker } from "./TimePicker";
 export type { RateSize, RateCharacter, RateCharacterInfo, RateTooltipItem, RateProps } from "./Rate";
 export { Rate } from "./Rate";
+export type { UploadFile, UploadFileStatus, UploadChangeParam, UploadListType, ShowUploadListInterface, UploadProps } from "./Upload";
+export { Upload } from "./Upload";
