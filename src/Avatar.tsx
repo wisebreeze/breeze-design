@@ -40,6 +40,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type AnimationEvent as ReactAnimationEvent,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -203,6 +204,43 @@ const groupStyles = makeStyles({
     color: breeze.color.text2,
     backgroundColor: breeze.color.surface2,
     border: `2px solid ${breeze.color.bg}`,
+  },
+  // Overflow popover — fade/slide in on open, reverse on close.
+  popoverEnterTop: {
+    animationName: {
+      from: { opacity: 0, transform: "translate(-50%, calc(-100% + 6px)) scale(0.96)" },
+      to: { opacity: 1, transform: "translate(-50%, -100%) scale(1)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.out,
+    animationFillMode: "both",
+  },
+  popoverExitTop: {
+    animationName: {
+      from: { opacity: 1, transform: "translate(-50%, -100%) scale(1)" },
+      to: { opacity: 0, transform: "translate(-50%, calc(-100% + 6px)) scale(0.96)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.standard,
+    animationFillMode: "both",
+  },
+  popoverEnterBottom: {
+    animationName: {
+      from: { opacity: 0, transform: "translate(-50%, -6px) scale(0.96)" },
+      to: { opacity: 1, transform: "translate(-50%, 0) scale(1)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.out,
+    animationFillMode: "both",
+  },
+  popoverExitBottom: {
+    animationName: {
+      from: { opacity: 1, transform: "translate(-50%, 0) scale(1)" },
+      to: { opacity: 0, transform: "translate(-50%, -6px) scale(0.96)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.standard,
+    animationFillMode: "both",
   },
 });
 
@@ -396,8 +434,10 @@ const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
     // Overlap: default is -8px for medium, scaled by size.
     const overlap = gap ?? -Math.max(4, Math.round(numericSize * 0.2));
 
-    // Overflow popover state.
-    const [popoverOpen, setPopoverOpen] = useState(false);
+    // Overflow popover state. `closing` keeps the portal mounted until the
+    // exit animation finishes so the hide is animated too.
+    const [popoverState, setPopoverState] = useState<"closed" | "open" | "closing">("closed");
+    const popoverOpen = popoverState === "open";
     const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
     const overflowRef = useRef<HTMLSpanElement>(null);
     const closeTimer = useRef<number | undefined>(undefined);
@@ -420,17 +460,25 @@ const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
         top: popoverPlacement === "top" ? rect.top : rect.bottom,
         left: rect.left + rect.width / 2,
       });
-      setPopoverOpen(true);
+      setPopoverState("open");
     };
 
     const closePopover = () => {
-      setPopoverOpen(false);
+      setPopoverState((prev) => (prev === "open" ? "closing" : prev));
+    };
+
+    const handlePopoverAnimationEnd = (e: ReactAnimationEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget) return;
+      if (popoverState === "closing") {
+        setPopoverState("closed");
+        setPopoverPos(null);
+      }
     };
 
     const handleMouseEnter = () => {
       if (popoverTrigger !== "hover") return;
       if (closeTimer.current) window.clearTimeout(closeTimer.current);
-      openPopover();
+      if (popoverState !== "open") openPopover();
     };
 
     const handleMouseLeave = () => {
@@ -522,18 +570,24 @@ const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
               </span>
             </div>
           )}
-          {popoverOpen && popoverPos && createPortal(
+          {popoverState !== "closed" && popoverPos && createPortal(
             <div
               data-breeze-avatar-popover
+              className={[
+                popoverState === "open"
+                  ? (popoverPlacement === "top" ? styles.popoverEnterTop : styles.popoverEnterBottom)
+                  : (popoverPlacement === "top" ? styles.popoverExitTop : styles.popoverExitBottom),
+              ].join(" ")}
               style={{
                 position: "fixed",
                 top: `${popoverPlacement === "top" ? popoverPos.top - 8 : popoverPos.top + 8}px`,
                 left: `${popoverPos.left}px`,
-                transform: popoverPlacement === "top" ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+                transform: popoverPlacement === "top" ? "translate(-50%, -100%) scale(1)" : "translate(-50%, 0) scale(1)",
                 zIndex: 1000002,
               }}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
+              onAnimationEnd={handlePopoverAnimationEnd}
             >
               <div
                 style={{
