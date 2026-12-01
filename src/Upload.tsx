@@ -415,7 +415,10 @@ const useStyles = makeStyles({
     color: "#fff",
     cursor: "pointer",
     padding: 0,
-    ":hover": { color: breeze.color.text3 },
+    // Hovering an overlay action tints it with the theme color instead of
+    // dimming it to grey. The tint is lightened because the mask is always
+    // dark, so raw brand would read as near-invisible on it.
+    ":hover": { color: `color-mix(in srgb, ${breeze.color.brand} 65%, #fff)` },
   },
   cardProgress: {
     position: "absolute",
