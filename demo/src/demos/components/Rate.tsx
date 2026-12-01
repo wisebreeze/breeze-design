@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Rate } from "@breeze-design/react";
+import { CheckmarkRegular, DismissRegular, MoreHorizontalRegular, Rate } from "@breeze-design/react";
 import type { RateProps } from "@breeze-design/react";
 
 const tooltips: RateProps["tooltips"] = ["terrible", "bad", "normal", "good", "wonderful"];
@@ -58,9 +58,9 @@ export default function RateDemo() {
             <Rate
               defaultValue={3}
               character={({ index }) => {
-                if (index <= 2) return "😞";
-                if (index <= 3) return "😐";
-                return "😊";
+                if (index <= 2) return <DismissRegular />;
+                if (index <= 3) return <MoreHorizontalRegular />;
+                return <CheckmarkRegular />;
               }}
             />
           </div>
