@@ -257,7 +257,9 @@
 
 [data-breeze-theme="dark"] {
   --breeze-brand: #3b8aff;
-  --breeze-brand-hover: #2a7af0;
+  /* Hover lightens the already-light dark-mode brand, matching the
+     generated accent ramp and giving selected rows visible feedback. */
+  --breeze-brand-hover: #5b9dff;
   --breeze-brand-pressed: #1f6fe0;
   --breeze-brand-soft: rgba(59, 138, 255, 0.14);
   --breeze-brand-stroke: rgba(59, 138, 255, 0.30);

@@ -144,13 +144,14 @@ const useStyles = makeStyles({
     ":hover": { backgroundColor: breeze.color.dangerSoft },
   },
   itemSelected: {
-    color: breeze.color.brand,
+    color: breeze.color.textOnBrand,
     fontWeight: breeze.weight.semibold,
-    backgroundColor: breeze.color.brandSoft,
-    // Override the base item:hover — selected items should not change on hover.
+    backgroundColor: breeze.color.brand,
+    // Selected rows use the theme color; hover deepens it in light mode
+    // and lightens it in dark mode via the brand-hover token.
     ":hover": {
-      backgroundColor: breeze.color.brandSoft,
-      color: breeze.color.brand,
+      backgroundColor: breeze.color.brandHover,
+      color: breeze.color.textOnBrand,
     },
   },
   itemIcon: {
@@ -533,9 +534,6 @@ function MenuActionRow({
         onClick={handleClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        // Inline style beats the class-based :hover from `item`, so a
-        // selected row keeps its brand-soft background even on hover.
-        style={selected ? { backgroundColor: breeze.color.brandSoft } : undefined}
       >
         {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
         <span className={styles.itemLabel}>{item.label}</span>
