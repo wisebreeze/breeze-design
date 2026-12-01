@@ -36,6 +36,7 @@ import Steps from "./demos/components/Steps";
 import Tabs from "./demos/components/Tabs";
 import TextDemo from "./demos/components/Text";
 import Tooltip from "./demos/components/Tooltip";
+import TreeSelect from "./demos/components/TreeSelect";
 import TabsSegmented from "./demos/TabsSegmented";
 
 interface DemoEntry {
@@ -73,6 +74,7 @@ const demos: DemoEntry[] = [
   { path: "/tabs", title: "Tabs", icon: "📑" },
   { path: "/text", title: "Text", icon: "✏️" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
+  { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
   { path: "/tabs-segmented", title: "Tabs & Segmented (full)", icon: "🧪" },
 ];
 
@@ -186,6 +188,7 @@ export default function App() {
           <Route path="/tabs" element={<Tabs />} />
           <Route path="/text" element={<TextDemo />} />
           <Route path="/tooltip" element={<Tooltip />} />
+          <Route path="/tree-select" element={<TreeSelect />} />
           <Route path="/tabs-segmented" element={<TabsSegmented />} />
         </Routes>
       </Layout>
