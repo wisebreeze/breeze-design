@@ -3,8 +3,9 @@
  *
  * These 14 icons are extracted from @fluentui/react-icons (Fluent System
  * Icons, MIT) and inlined here so the component library has zero icon
- * dependency. Each icon is a 20×20 SVG using `fill="currentColor"`, matching
- * the Fluent `*Regular` variants (1em size).
+ * dependency. Each icon is a 20×20 SVG using `fill="currentColor"` (1em size);
+ * most match the Fluent `*Regular` variants, while StarFilled uses a fuller
+ * rating-star shape.
  *
  * Keeping them in one file makes it easy to audit the SVG paths and keeps
  * tree-shaking effective — only the icons a consumer actually imports get
@@ -13,9 +14,9 @@
  * Usage:
  *   import { ChevronRightRegular, CheckmarkRegular } from "./icons";
  *
- * License note: the SVG path data originates from
- * @fluentui/react-icons (https://github.com/microsoft/fluentui),
- * licensed under MIT.
+ * License note: most SVG path data originates from @fluentui/react-icons
+ * (https://github.com/microsoft/fluentui), licensed under MIT. StarFilled
+ * uses a locally drawn classic five-point star.
  */
 
 import type { SVGProps } from "react";
@@ -104,8 +105,11 @@ export const SearchRegular = svg(
   "M9.5 3a6.5 6.5 0 1 0 4.249 11.434l4.658 4.658a1 1 0 0 0 1.414-1.414l-4.658-4.658A6.5 6.5 0 0 0 9.5 3zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z",
 );
 
+// Fuller rating star — less horizontal spread than the Fluent icon so it
+// reads as a plump five-point star at 16-28px. Path is drawn in the same
+// 20x20 viewBox (classic five-point geometry).
 export const StarFilled = svg(
-  "M9.99 2.49a.5.5 0 0 0-.85-.02L6.29 6.4l-4.55.66a.5.5 0 0 0-.28.85l3.29 3.2-.78 4.53a.5.5 0 0 0 .72.53L9.5 13.8l4.07 2.14a.5.5 0 0 0 .73-.53l-.78-4.53 3.28-3.2a.5.5 0 0 0-.27-.85l-4.55-.66-2.85-3.93a.5.5 0 0 0-.13-.13z",
+  "M10 14.4L15.15 17.5L13.78 12.1L18.33 7.7L12.9 7.1L10 1.67L7.09 7.1L1.67 7.7L6.22 11.64L4.85 17.5Z",
 );
 
 export const PersonRegular = svg(
