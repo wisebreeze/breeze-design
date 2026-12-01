@@ -30,6 +30,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { BreezeDate, breezeDate } from "./dateUtils";
 import { breeze } from "./tokens";
+import { Button } from "./Button";
 import {
   ChevronDownRegular,
   DismissRegular,
@@ -172,8 +173,6 @@ const useStyles = makeStyles({
 
   // ── Footer ──────────────────────────────────────────────────────────
   footer: { marginTop: "8px", paddingTop: "8px", borderTop: `1px solid ${breeze.color.stroke}`, display: "flex", justifyContent: "flex-end", gap: "8px" },
-  footerBtn: { padding: "4px 12px", borderRadius: breeze.radius.sm, border: `1px solid ${breeze.color.stroke}`, backgroundColor: "transparent", color: breeze.color.text2, fontSize: breeze.text.sm, cursor: "pointer", ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text } },
-  footerBtnPrimary: { backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand, border: `1px solid ${breeze.color.brand}`, ":hover": { backgroundColor: breeze.color.brandHover, border: `1px solid ${breeze.color.brandHover}` } },
 });
 
 // ── Time Column ───────────────────────────────────────────────────────
@@ -191,15 +190,16 @@ function TimeColumn({ values, selectedValue, onSelect, disabledValues, formatVal
   const ref = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Scroll selected item into view
+  // Center the selected item inside the column. Uses bounding rects rather
+  // than offsetTop because the column is not the offsetParent (the panel is
+  // `position: fixed`), so offsetTop would be measured against the panel.
   useEffect(() => {
+    const container = ref.current;
     const el = itemRefs.current[selectedValue];
-    if (el && ref.current) {
-      const container = ref.current;
-      const itemTop = el.offsetTop;
-      const itemHeight = el.offsetHeight;
-      container.scrollTop = itemTop - (container.offsetHeight - itemHeight) / 2;
-    }
+    if (!el || !container) return;
+    const cRect = container.getBoundingClientRect();
+    const iRect = el.getBoundingClientRect();
+    container.scrollTop += iRect.top - cRect.top - (cRect.height - iRect.height) / 2;
   }, [selectedValue]);
 
   return (
@@ -269,7 +269,6 @@ function TimePanel({
     return arr;
   }, [secondStep]);
 
-  const hourVal = use12Hours ? (v.hour() % 12 || 12) : v.hour();
   const isPM = v.hour() >= 12;
 
   return (
@@ -341,6 +340,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
   ) {
     const styles = useStyles();
     const triggerRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
     const closeAnimTimer = useRef<number | undefined>(undefined);
     const dismissTimeRef = useRef(0);
 
@@ -407,6 +407,25 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
     const displayLabel = rawValue ? rawValue.format(format) : "";
     const hasValue = !!displayLabel;
 
+    // Close when clicking anywhere outside the trigger / panel.
+    useEffect(() => {
+      if (!open) return;
+      const onPointerDown = (e: PointerEvent) => {
+        const target = e.target as Node | null;
+        if (!target) return;
+        if (panelRef.current?.contains(target)) return;
+        if (triggerRef.current?.contains(target)) return;
+        handleDismiss();
+      };
+      const timer = window.setTimeout(() => {
+        document.addEventListener("pointerdown", onPointerDown, true);
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("pointerdown", onPointerDown, true);
+      };
+    }, [open, handleDismiss]);
+
     useEffect(() => {
       if (!open) return;
       const update = () => {
@@ -467,6 +486,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
 
         {open && anchor && createPortal(
           <div
+            ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
             style={{ top: anchor.top, left: anchor.left }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -501,7 +521,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                 disabledTime={disabledTime}
               />
               <div className={styles.footer}>
-                <button type="button" className={styles.footerBtnPrimary} onClick={closePanel}>OK</button>
+                <Button variant="primary" size="sm" onClick={closePanel}>OK</Button>
               </div>
             </div>
           </div>,
@@ -528,6 +548,7 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
   ) {
     const styles = useStyles();
     const triggerRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
     const closeAnimTimer = useRef<number | undefined>(undefined);
     const dismissTimeRef = useRef(0);
 
@@ -601,6 +622,25 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
     const endLabel = panelEnd ? panelEnd.format(format) : "";
     const hasValue = !!(startLabel || endLabel);
 
+    // Close when clicking anywhere outside the trigger / panel.
+    useEffect(() => {
+      if (!open) return;
+      const onPointerDown = (e: PointerEvent) => {
+        const target = e.target as Node | null;
+        if (!target) return;
+        if (panelRef.current?.contains(target)) return;
+        if (triggerRef.current?.contains(target)) return;
+        handleDismiss();
+      };
+      const timer = window.setTimeout(() => {
+        document.addEventListener("pointerdown", onPointerDown, true);
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("pointerdown", onPointerDown, true);
+      };
+    }, [open, handleDismiss]);
+
     useEffect(() => {
       if (!open) return;
       const update = () => {
@@ -665,6 +705,7 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
 
         {open && anchor && createPortal(
           <div
+            ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined].filter(Boolean).join(" ")}
             style={{ top: anchor.top, left: anchor.left }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -698,7 +739,7 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
               </div>
             </div>
             <div className={styles.footer}>
-              <button type="button" className={styles.footerBtnPrimary} onClick={closePanel}>OK</button>
+              <Button variant="primary" size="sm" onClick={closePanel}>OK</Button>
             </div>
           </div>,
           document.body,

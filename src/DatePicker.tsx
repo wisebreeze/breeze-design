@@ -43,6 +43,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { BreezeDate, breezeDate } from "./dateUtils";
+import { Button } from "./Button";
 import {
   ChevronDownRegular,
   ChevronLeftRegular,
@@ -341,18 +342,6 @@ const useStyles = makeStyles({
     marginTop: "8px", paddingTop: "8px",
     borderTop: `1px solid ${breeze.color.stroke}`,
     display: "flex", justifyContent: "flex-end", gap: "8px",
-  },
-  footerBtn: {
-    padding: "4px 12px", borderRadius: breeze.radius.sm,
-    border: `1px solid ${breeze.color.stroke}`,
-    backgroundColor: "transparent", color: breeze.color.text2,
-    fontSize: breeze.text.sm, cursor: "pointer",
-    ":hover": { backgroundColor: breeze.color.cardHover, color: breeze.color.text },
-  },
-  footerBtnPrimary: {
-    backgroundColor: breeze.color.brand, color: breeze.color.textOnBrand,
-    border: `1px solid ${breeze.color.brand}`,
-    ":hover": { backgroundColor: breeze.color.brandHover, border: `1px solid ${breeze.color.brandHover}` },
   },
 });
 
@@ -726,6 +715,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
   ) {
     const styles = useStyles();
     const triggerRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
     const closeAnimTimer = useRef<number | undefined>(undefined);
     const dismissTimeRef = useRef(0);
 
@@ -806,6 +796,9 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(next, next.map((n) => n.format(fullFmt)));
       } else {
         if (!isControlled) setInternalValue(withTime);
+        // Keep the time selects in sync with the committed value so a
+        // subsequent time tweak merges into the right date.
+        if (showTime) setTimeValue(withTime);
         onChange?.(withTime, withTime.format(fullFmt));
         if (!showTime) closePanel();
       }
@@ -832,6 +825,25 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     }, [rawValue, multiple, fullFmt]);
 
     const hasValue = !!displayLabel;
+
+    // ── Close on outside pointer-down ─────────────────────────────────
+    useEffect(() => {
+      if (!open) return;
+      const onPointerDown = (e: PointerEvent) => {
+        const target = e.target as Node | null;
+        if (!target) return;
+        if (panelRef.current?.contains(target)) return;
+        if (triggerRef.current?.contains(target)) return;
+        handleDismiss();
+      };
+      const timer = window.setTimeout(() => {
+        document.addEventListener("pointerdown", onPointerDown, true);
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("pointerdown", onPointerDown, true);
+      };
+    }, [open, handleDismiss]);
 
     // ── Re-measure anchor on scroll ───────────────────────────────────
     useEffect(() => {
@@ -895,6 +907,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 
         {open && anchor && createPortal(
           <div
+            ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
             style={{ top: anchor.top, left: anchor.left }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -957,7 +970,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
               )}
               {showTime && (
                 <div className={styles.footer}>
-                  <button type="button" className={styles.footerBtn} onClick={closePanel}>OK</button>
+                  <Button variant="primary" size="sm" onClick={closePanel}>OK</Button>
                 </div>
               )}
             </div>
@@ -984,6 +997,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
   ) {
     const styles = useStyles();
     const triggerRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
     const closeAnimTimer = useRef<number | undefined>(undefined);
     const dismissTimeRef = useRef(0);
 
@@ -1079,6 +1093,25 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
     const endLabel = rangeEnd ? rangeEnd.format(fullFmt) : "";
     const hasValue = !!(startLabel || endLabel);
 
+    // ── Close on outside pointer-down ─────────────────────────────────
+    useEffect(() => {
+      if (!open) return;
+      const onPointerDown = (e: PointerEvent) => {
+        const target = e.target as Node | null;
+        if (!target) return;
+        if (panelRef.current?.contains(target)) return;
+        if (triggerRef.current?.contains(target)) return;
+        handleDismiss();
+      };
+      const timer = window.setTimeout(() => {
+        document.addEventListener("pointerdown", onPointerDown, true);
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("pointerdown", onPointerDown, true);
+      };
+    }, [open, handleDismiss]);
+
     useEffect(() => {
       if (!open) return;
       const update = () => {
@@ -1143,6 +1176,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
 
         {open && anchor && createPortal(
           <div
+            ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
             style={{ top: anchor.top, left: anchor.left }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -1192,7 +1226,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
               />
               {showTime && (
                 <div className={styles.footer}>
-                  <button type="button" className={styles.footerBtn} onClick={closePanel}>OK</button>
+                  <Button variant="primary" size="sm" onClick={closePanel}>OK</Button>
                 </div>
               )}
             </div>

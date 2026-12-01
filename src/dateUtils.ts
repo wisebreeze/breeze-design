@@ -59,8 +59,13 @@ export class BreezeDate {
   constructor(date?: Date | BreezeDate | string | number | null) {
     if (date instanceof BreezeDate) {
       this._d = new Date(date._d.getTime());
-    } else if (date === null || date === undefined) {
+    } else if (date === null) {
+      // Explicit null means "no value" — keep an invalid date so callers can
+      // clear a value (`breezeDate(null)`).
       this._d = new Date(NaN);
+    } else if (date === undefined) {
+      // No argument means "now", matching dayjs() — `breezeDate()`.
+      this._d = new Date();
     } else if (typeof date === "string") {
       // Try ISO parse; if it fails, try YYYY-MM-DD manually.
       const parsed = new Date(date);
