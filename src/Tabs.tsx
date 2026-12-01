@@ -240,11 +240,24 @@ const useStyles = makeStyles({
     },
   },
   tabCardActive: {
-    backgroundColor: breeze.color.surface,
-    borderBottom: `1px solid ${breeze.color.surface}`,
+    // A plain `surface` fill is identical to the panel behind it, which made
+    // the selected tab look like part of the background. A brand tint keeps
+    // it clearly picked out in both themes. `&&` raises specificity so the
+    // tint also beats `tabActive` / `tabCard` (incl. their hover rules).
+    "&&": {
+      backgroundColor: breeze.color.brandSoft,
+      borderBottom: `1px solid ${breeze.color.brandSoft}`,
+      color: breeze.color.brand,
+    },
     // Negative margin bottom to overlap the content border below.
     marginBottom: "-1px",
     zIndex: 1,
+    ":hover": {
+      "&&": {
+        backgroundColor: breeze.color.brandSoft,
+        color: breeze.color.brand,
+      },
+    },
   },
 
   // ── Sizes ──
