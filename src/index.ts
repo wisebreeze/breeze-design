@@ -82,3 +82,5 @@ export type { SelectOption, SelectOptionGroup, SelectProps, SelectMode } from ".
 export { Select } from "./Select";
 export type { TreeSelectNode, TreeSelectProps, TreeSelectSize, TreeSelectAppearance, TreeSelectStatus, ShowCheckedStrategy, LabelInValue } from "./TreeSelect";
 export { TreeSelect } from "./TreeSelect";
+export type { TransferItem, TransferDirection, TransferProps } from "./Transfer";
+export { Transfer } from "./Transfer";
