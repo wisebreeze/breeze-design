@@ -23,6 +23,7 @@ import Fab from "./demos/components/Fab";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import LinkDemo from "./demos/components/Link";
+import Mentions from "./demos/components/Mentions";
 import Pagination from "./demos/components/Pagination";
 import Radio from "./demos/components/Radio";
 import Segmented from "./demos/components/Segmented";
@@ -57,6 +58,7 @@ const demos: DemoEntry[] = [
   { path: "/input", title: "Input", icon: "📝" },
   { path: "/input-ai", title: "InputAI", icon: "🤖" },
   { path: "/link", title: "Link", icon: "🔗" },
+  { path: "/mentions", title: "Mentions", icon: "💬" },
   { path: "/pagination", title: "Pagination", icon: "📄" },
   { path: "/radio", title: "Radio", icon: "📻" },
   { path: "/segmented", title: "Segmented", icon: "🔀" },
@@ -167,6 +169,7 @@ export default function App() {
           <Route path="/input" element={<Input />} />
           <Route path="/input-ai" element={<InputAI />} />
           <Route path="/link" element={<LinkDemo />} />
+          <Route path="/mentions" element={<Mentions />} />
           <Route path="/pagination" element={<Pagination />} />
           <Route path="/radio" element={<Radio />} />
           <Route path="/segmented" element={<Segmented />} />

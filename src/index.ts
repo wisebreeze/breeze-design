@@ -74,3 +74,5 @@ export type { StepsProps, StepItem, StepStatus, StepsType, StepsOrientation, Ste
 export { Steps } from "./Steps";
 export type { ContextMenuProps, ContextMenuDefaultLabels } from "./ContextMenu";
 export { ContextMenu } from "./ContextMenu";
+export type { MentionsOption, MentionsProps } from "./Mentions";
+export { Mentions } from "./Mentions";
