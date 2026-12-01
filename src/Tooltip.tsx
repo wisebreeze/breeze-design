@@ -125,6 +125,7 @@ const useStyles = makeStyles({
     },
     animationDuration: `${ANIM_MS}ms`,
     animationTimingFunction: breeze.ease.standard,
+    animationFillMode: "forwards",
   },
 });
 

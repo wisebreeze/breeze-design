@@ -113,6 +113,7 @@ const useStyles = makeStyles({
     },
     animationDuration: breeze.duration.fast,
     animationTimingFunction: breeze.ease.standard,
+    animationFillMode: "forwards",
   },
   column: {
     minWidth: "140px",

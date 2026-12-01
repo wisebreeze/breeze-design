@@ -94,6 +94,9 @@ const useStyles = makeStyles({
     transformOrigin: "center top",
   },
   // Exit animation: reverse of the enter (scale down + fade out).
+  // animationFillMode: "forwards" is critical — without it the element
+  // snaps back to opacity:1 for 1-2 frames between the animation ending
+  // and the unmount timer firing, causing a visible flash on close.
   menuClosing: {
     animationName: {
       "0%": { opacity: "1", transform: "scale(1)" },
@@ -102,6 +105,7 @@ const useStyles = makeStyles({
     animationDuration: breeze.duration.fast,
     animationTimingFunction: breeze.ease.standard,
     transformOrigin: "center top",
+    animationFillMode: "forwards",
   },
   // Inner scroll container: fills the menu's full height so the scrollbar
   // spans edge-to-edge (clipped by the menu's borderRadius + overflow:hidden).
