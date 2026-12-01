@@ -309,12 +309,34 @@ export function Menu({ items, onDismiss, anchor, minWidth, closing, onMouseEnter
       }
       onDismiss?.();
     };
+    // Suppress the native context menu when right-clicking inside this
+    // Breeze menu. Without this, right-clicking on a menu item shows the
+    // browser's default context menu (Copy/Inspect/etc.) instead of
+    // letting the parent ContextMenu reposition or the click be ignored.
+    const onContextMenu = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      let node: Node | null = target;
+      while (node) {
+        if (node instanceof HTMLElement && node.dataset.breezeMenu !== undefined) {
+          e.preventDefault();
+          return;
+        }
+        node = node.parentNode;
+      }
+    };
     const timer = setTimeout(() => {
       document.addEventListener("pointerdown", onPointerDown, true);
+      // Suppress the native context menu when right-clicking inside this
+      // Breeze menu. Without this, right-clicking on a menu item shows the
+      // browser's default context menu (Copy/Inspect/etc.) instead of
+      // letting the parent ContextMenu reposition or the click be ignored.
+      document.addEventListener("contextmenu", onContextMenu, true);
     }, 0);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("contextmenu", onContextMenu, true);
     };
   }, [onDismiss]);
 
