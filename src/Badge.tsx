@@ -253,19 +253,20 @@ const useStyles = makeStyles({
     borderTopRightRadius: breeze.radius.sm,
     borderBottomRightRadius: breeze.radius.sm,
   },
-  // Folded corner triangle — sits at the bottom of the ribbon, pointing
-  // inward toward the card to simulate the fold of a ribbon wrapping
-  // around the edge.
+  // Folded corner triangle — for placement="end" (ribbon on right side),
+  // the fold sits at the ribbon's bottom-LEFT (the side nearest the card
+  // edge), pointing down-left to simulate the ribbon wrapping behind the
+  // card. For placement="start", mirrored to bottom-right.
   ribbonCorner: {
     position: "absolute",
     top: "100%",
-    right: "0",
+    left: "0",
     width: "0",
     height: "0",
   },
   ribbonCornerStart: {
-    right: "auto",
-    left: "0",
+    left: "auto",
+    right: "0",
   },
 });
 
@@ -412,13 +413,10 @@ const Ribbon = forwardRef<HTMLDivElement, RibbonProps>(
     };
     const cornerStyle: CSSProperties = {
       borderStyle: "solid",
-      // placement="end" (right side): corner at bottom-left of ribbon,
-      // right angle at top-left, hypotenuse from top-right to bottom-left.
-      // borderWidth "8px 0 0 8px" = top 8, right 0, bottom 0, left 8.
-      // Left border is the ribbon color (visible), top border transparent.
-      // placement="start" (left side): mirrored — corner at bottom-right,
-      // right angle at top-right. borderWidth "8px 8px 0 0" = top 8, right 8.
-      // Right border is the ribbon color, top border transparent.
+      // placement="end": fold at bottom-left, right angle at top-left,
+      // hypotenuse from top-right to bottom-left. Left border = ribbon color.
+      // placement="start": fold at bottom-right, right angle at top-right,
+      // hypotenuse from top-left to bottom-right. Right border = ribbon color.
       borderWidth: placement === "start" ? "8px 8px 0 0" : "8px 0 0 8px",
       borderTopColor: "transparent",
       borderRightColor: placement === "start" ? bgColor : "transparent",
