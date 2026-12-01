@@ -92,3 +92,25 @@ export type { RateSize, RateCharacter, RateCharacterInfo, RateTooltipItem, RateP
 export { Rate } from "./Rate";
 export type { UploadFile, UploadFileStatus, UploadChangeParam, UploadListType, ShowUploadListInterface, UploadProps } from "./Upload";
 export { Upload } from "./Upload";
+export type { AvatarShape, AvatarSize, AvatarProps, AvatarGroupMaxConfig, AvatarGroupProps } from "./Avatar";
+export { Avatar } from "./Avatar";
+export {
+  ChevronRightRegular,
+  ChevronDownRegular,
+  ChevronLeftRegular,
+  ChevronUpRegular,
+  CheckmarkRegular,
+  DismissRegular,
+  MoreHorizontalRegular,
+  AddRegular,
+  ClipboardRegular,
+  ClipboardPasteRegular,
+  CutRegular,
+  SelectAllOnRegular,
+  ArrowUndoRegular,
+  ArrowRedoRegular,
+  SpinnerRegular,
+  SearchRegular,
+  StarFilled,
+  PersonRegular,
+} from "./icons";
