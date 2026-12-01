@@ -76,3 +76,5 @@ export type { ContextMenuProps, ContextMenuDefaultLabels } from "./ContextMenu";
 export { ContextMenu } from "./ContextMenu";
 export type { MentionsOption, MentionsProps } from "./Mentions";
 export { Mentions } from "./Mentions";
+export type { InputNumberControls, InputNumberProps } from "./InputNumber";
+export { InputNumber } from "./InputNumber";
