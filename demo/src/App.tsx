@@ -2,32 +2,72 @@
  * Breeze Design — Demo App with router.
  *
  * Home page shows a grid of component cards. Clicking a card navigates
- * to that component's preview page.
+ * to that component's individual preview page.
  */
 import { useState } from "react";
 import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom";
 import { BreezeProvider, Card, Text } from "@breeze-design/react";
+
+import Anchor from "./demos/components/Anchor";
+import AutoComplete from "./demos/components/AutoComplete";
+import Badge from "./demos/components/Badge";
+import Breadcrumb from "./demos/components/Breadcrumb";
+import Button from "./demos/components/Button";
+import CardDemo from "./demos/components/Card";
+import Cascader from "./demos/components/Cascader";
+import Checkbox from "./demos/components/Checkbox";
+import ContextMenu from "./demos/components/ContextMenu";
+import Divider from "./demos/components/Divider";
+import Dropdown from "./demos/components/Dropdown";
+import Fab from "./demos/components/Fab";
+import Input from "./demos/components/Input";
+import InputAI from "./demos/components/InputAI";
+import LinkDemo from "./demos/components/Link";
+import Pagination from "./demos/components/Pagination";
+import Radio from "./demos/components/Radio";
+import Segmented from "./demos/components/Segmented";
+import Slider from "./demos/components/Slider";
+import Spinner from "./demos/components/Spinner";
+import Splitter from "./demos/components/Splitter";
+import Steps from "./demos/components/Steps";
+import Tabs from "./demos/components/Tabs";
+import TextDemo from "./demos/components/Text";
+import Tooltip from "./demos/components/Tooltip";
 import TabsSegmented from "./demos/TabsSegmented";
-import Buttons from "./demos/Buttons";
-import Inputs from "./demos/Inputs";
-import Overlays from "./demos/Overlays";
-import DataDisplay from "./demos/DataDisplay";
-import Forms from "./demos/Forms";
 
 interface DemoEntry {
   path: string;
   title: string;
-  description: string;
   icon: string;
 }
 
 const demos: DemoEntry[] = [
-  { path: "/buttons", title: "Button", description: "Variants, sizes, icons, states", icon: "🔘" },
-  { path: "/inputs", title: "Input", description: "Input, AutoComplete, Cascader", icon: "📝" },
-  { path: "/forms", title: "Forms", description: "Checkbox, Radio, Slider", icon: "☑️" },
-  { path: "/overlays", title: "Overlays", description: "Dropdown, ContextMenu, Tooltip", icon: "💬" },
-  { path: "/data-display", title: "Data Display", description: "Badge, Card, Text, Steps, etc.", icon: "📊" },
-  { path: "/tabs-segmented", title: "Tabs & Segmented", description: "Indicator alignment demo", icon: "📑" },
+  { path: "/anchor", title: "Anchor", icon: "⚓" },
+  { path: "/autocomplete", title: "AutoComplete", icon: "🔤" },
+  { path: "/badge", title: "Badge", icon: "🏷️" },
+  { path: "/breadcrumb", title: "Breadcrumb", icon: "🧭" },
+  { path: "/button", title: "Button", icon: "🔘" },
+  { path: "/card", title: "Card", icon: "💳" },
+  { path: "/cascader", title: "Cascader", icon: "📂" },
+  { path: "/checkbox", title: "Checkbox", icon: "☑️" },
+  { path: "/context-menu", title: "ContextMenu", icon: "🖱️" },
+  { path: "/divider", title: "Divider", icon: "➖" },
+  { path: "/dropdown", title: "Dropdown", icon: "📋" },
+  { path: "/fab", title: "Fab", icon: "➕" },
+  { path: "/input", title: "Input", icon: "📝" },
+  { path: "/input-ai", title: "InputAI", icon: "🤖" },
+  { path: "/link", title: "Link", icon: "🔗" },
+  { path: "/pagination", title: "Pagination", icon: "📄" },
+  { path: "/radio", title: "Radio", icon: "📻" },
+  { path: "/segmented", title: "Segmented", icon: "🔀" },
+  { path: "/slider", title: "Slider", icon: "🎚️" },
+  { path: "/spinner", title: "Spinner", icon: "⏳" },
+  { path: "/splitter", title: "Splitter", icon: "↔️" },
+  { path: "/steps", title: "Steps", icon: "📊" },
+  { path: "/tabs", title: "Tabs", icon: "📑" },
+  { path: "/text", title: "Text", icon: "✏️" },
+  { path: "/tooltip", title: "Tooltip", icon: "💬" },
+  { path: "/tabs-segmented", title: "Tabs & Segmented (full)", icon: "🧪" },
 ];
 
 function Home() {
@@ -36,35 +76,18 @@ function Home() {
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
       <header style={{ marginBottom: "32px" }}>
         <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--breeze-text)" }}>
-          Breeze Design — Component Gallery
+          Breeze Design Components
         </h1>
         <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text-2)" }}>
           Click a card to preview the component.
         </p>
       </header>
-
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-        gap: "16px",
-      }}>
-        {demos.map((demo) => (
-          <Card
-            key={demo.path}
-            interactive
-            bordered
-            onClick={() => navigate(demo.path)}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span style={{ fontSize: "28px" }}>{demo.icon}</span>
-              <div>
-                <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--breeze-text)" }}>
-                  {demo.title}
-                </div>
-                <div style={{ fontSize: "13px", color: "var(--breeze-text-2)" }}>
-                  {demo.description}
-                </div>
-              </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "12px" }}>
+        {demos.map((d) => (
+          <Card key={d.path} bordered interactive onClick={() => navigate(d.path)}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", padding: "8px 0" }}>
+              <span style={{ fontSize: "28px" }}>{d.icon}</span>
+              <Text variant="body2" style={{ fontWeight: 600 }}>{d.title}</Text>
             </div>
           </Card>
         ))}
@@ -129,11 +152,31 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/buttons" element={<Buttons />} />
-          <Route path="/inputs" element={<Inputs />} />
-          <Route path="/forms" element={<Forms />} />
-          <Route path="/overlays" element={<Overlays />} />
-          <Route path="/data-display" element={<DataDisplay />} />
+          <Route path="/anchor" element={<Anchor />} />
+          <Route path="/autocomplete" element={<AutoComplete />} />
+          <Route path="/badge" element={<Badge />} />
+          <Route path="/breadcrumb" element={<Breadcrumb />} />
+          <Route path="/button" element={<Button />} />
+          <Route path="/card" element={<CardDemo />} />
+          <Route path="/cascader" element={<Cascader />} />
+          <Route path="/checkbox" element={<Checkbox />} />
+          <Route path="/context-menu" element={<ContextMenu />} />
+          <Route path="/divider" element={<Divider />} />
+          <Route path="/dropdown" element={<Dropdown />} />
+          <Route path="/fab" element={<Fab />} />
+          <Route path="/input" element={<Input />} />
+          <Route path="/input-ai" element={<InputAI />} />
+          <Route path="/link" element={<LinkDemo />} />
+          <Route path="/pagination" element={<Pagination />} />
+          <Route path="/radio" element={<Radio />} />
+          <Route path="/segmented" element={<Segmented />} />
+          <Route path="/slider" element={<Slider />} />
+          <Route path="/spinner" element={<Spinner />} />
+          <Route path="/splitter" element={<Splitter />} />
+          <Route path="/steps" element={<Steps />} />
+          <Route path="/tabs" element={<Tabs />} />
+          <Route path="/text" element={<TextDemo />} />
+          <Route path="/tooltip" element={<Tooltip />} />
           <Route path="/tabs-segmented" element={<TabsSegmented />} />
         </Routes>
       </Layout>
