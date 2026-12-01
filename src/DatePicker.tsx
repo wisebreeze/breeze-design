@@ -330,6 +330,13 @@ const useStyles = makeStyles({
   cellRangeStart: { borderTopLeftRadius: breeze.radius.sm, borderBottomLeftRadius: breeze.radius.sm },
   cellRangeEnd: { borderTopRightRadius: breeze.radius.sm, borderBottomRightRadius: breeze.radius.sm },
   cellOtherMonth: { color: breeze.color.text3 },
+  // Week-mode row hover: same brand tint as the single-cell hover, applied to
+  // every day in the hovered week so the whole row reads as one unit. Defined
+  // after cellOtherMonth so its color wins over the dimmed other-month text.
+  cellWeekHover: {
+    backgroundColor: breeze.color.brandSoft,
+    color: breeze.color.brand,
+  },
 
   // ── Month / Quarter / Year grid ─────────────────────────────────────
   monthGrid: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4px" },
@@ -387,10 +394,6 @@ function isDateDisabled(date: BreezeDate, picker: DatePickerType, disabledDate?:
   return false;
 }
 
-function getWeekNumber(date: BreezeDate): number {
-  return Math.ceil(date.date() / 7);
-}
-
 function startOfQuarter(date: BreezeDate): BreezeDate {
   const q = Math.floor(date.month() / 3);
   return date.month(q * 3).startOf("month");
@@ -421,6 +424,10 @@ function CalendarPanel({
 }: CalendarPanelProps) {
   const styles = useStyles();
   const [panelMode, setPanelMode] = useState<"date" | "month" | "year">(picker === "month" ? "month" : picker === "year" ? "year" : "date");
+  // Week-mode row hover: tracks which week the pointer is over so the whole
+  // row (all 7 days) highlights together, not just the single cell under the
+  // cursor. Cleared on grid mouseleave.
+  const [hoveredWeek, setHoveredWeek] = useState<BreezeDate | null>(null);
 
   // ── Navigation ─────────────────────────────────────────────────────
   const goPrev = useCallback(() => {
@@ -607,7 +614,7 @@ function CalendarPanel({
           <div key={i} className={styles.weekDay}>{wd}</div>
         ))}
       </div>
-      <div className={styles.grid}>
+      <div className={styles.grid} onMouseLeave={() => picker === "week" && setHoveredWeek(null)}>
         {days.map((d) => {
           const isOtherMonth = !d.isSame(viewDate, "month");
           const isSelected = selected.some((s) => isSameDate(s, d, picker));
@@ -617,6 +624,9 @@ function CalendarPanel({
           const isRangeEnd = rangeMode && rangeEnd && d.isSame(rangeEnd, "day");
           const inRange = isInRange(d);
           const isWeekSelected = picker === "week" && selected.some((s) => s.isSame(d, "week"));
+          // Week-mode row hover: highlight every day in the hovered week,
+          // except when the week is already selected or the day is disabled.
+          const isWeekHovered = picker === "week" && !rangeMode && !!hoveredWeek && d.isSame(hoveredWeek, "week") && !isWeekSelected && !isDisabled;
 
           return (
             <div
@@ -624,6 +634,7 @@ function CalendarPanel({
               className={[
                 styles.cell,
                 isOtherMonth ? styles.cellOtherMonth : undefined,
+                isWeekHovered ? styles.cellWeekHover : undefined,
                 isToday && !isSelected && !isWeekSelected ? styles.cellToday : undefined,
                 (isSelected || isWeekSelected || isRangeStart || isRangeEnd) ? styles.cellSelected : undefined,
                 inRange ? styles.cellInRange : undefined,
@@ -632,9 +643,12 @@ function CalendarPanel({
                 isDisabled ? styles.cellDisabled : undefined,
               ].filter(Boolean).join(" ")}
               onClick={() => handleCellClick(d)}
-              onMouseEnter={() => rangeMode && onHover(d)}
+              onMouseEnter={() => {
+                if (rangeMode) onHover(d);
+                else if (picker === "week") setHoveredWeek(d);
+              }}
             >
-              {picker === "week" ? `W${getWeekNumber(d)}` : d.date()}
+              {d.date()}
             </div>
           );
         })}
