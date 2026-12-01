@@ -480,14 +480,15 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
       setClosing(false);
       setOpen(true);
       setFocused(true);
-      // Set active index to the first selected option (single) or 0.
+      // Highlight the first selected option when there is one; otherwise
+      // start with nothing active so no row looks pre-selected.
       if (selectedValues.length > 0) {
         const idx = filteredOptions.findIndex(
           (o) => o.value === selectedValues[0],
         );
-        setActiveIndex(idx >= 0 ? idx : 0);
+        setActiveIndex(idx);
       } else {
-        setActiveIndex(0);
+        setActiveIndex(-1);
       }
       onDropdownVisibleChange?.(true);
     }, [disabled, readOnly, selectedValues, filteredOptions, onDropdownVisibleChange]);
