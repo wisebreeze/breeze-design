@@ -1,24 +1,23 @@
 import { useState } from "react";
 import { DatePicker } from "@breeze-design/react";
 import type { DatePickerProps } from "@breeze-design/react";
-import dayjs from "dayjs";
-import type { Dayjs } from "dayjs";
+import { breezeDate, type BreezeDate } from "@breeze-design/react";
 
 const { RangePicker } = DatePicker;
 
 export default function DatePickerDemo() {
-  const [date, setDate] = useState<Dayjs | null>(null);
-  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
-  const [multi, setMulti] = useState<Dayjs[]>([]);
-  const [dateTime, setDateTime] = useState<Dayjs | null>(null);
+  const [date, setDate] = useState<BreezeDate | null>(null);
+  const [range, setRange] = useState<[BreezeDate, BreezeDate] | null>(null);
+  const [multi, setMulti] = useState<BreezeDate[]>([]);
+  const [dateTime, setDateTime] = useState<BreezeDate | null>(null);
 
   const onChange: DatePickerProps["onChange"] = (v, s) => {
     console.log("change", v, s);
-    setDate(v as Dayjs | null);
+    setDate(v as BreezeDate | null);
   };
 
   const disabledDate: DatePickerProps["disabledDate"] = (current) => {
-    return current && current < dayjs().endOf("day").subtract(1, "day");
+    return current && current < breezeDate().endOf("day").subtract(1, "day");
   };
 
   return (
@@ -47,12 +46,12 @@ export default function DatePickerDemo() {
 
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Multiple</h3>
-          <DatePicker multiple value={multi} onChange={(v) => setMulti(v as Dayjs[])} placeholder="Select dates" style={{ width: "200px" }} />
+          <DatePicker multiple value={multi} onChange={(v) => setMulti(v as BreezeDate[])} placeholder="Select dates" style={{ width: "200px" }} />
         </div>
 
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Date + Time</h3>
-          <DatePicker value={dateTime} onChange={(v) => setDateTime(v as Dayjs | null)} showTime style={{ width: "240px" }} />
+          <DatePicker value={dateTime} onChange={(v) => setDateTime(v as BreezeDate | null)} showTime style={{ width: "240px" }} />
         </div>
 
         <div>
@@ -60,9 +59,9 @@ export default function DatePickerDemo() {
           <DatePicker
             disabledDate={disabledDate}
             presets={[
-              { label: "Today", value: dayjs() },
-              { label: "Tomorrow", value: dayjs().add(1, "day") },
-              { label: "Next Week", value: dayjs().add(7, "day") },
+              { label: "Today", value: breezeDate() },
+              { label: "Tomorrow", value: breezeDate().add(1, "day") },
+              { label: "Next Week", value: breezeDate().add(7, "day") },
             ]}
             allowClear
             style={{ width: "200px" }}
@@ -73,9 +72,9 @@ export default function DatePickerDemo() {
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Range with presets</h3>
           <RangePicker
             presets={[
-              { label: "Last 7 Days", value: [dayjs().add(-7, "day"), dayjs()] },
-              { label: "Last 30 Days", value: [dayjs().add(-30, "day"), dayjs()] },
-              { label: "This Month", value: [dayjs().startOf("month"), dayjs().endOf("month")] },
+              { label: "Last 7 Days", value: [breezeDate().add(-7, "day"), breezeDate()] },
+              { label: "Last 30 Days", value: [breezeDate().add(-30, "day"), breezeDate()] },
+              { label: "This Month", value: [breezeDate().startOf("month"), breezeDate().endOf("month")] },
             ]}
             allowClear
             style={{ width: "320px" }}
@@ -85,11 +84,11 @@ export default function DatePickerDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Sizes &amp; appearances</h3>
           <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
-            <DatePicker defaultValue={dayjs()} size="small" style={{ width: "180px" }} />
-            <DatePicker defaultValue={dayjs()} size="medium" style={{ width: "200px" }} />
-            <DatePicker defaultValue={dayjs()} size="large" style={{ width: "220px" }} />
-            <DatePicker defaultValue={dayjs()} appearance="outline" style={{ width: "200px" }} />
-            <DatePicker defaultValue={dayjs()} appearance="underline" style={{ width: "200px" }} />
+            <DatePicker defaultValue={breezeDate()} size="small" style={{ width: "180px" }} />
+            <DatePicker defaultValue={breezeDate()} size="medium" style={{ width: "200px" }} />
+            <DatePicker defaultValue={breezeDate()} size="large" style={{ width: "220px" }} />
+            <DatePicker defaultValue={breezeDate()} appearance="outline" style={{ width: "200px" }} />
+            <DatePicker defaultValue={breezeDate()} appearance="underline" style={{ width: "200px" }} />
           </div>
         </div>
       </section>

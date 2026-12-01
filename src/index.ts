@@ -86,6 +86,8 @@ export type { TransferItem, TransferDirection, TransferProps } from "./Transfer"
 export { Transfer } from "./Transfer";
 export type { DatePickerType, DatePickerSize, DatePickerAppearance, DatePickerStatus, DatePickerPreset, DatePickerProps, RangePickerProps } from "./DatePicker";
 export { DatePicker } from "./DatePicker";
+export { BreezeDate, breezeDate } from "./dateUtils";
+export type { BreezeDateUnit } from "./dateUtils";
 export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePickerPreset, DisabledTimeOptions, TimePickerProps, TimeRangePickerProps } from "./TimePicker";
 export { TimePicker } from "./TimePicker";
 export type { RateSize, RateCharacter, RateCharacterInfo, RateTooltipItem, RateProps } from "./Rate";

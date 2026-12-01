@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { TimePicker } from "@breeze-design/react";
 import type { TimePickerProps } from "@breeze-design/react";
-import dayjs from "dayjs";
-import type { Dayjs } from "dayjs";
+import { breezeDate, type BreezeDate } from "@breeze-design/react";
 
 const { RangePicker } = TimePicker;
 
 export default function TimePickerDemo() {
-  const [time, setTime] = useState<Dayjs | null>(null);
-  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
+  const [time, setTime] = useState<BreezeDate | null>(null);
+  const [range, setRange] = useState<[BreezeDate, BreezeDate] | null>(null);
 
   const onChange: TimePickerProps["onChange"] = (v, s) => {
     console.log("change", v, s);
@@ -43,10 +42,10 @@ export default function TimePickerDemo() {
           <TimePicker
             allowClear
             presets={[
-              { label: "Now", value: dayjs() },
-              { label: "Morning", value: dayjs().hour(9).minute(0).second(0) },
-              { label: "Noon", value: dayjs().hour(12).minute(0).second(0) },
-              { label: "Evening", value: dayjs().hour(18).minute(0).second(0) },
+              { label: "Now", value: breezeDate() },
+              { label: "Morning", value: breezeDate().hour(9).minute(0).second(0) },
+              { label: "Noon", value: breezeDate().hour(12).minute(0).second(0) },
+              { label: "Evening", value: breezeDate().hour(18).minute(0).second(0) },
             ]}
             placeholder="Select time"
             style={{ width: "160px" }}
@@ -68,11 +67,11 @@ export default function TimePickerDemo() {
         <div>
           <h3 style={{ margin: "0 0 12px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Sizes &amp; appearances</h3>
           <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
-            <TimePicker defaultValue={dayjs().hour(10).minute(30).second(0)} size="small" style={{ width: "140px" }} />
-            <TimePicker defaultValue={dayjs().hour(10).minute(30).second(0)} size="medium" style={{ width: "160px" }} />
-            <TimePicker defaultValue={dayjs().hour(10).minute(30).second(0)} size="large" style={{ width: "180px" }} />
-            <TimePicker defaultValue={dayjs().hour(10).minute(30).second(0)} appearance="outline" style={{ width: "160px" }} />
-            <TimePicker defaultValue={dayjs().hour(10).minute(30).second(0)} appearance="underline" style={{ width: "160px" }} />
+            <TimePicker defaultValue={breezeDate().hour(10).minute(30).second(0)} size="small" style={{ width: "140px" }} />
+            <TimePicker defaultValue={breezeDate().hour(10).minute(30).second(0)} size="medium" style={{ width: "160px" }} />
+            <TimePicker defaultValue={breezeDate().hour(10).minute(30).second(0)} size="large" style={{ width: "180px" }} />
+            <TimePicker defaultValue={breezeDate().hour(10).minute(30).second(0)} appearance="outline" style={{ width: "160px" }} />
+            <TimePicker defaultValue={breezeDate().hour(10).minute(30).second(0)} appearance="underline" style={{ width: "160px" }} />
           </div>
         </div>
       </section>

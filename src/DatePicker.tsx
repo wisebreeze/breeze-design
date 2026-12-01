@@ -2,7 +2,7 @@
  * BreezeDatePicker — date / week / month / quarter / year picker with
  * optional time selection, range mode, and multiple mode.
  *
- * Built on dayjs for date math. The trigger visually matches Breeze Input
+ * Built on breezeDate for date math. The trigger visually matches Breeze Input
  * (filled / outline / underline × small / medium / large × status colors).
  * The dropdown is a custom calendar panel portalled to document.body.
  *
@@ -41,10 +41,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
-import dayjs, { type Dayjs } from "dayjs";
-import quarterOfYear from "dayjs/plugin/quarterOfYear";
-dayjs.extend(quarterOfYear);
 import { breeze } from "./tokens";
+import { BreezeDate, breezeDate } from "./dateUtils";
 import {
   ChevronDownRegular,
   ChevronLeftRegular,
@@ -61,17 +59,17 @@ export type DatePickerStatus = "default" | "success" | "warning" | "error";
 
 export interface DatePickerPreset {
   label: ReactNode;
-  value: Dayjs | Dayjs[] | (() => Dayjs | Dayjs[]);
+  value: BreezeDate | BreezeDate[] | (() => BreezeDate | BreezeDate[]);
 }
 
 export interface DatePickerProps {
-  /** Current value (controlled). Dayjs for single, [Dayjs, Dayjs] for range, Dayjs[] for multiple. */
-  value?: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null;
+  /** Current value (controlled). BreezeDate for single, [BreezeDate, BreezeDate] for range, BreezeDate[] for multiple. */
+  value?: BreezeDate | BreezeDate[] | [BreezeDate, BreezeDate] | null;
   /** Initial value (uncontrolled). */
-  defaultValue?: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null;
+  defaultValue?: BreezeDate | BreezeDate[] | [BreezeDate, BreezeDate] | null;
   /** Fired when the value changes. */
   onChange?: (
-    value: Dayjs | Dayjs[] | [Dayjs, Dayjs] | null,
+    value: BreezeDate | BreezeDate[] | [BreezeDate, BreezeDate] | null,
     dateString: string | string[],
   ) => void;
   /** Picker type. Default "date". */
@@ -87,11 +85,11 @@ export interface DatePickerProps {
   /** Quick-select presets. */
   presets?: DatePickerPreset[];
   /** Disable specific dates. */
-  disabledDate?: (current: Dayjs) => boolean;
+  disabledDate?: (current: BreezeDate) => boolean;
   /** Minimum selectable date. */
-  minDate?: Dayjs;
+  minDate?: BreezeDate;
   /** Maximum selectable date. */
-  maxDate?: Dayjs;
+  maxDate?: BreezeDate;
   /** Show a clear (×) button. */
   allowClear?: boolean;
   /** Disable the entire picker. */
@@ -113,9 +111,9 @@ export interface DatePickerProps {
 }
 
 export interface RangePickerProps extends Omit<DatePickerProps, "value" | "defaultValue" | "onChange" | "multiple"> {
-  value?: [Dayjs, Dayjs] | null;
-  defaultValue?: [Dayjs, Dayjs] | null;
-  onChange?: (value: [Dayjs, Dayjs] | null, dateString: [string, string]) => void;
+  value?: [BreezeDate, BreezeDate] | null;
+  defaultValue?: [BreezeDate, BreezeDate] | null;
+  onChange?: (value: [BreezeDate, BreezeDate] | null, dateString: [string, string]) => void;
   /** Placeholder for the start and end inputs. */
   placeholders?: [ReactNode, ReactNode];
   /** Separator between the two inputs. */
@@ -350,7 +348,7 @@ const useStyles = makeStyles({
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
-function isSameDate(a: Dayjs | null | undefined, b: Dayjs | null | undefined, picker: DatePickerType): boolean {
+function isSameDate(a: BreezeDate | null | undefined, b: BreezeDate | null | undefined, picker: DatePickerType): boolean {
   if (!a || !b) return false;
   if (picker === "date") return a.isSame(b, "day");
   if (picker === "week") return a.isSame(b, "week");
@@ -360,18 +358,18 @@ function isSameDate(a: Dayjs | null | undefined, b: Dayjs | null | undefined, pi
   return a.isSame(b, "day");
 }
 
-function isDateDisabled(date: Dayjs, picker: DatePickerType, disabledDate?: (d: Dayjs) => boolean, minDate?: Dayjs, maxDate?: Dayjs): boolean {
+function isDateDisabled(date: BreezeDate, picker: DatePickerType, disabledDate?: (d: BreezeDate) => boolean, minDate?: BreezeDate, maxDate?: BreezeDate): boolean {
   if (minDate && date.isBefore(minDate, picker === "date" || picker === "week" ? "day" : picker)) return true;
   if (maxDate && date.isAfter(maxDate, picker === "date" || picker === "week" ? "day" : picker)) return true;
   if (disabledDate && disabledDate(date)) return true;
   return false;
 }
 
-function getWeekNumber(date: Dayjs): number {
+function getWeekNumber(date: BreezeDate): number {
   return Math.ceil(date.date() / 7);
 }
 
-function startOfQuarter(date: Dayjs): Dayjs {
+function startOfQuarter(date: BreezeDate): BreezeDate {
   const q = Math.floor(date.month() / 3);
   return date.month(q * 3).startOf("month");
 }
@@ -380,18 +378,18 @@ function startOfQuarter(date: Dayjs): Dayjs {
 
 interface CalendarPanelProps {
   picker: DatePickerType;
-  viewDate: Dayjs;
-  onViewDateChange: (d: Dayjs) => void;
-  selected: Dayjs[];
-  hoveredDate: Dayjs | null;
-  onHover: (d: Dayjs | null) => void;
-  onSelect: (d: Dayjs) => void;
-  disabledDate?: (d: Dayjs) => boolean;
-  minDate?: Dayjs;
-  maxDate?: Dayjs;
+  viewDate: BreezeDate;
+  onViewDateChange: (d: BreezeDate) => void;
+  selected: BreezeDate[];
+  hoveredDate: BreezeDate | null;
+  onHover: (d: BreezeDate | null) => void;
+  onSelect: (d: BreezeDate) => void;
+  disabledDate?: (d: BreezeDate) => boolean;
+  minDate?: BreezeDate;
+  maxDate?: BreezeDate;
   rangeMode: boolean;
-  rangeStart: Dayjs | null;
-  rangeEnd: Dayjs | null;
+  rangeStart: BreezeDate | null;
+  rangeEnd: BreezeDate | null;
   selectingRange: boolean;
 }
 
@@ -430,7 +428,7 @@ function CalendarPanel({
     const end = viewDate.endOf("month");
     const gridStart = start.startOf("week");
     const gridEnd = end.endOf("week");
-    const cells: Dayjs[] = [];
+    const cells: BreezeDate[] = [];
     let d = gridStart;
     while (d.isBefore(gridEnd) || d.isSame(gridEnd, "day")) {
       cells.push(d);
@@ -456,13 +454,13 @@ function CalendarPanel({
   }, [viewDate]);
 
   // ── Cell click ─────────────────────────────────────────────────────
-  const handleCellClick = useCallback((d: Dayjs) => {
+  const handleCellClick = useCallback((d: BreezeDate) => {
     if (isDateDisabled(d, picker, disabledDate, minDate, maxDate)) return;
     onSelect(d);
   }, [picker, disabledDate, minDate, maxDate, onSelect]);
 
   // ── Check if a date is in range (for range mode hover preview) ─────
-  const isInRange = useCallback((d: Dayjs) => {
+  const isInRange = useCallback((d: BreezeDate) => {
     if (!rangeMode || !rangeStart) return false;
     const end = selectingRange ? hoveredDate : rangeEnd;
     if (!end) return false;
@@ -591,7 +589,7 @@ function CalendarPanel({
         {days.map((d) => {
           const isOtherMonth = !d.isSame(viewDate, "month");
           const isSelected = selected.some((s) => isSameDate(s, d, picker));
-          const isToday = d.isSame(dayjs(), "day");
+          const isToday = d.isSame(breezeDate(), "day");
           const isDisabled = isDateDisabled(d, "date", disabledDate, minDate, maxDate);
           const isRangeStart = rangeMode && rangeStart && d.isSame(rangeStart, "day");
           const isRangeEnd = rangeMode && rangeEnd && d.isSame(rangeEnd, "day");
@@ -626,15 +624,15 @@ function CalendarPanel({
 // ── Time Panel ────────────────────────────────────────────────────────
 
 interface TimePanelProps {
-  value: Dayjs | null;
-  onChange: (d: Dayjs) => void;
+  value: BreezeDate | null;
+  onChange: (d: BreezeDate) => void;
   showSeconds?: boolean;
   use12Hours?: boolean;
 }
 
 function TimePanel({ value, onChange, showSeconds = true, use12Hours = false }: TimePanelProps) {
   const styles = useStyles();
-  const v = value ?? dayjs().startOf("day");
+  const v = value ?? breezeDate().startOf("day");
 
   const hours = use12Hours ? 12 : 24;
   const hourVal = use12Hours ? (v.hour() % 12 || 12) : v.hour();
@@ -726,22 +724,22 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     const fullFmt = showTime ? `${fmt} ${TIME_FORMAT}` : fmt;
 
     // ── Value state ───────────────────────────────────────────────────
-    const [internalValue, setInternalValue] = useState<Dayjs | Dayjs[] | null>(
-      () => (defaultValue ?? null) as Dayjs | Dayjs[] | null,
+    const [internalValue, setInternalValue] = useState<BreezeDate | BreezeDate[] | null>(
+      () => (defaultValue ?? null) as BreezeDate | BreezeDate[] | null,
     );
-    const rawValue = isControlled ? (valueProp as Dayjs | Dayjs[] | null) : internalValue;
-    const selectedDates: Dayjs[] = useMemo(() => {
+    const rawValue = isControlled ? (valueProp as BreezeDate | BreezeDate[] | null) : internalValue;
+    const selectedDates: BreezeDate[] = useMemo(() => {
       if (!rawValue) return [];
-      if (multiple) return rawValue as Dayjs[];
-      return [rawValue as Dayjs];
+      if (multiple) return rawValue as BreezeDate[];
+      return [rawValue as BreezeDate];
     }, [rawValue, multiple]);
 
     // ── UI state ──────────────────────────────────────────────────────
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
     const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
-    const [viewDate, setViewDate] = useState<Dayjs>(() => selectedDates[0] ?? dayjs());
-    const [timeValue, setTimeValue] = useState<Dayjs | null>(selectedDates[0] ?? null);
+    const [viewDate, setViewDate] = useState<BreezeDate>(() => selectedDates[0] ?? breezeDate());
+    const [timeValue, setTimeValue] = useState<BreezeDate | null>(selectedDates[0] ?? null);
 
     // ── Open / close ──────────────────────────────────────────────────
     const openPanel = useCallback(() => {
@@ -752,7 +750,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
       setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
       setClosing(false);
       setOpen(true);
-      setViewDate(selectedDates[0] ?? dayjs());
+      setViewDate(selectedDates[0] ?? breezeDate());
       setTimeValue(selectedDates[0] ?? null);
       onOpenChange?.(true);
     }, [disabled, readOnly, selectedDates, onOpenChange]);
@@ -781,14 +779,14 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     }, [open, openPanel, closePanel]);
 
     // ── Select date ───────────────────────────────────────────────────
-    const handleSelect = useCallback((d: Dayjs) => {
+    const handleSelect = useCallback((d: BreezeDate) => {
       // Merge time from timeValue
       const withTime = showTime && timeValue ? d.hour(timeValue.hour()).minute(timeValue.minute()).second(timeValue.second()) : d;
 
       if (multiple) {
-        const current = (rawValue as Dayjs[]) ?? [];
+        const current = (rawValue as BreezeDate[]) ?? [];
         const idx = current.findIndex((s) => isSameDate(s, d, picker));
-        let next: Dayjs[];
+        let next: BreezeDate[];
         if (idx >= 0) {
           next = current.filter((_, i) => i !== idx);
         } else {
@@ -816,11 +814,11 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     const displayLabel = useMemo(() => {
       if (!rawValue) return "";
       if (multiple) {
-        const arr = rawValue as Dayjs[];
+        const arr = rawValue as BreezeDate[];
         if (arr.length === 0) return "";
         return `${arr.length} selected`;
       }
-      return (rawValue as Dayjs).format(fullFmt);
+      return (rawValue as BreezeDate).format(fullFmt);
     }, [rawValue, multiple, fullFmt]);
 
     const hasValue = !!displayLabel;
@@ -899,13 +897,13 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     type="button"
                     className={styles.presetBtn}
                     onClick={() => {
-                      const val = typeof p.value === "function" ? (p.value as () => Dayjs | Dayjs[])() : p.value;
+                      const val = typeof p.value === "function" ? (p.value as () => BreezeDate | BreezeDate[])() : p.value;
                       if (multiple) {
-                        const arr = val as Dayjs[];
+                        const arr = val as BreezeDate[];
                         if (!isControlled) setInternalValue(arr);
                         onChange?.(arr, arr.map((n) => n.format(fullFmt)));
                       } else {
-                        const d = val as Dayjs;
+                        const d = val as BreezeDate;
                         if (!isControlled) setInternalValue(d);
                         onChange?.(d, d.format(fullFmt));
                         closePanel();
@@ -983,19 +981,19 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
     const fmt = format ?? DEFAULT_FORMATS[picker];
     const fullFmt = showTime ? `${fmt} ${TIME_FORMAT}` : fmt;
 
-    const [internalValue, setInternalValue] = useState<[Dayjs, Dayjs] | null>(
-      () => (defaultValue ?? null) as [Dayjs, Dayjs] | null,
+    const [internalValue, setInternalValue] = useState<[BreezeDate, BreezeDate] | null>(
+      () => (defaultValue ?? null) as [BreezeDate, BreezeDate] | null,
     );
-    const rawValue = isControlled ? (valueProp as [Dayjs, Dayjs] | null) : internalValue;
+    const rawValue = isControlled ? (valueProp as [BreezeDate, BreezeDate] | null) : internalValue;
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
     const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
-    const [viewDate, setViewDate] = useState<Dayjs>(() => rawValue?.[0] ?? dayjs());
-    const [rangeStart, setRangeStart] = useState<Dayjs | null>(rawValue?.[0] ?? null);
-    const [rangeEnd, setRangeEnd] = useState<Dayjs | null>(rawValue?.[1] ?? null);
+    const [viewDate, setViewDate] = useState<BreezeDate>(() => rawValue?.[0] ?? breezeDate());
+    const [rangeStart, setRangeStart] = useState<BreezeDate | null>(rawValue?.[0] ?? null);
+    const [rangeEnd, setRangeEnd] = useState<BreezeDate | null>(rawValue?.[1] ?? null);
     const [selectingEnd, setSelectingEnd] = useState(false);
-    const [hoveredDate, setHoveredDate] = useState<Dayjs | null>(null);
+    const [hoveredDate, setHoveredDate] = useState<BreezeDate | null>(null);
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
@@ -1005,7 +1003,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
       setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
       setClosing(false);
       setOpen(true);
-      setViewDate(rawValue?.[0] ?? dayjs());
+      setViewDate(rawValue?.[0] ?? breezeDate());
       setRangeStart(rawValue?.[0] ?? null);
       setRangeEnd(rawValue?.[1] ?? null);
       setSelectingEnd(false);
@@ -1036,7 +1034,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
     }, [open, openPanel, closePanel]);
 
     // ── Range select ──────────────────────────────────────────────────
-    const handleSelect = useCallback((d: Dayjs) => {
+    const handleSelect = useCallback((d: BreezeDate) => {
       if (!selectingEnd) {
         // Selecting start
         setRangeStart(d);
@@ -1049,7 +1047,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
         if (end.isBefore(start)) { [start, end] = [end, start]; }
         setRangeEnd(end);
         setSelectingEnd(false);
-        const val: [Dayjs, Dayjs] = [start, end];
+        const val: [BreezeDate, BreezeDate] = [start, end];
         if (!isControlled) setInternalValue(val);
         onChange?.(val, [start.format(fullFmt), end.format(fullFmt)]);
         if (!showTime) closePanel();
@@ -1147,10 +1145,10 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
                     type="button"
                     className={styles.presetBtn}
                     onClick={() => {
-                      const val = typeof p.value === "function" ? (p.value as () => Dayjs | Dayjs[])() : p.value;
-                      const arr = val as Dayjs[];
+                      const val = typeof p.value === "function" ? (p.value as () => BreezeDate | BreezeDate[])() : p.value;
+                      const arr = val as BreezeDate[];
                       if (arr.length >= 2) {
-                        const v: [Dayjs, Dayjs] = [arr[0], arr[1]];
+                        const v: [BreezeDate, BreezeDate] = [arr[0], arr[1]];
                         setRangeStart(v[0]);
                         setRangeEnd(v[1]);
                         setSelectingEnd(false);

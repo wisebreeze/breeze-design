@@ -1,7 +1,7 @@
 /**
  * BreezeTimePicker — time selection with scrollable columns.
  *
- * Built on dayjs. The trigger visually matches Breeze Input. The dropdown
+ * Built on breezeDate. The trigger visually matches Breeze Input. The dropdown
  * renders three scrollable columns (hours, minutes, seconds) and an optional
  * AM/PM column for 12-hour mode.
  *
@@ -28,7 +28,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
-import dayjs, { type Dayjs } from "dayjs";
+import { BreezeDate, breezeDate } from "./dateUtils";
 import { breeze } from "./tokens";
 import {
   ChevronDownRegular,
@@ -43,7 +43,7 @@ export type TimePickerStatus = "default" | "success" | "warning" | "error";
 
 export interface TimePickerPreset {
   label: ReactNode;
-  value: Dayjs | (() => Dayjs);
+  value: BreezeDate | (() => BreezeDate);
 }
 
 export interface DisabledTimeOptions {
@@ -53,9 +53,9 @@ export interface DisabledTimeOptions {
 }
 
 export interface TimePickerProps {
-  value?: Dayjs | null;
-  defaultValue?: Dayjs | null;
-  onChange?: (value: Dayjs | null, timeString: string) => void;
+  value?: BreezeDate | null;
+  defaultValue?: BreezeDate | null;
+  onChange?: (value: BreezeDate | null, timeString: string) => void;
   format?: string;
   use12Hours?: boolean;
   hourStep?: number;
@@ -78,9 +78,9 @@ export interface TimePickerProps {
 }
 
 export interface TimeRangePickerProps extends Omit<TimePickerProps, "value" | "defaultValue" | "onChange"> {
-  value?: [Dayjs, Dayjs] | null;
-  defaultValue?: [Dayjs, Dayjs] | null;
-  onChange?: (value: [Dayjs, Dayjs] | null, timeStrings: [string, string]) => void;
+  value?: [BreezeDate, BreezeDate] | null;
+  defaultValue?: [BreezeDate, BreezeDate] | null;
+  onChange?: (value: [BreezeDate, BreezeDate] | null, timeStrings: [string, string]) => void;
   placeholders?: [ReactNode, ReactNode];
   separator?: ReactNode;
 }
@@ -217,8 +217,8 @@ function TimeColumn({ values, selectedValue, onSelect, disabledValues, formatVal
 // ── Time Panel ────────────────────────────────────────────────────────
 
 interface TimePanelProps {
-  value: Dayjs | null;
-  onChange: (d: Dayjs) => void;
+  value: BreezeDate | null;
+  onChange: (d: BreezeDate) => void;
   use12Hours?: boolean;
   hourStep?: number;
   minuteStep?: number;
@@ -232,7 +232,7 @@ function TimePanel({
   secondStep = 1, showSeconds = true, disabledTime,
 }: TimePanelProps) {
   const styles = useStyles();
-  const v = value ?? dayjs().startOf("day");
+  const v = value ?? breezeDate().startOf("day");
 
   const disabledHours = useMemo(() => new Set(disabledTime?.disabledHours?.() ?? []), [disabledTime]);
   const disabledMinutes = useMemo(() => new Set(disabledTime?.disabledMinutes?.(v.hour()) ?? []), [disabledTime, v.hour()]);
@@ -333,15 +333,15 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
     const dismissTimeRef = useRef(0);
 
     const isControlled = valueProp !== undefined;
-    const [internalValue, setInternalValue] = useState<Dayjs | null>(
-      () => (defaultValue ?? null) as Dayjs | null,
+    const [internalValue, setInternalValue] = useState<BreezeDate | null>(
+      () => (defaultValue ?? null) as BreezeDate | null,
     );
-    const rawValue = isControlled ? (valueProp as Dayjs | null) : internalValue;
+    const rawValue = isControlled ? (valueProp as BreezeDate | null) : internalValue;
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
     const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
-    const [panelValue, setPanelValue] = useState<Dayjs | null>(rawValue);
+    const [panelValue, setPanelValue] = useState<BreezeDate | null>(rawValue);
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
@@ -351,7 +351,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
       setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
       setClosing(false);
       setOpen(true);
-      setPanelValue(rawValue ?? dayjs().startOf("day"));
+      setPanelValue(rawValue ?? breezeDate().startOf("day"));
       onOpenChange?.(true);
     }, [disabled, readOnly, rawValue, onOpenChange]);
 
@@ -378,7 +378,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
       else openPanel();
     }, [open, openPanel, closePanel]);
 
-    const handleTimeChange = useCallback((d: Dayjs) => {
+    const handleTimeChange = useCallback((d: BreezeDate) => {
       setPanelValue(d);
       if (!isControlled) setInternalValue(d);
       onChange?.(d, d.format(format));
@@ -467,7 +467,7 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                     type="button"
                     className={styles.presetBtn}
                     onClick={() => {
-                      const val = typeof p.value === "function" ? (p.value as () => Dayjs)() : p.value;
+                      const val = typeof p.value === "function" ? (p.value as () => BreezeDate)() : p.value;
                       handleTimeChange(val);
                       closePanel();
                     }}
@@ -520,16 +520,16 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
     const dismissTimeRef = useRef(0);
 
     const isControlled = valueProp !== undefined;
-    const [internalValue, setInternalValue] = useState<[Dayjs, Dayjs] | null>(
-      () => (defaultValue ?? null) as [Dayjs, Dayjs] | null,
+    const [internalValue, setInternalValue] = useState<[BreezeDate, BreezeDate] | null>(
+      () => (defaultValue ?? null) as [BreezeDate, BreezeDate] | null,
     );
-    const rawValue = isControlled ? (valueProp as [Dayjs, Dayjs] | null) : internalValue;
+    const rawValue = isControlled ? (valueProp as [BreezeDate, BreezeDate] | null) : internalValue;
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
     const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
-    const [panelStart, setPanelStart] = useState<Dayjs | null>(rawValue?.[0] ?? null);
-    const [panelEnd, setPanelEnd] = useState<Dayjs | null>(rawValue?.[1] ?? null);
+    const [panelStart, setPanelStart] = useState<BreezeDate | null>(rawValue?.[0] ?? null);
+    const [panelEnd, setPanelEnd] = useState<BreezeDate | null>(rawValue?.[1] ?? null);
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
@@ -539,8 +539,8 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
       setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
       setClosing(false);
       setOpen(true);
-      setPanelStart(rawValue?.[0] ?? dayjs().startOf("day"));
-      setPanelEnd(rawValue?.[1] ?? dayjs().startOf("day"));
+      setPanelStart(rawValue?.[0] ?? breezeDate().startOf("day"));
+      setPanelEnd(rawValue?.[1] ?? breezeDate().startOf("day"));
       onOpenChange?.(true);
     }, [disabled, readOnly, rawValue, onOpenChange]);
 
@@ -567,9 +567,9 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
       else openPanel();
     }, [open, openPanel, closePanel]);
 
-    const commit = useCallback((start: Dayjs | null, end: Dayjs | null) => {
+    const commit = useCallback((start: BreezeDate | null, end: BreezeDate | null) => {
       if (start && end) {
-        const val: [Dayjs, Dayjs] = [start, end];
+        const val: [BreezeDate, BreezeDate] = [start, end];
         if (!isControlled) setInternalValue(val);
         onChange?.(val, [start.format(format), end.format(format)]);
       }
