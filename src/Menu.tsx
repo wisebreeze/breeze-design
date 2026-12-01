@@ -144,14 +144,13 @@ const useStyles = makeStyles({
     ":hover": { backgroundColor: breeze.color.dangerSoft },
   },
   itemSelected: {
-    color: breeze.color.textOnBrand,
+    color: breeze.color.brand,
     fontWeight: breeze.weight.semibold,
-    backgroundColor: breeze.color.brand,
-    // Selected rows use the theme color; hover deepens it in light mode
-    // and lightens it in dark mode via the brand-hover token.
+    backgroundColor: breeze.color.brandSoft,
+    // Only deepen/lighten the selected tint on hover — keep the row's
+    // original soft background otherwise.
     ":hover": {
-      backgroundColor: breeze.color.brandHover,
-      color: breeze.color.textOnBrand,
+      backgroundColor: "var(--breeze-menu-selected-hover)",
     },
   },
   itemIcon: {

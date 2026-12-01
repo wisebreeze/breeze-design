@@ -23,6 +23,7 @@
   --breeze-brand-pressed: #004bb3;
   --breeze-brand-soft: rgba(10, 108, 255, 0.10);
   --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
+  --breeze-menu-selected-hover: rgba(10, 108, 255, 0.20);
 
   /* ── Danger (hover/pressed derived for button states) ──── */
   --breeze-danger-hover: #c82336;
@@ -107,6 +108,7 @@
   --breeze-brand-pressed: #004bb3;
   --breeze-brand-soft: rgba(10, 108, 255, 0.10);
   --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
+  --breeze-menu-selected-hover: rgba(10, 108, 255, 0.20);
 
   /* ── Danger (hover/pressed derived for button states) ──── */
   --breeze-danger-hover: #c82336;
@@ -257,12 +259,11 @@
 
 [data-breeze-theme="dark"] {
   --breeze-brand: #3b8aff;
-  /* Hover lightens the already-light dark-mode brand, matching the
-     generated accent ramp and giving selected rows visible feedback. */
-  --breeze-brand-hover: #5b9dff;
+  --breeze-brand-hover: #2a7af0;
   --breeze-brand-pressed: #1f6fe0;
   --breeze-brand-soft: rgba(59, 138, 255, 0.14);
   --breeze-brand-stroke: rgba(59, 138, 255, 0.30);
+  --breeze-menu-selected-hover: rgba(99, 165, 255, 0.30);
 
   --breeze-danger-hover: #d63a4d;
   --breeze-danger-pressed: #b8303f;
