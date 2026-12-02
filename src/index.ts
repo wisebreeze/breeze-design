@@ -63,6 +63,8 @@ export type { PopoverPlacement, PopoverTriggerAction, PopoverProps } from "./Pop
 export { Popover } from "./Popover";
 export type { DialogProps } from "./Dialog";
 export { Dialog } from "./Dialog";
+export type { AlertType, AlertProps } from "./Alert";
+export { Alert } from "./Alert";
 export type { TabOption, TabItem, TabsType, TabPlacement, TabsSize, TabsIndicator, TabsMore, TabsProps } from "./Tabs";
 export { Tabs } from "./Tabs";
 export type { LinkTone, LinkProps } from "./Link";
@@ -135,4 +137,8 @@ export {
   SearchRegular,
   StarFilled,
   PersonRegular,
+  InfoCircleRegular,
+  CheckmarkCircleRegular,
+  WarningCircleRegular,
+  DismissCircleRegular,
 } from "./icons";

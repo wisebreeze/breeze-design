@@ -9,6 +9,7 @@ import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
 import { BreezeProvider, Button as BreezeButton, Card, Text } from "@breeze-design/react";
 
 import Anchor from "./demos/components/Anchor";
+import Alert from "./demos/components/Alert";
 import AutoComplete from "./demos/components/AutoComplete";
 import Avatar from "./demos/components/Avatar";
 import Badge from "./demos/components/Badge";
@@ -58,6 +59,7 @@ interface DemoEntry {
 
 const demos: DemoEntry[] = [
   { path: "/anchor", title: "Anchor", icon: "⚓" },
+  { path: "/alert", title: "Alert", icon: "🔔" },
   { path: "/autocomplete", title: "AutoComplete", icon: "🔤" },
   { path: "/avatar", title: "Avatar", icon: "👤" },
   { path: "/badge", title: "Badge", icon: "🔴" },
@@ -158,6 +160,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/anchor" element={<Anchor />} />
+          <Route path="/alert" element={<Alert />} />
           <Route path="/autocomplete" element={<AutoComplete />} />
           <Route path="/avatar" element={<Avatar />} />
           <Route path="/badge" element={<Badge />} />

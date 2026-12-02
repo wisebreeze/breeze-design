@@ -113,3 +113,57 @@ export const StarFilled = svg(
 export const PersonRegular = svg(
   "M10 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 8.5c3.6 0 6.5 2.02 6.5 4.5v1a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-1c0-2.48 2.9-4.5 6.5-4.5z",
 );
+
+// ── Status icons ──────────────────────────────────────────────────────
+//
+// Same 20×20 grid, but stroked instead of filled: a thin ring plus a glyph
+// keeps the four status icons visually identical in weight and silhouette,
+// so an Alert only differs by color, not by shape. They use `currentColor`
+// for both stroke and fill so a parent can tint them.
+
+function statusIcon(children: React.ReactNode) {
+  return function Icon({ width = "1em", height = "1em", ...rest }: IconProps) {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        {...rest}
+      >
+        <circle cx="10" cy="10" r="7.25" />
+        {children}
+      </svg>
+    );
+  };
+}
+
+export const InfoCircleRegular = statusIcon(
+  <>
+    <path d="M10 9v4.5" />
+    <circle cx="10" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+  </>,
+);
+
+export const CheckmarkCircleRegular = statusIcon(<path d="M6.7 10.2l2.2 2.2 4.4-4.4" />);
+
+export const WarningCircleRegular = statusIcon(
+  <>
+    <path d="M10 6v4.2" />
+    <circle cx="10" cy="13.4" r="0.9" fill="currentColor" stroke="none" />
+  </>,
+);
+
+export const DismissCircleRegular = statusIcon(
+  <>
+    <path d="M7.6 7.6l4.8 4.8" />
+    <path d="M12.4 7.6l-4.8 4.8" />
+  </>,
+);
+
