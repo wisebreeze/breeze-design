@@ -122,6 +122,8 @@ export type { CarouselPlacement, CarouselEffect, CarouselProps } from "./Carouse
 export { Carousel } from "./Carousel";
 export type { CollapseItem, CollapseSize, CollapseProps } from "./Collapse";
 export { Collapse } from "./Collapse";
+export type { WatermarkProps } from "./Watermark";
+export { Watermark } from "./Watermark";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
