@@ -200,6 +200,56 @@ const useStyles = makeStyles({
   },
   labelLarge: { fontSize: breeze.text.base },
   placeholder: { color: breeze.color.text3, userSelect: "none" },
+
+  // Multiple-mode date tags (mirror Select's tag styles; wrap + clip with a
+  // right-edge fade so overflow reads as a soft gradient instead of a hard cut)
+  tagsWrap: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "4px",
+    width: "100%",
+    maxHeight: "24px",
+    overflow: "hidden",
+    maskImage: "linear-gradient(to right, black calc(100% - 20px), transparent)",
+    WebkitMaskImage: "linear-gradient(to right, black calc(100% - 20px), transparent)",
+  },
+  dateTag: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "2px",
+    maxWidth: "100%",
+    paddingInline: "6px",
+    height: "20px",
+    borderRadius: breeze.radius.sm,
+    backgroundColor: breeze.color.surface2,
+    border: `1px solid ${breeze.color.stroke}`,
+    color: breeze.color.text,
+    fontSize: breeze.text.xs,
+    lineHeight: "1",
+    whiteSpace: "nowrap",
+    flexShrink: 0,
+  },
+  dateTagText: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  dateTagClose: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "14px",
+    height: "14px",
+    border: "none",
+    backgroundColor: "transparent",
+    color: breeze.color.text3,
+    cursor: "pointer",
+    padding: 0,
+    borderRadius: breeze.radius.sm,
+    ":hover": { color: breeze.color.text, backgroundColor: breeze.color.cardHover },
+    flexShrink: 0,
+  },
   separator: {
     color: breeze.color.text3, flexShrink: 0, fontSize: breeze.text.sm,
   },
@@ -762,6 +812,17 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
       }
     }, [multiple, rawValue, picker, showTime, timeValue, isControlled, onChange, fullFmt, closePanel]);
 
+    // ── Remove a single date (multiple mode) ──────────────────────────
+    const removeDate = useCallback((e: React.MouseEvent, idx: number) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (disabled || readOnly) return;
+      const current = (rawValue as BreezeDate[]) ?? [];
+      const next = current.filter((_, i) => i !== idx);
+      if (!isControlled) setInternalValue(next);
+      onChange?.(next, next.map((n) => n.format(fullFmt)));
+    }, [disabled, readOnly, rawValue, isControlled, onChange, fullFmt]);
+
     // ── Clear ─────────────────────────────────────────────────────────
     const handleClear = useCallback((e: React.MouseEvent) => {
       e.stopPropagation();
@@ -828,9 +889,29 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
           aria-disabled={disabled}
         >
           <div className={[styles.selection, size === "small" ? styles.selectionSmall : size === "large" ? styles.selectionLarge : undefined].filter(Boolean).join(" ")}>
-            <span className={[styles.label, size === "large" ? styles.labelLarge : undefined, !hasValue ? styles.placeholder : undefined].filter(Boolean).join(" ")}>
-              {hasValue ? displayLabel : placeholder}
-            </span>
+            {multiple && hasValue ? (
+              <div className={styles.tagsWrap}>
+                {(rawValue as BreezeDate[]).map((d, i) => (
+                  <span key={i} className={styles.dateTag}>
+                    <span className={styles.dateTagText} title={d.format(fullFmt)}>{d.format(fullFmt)}</span>
+                    <button
+                      type="button"
+                      className={styles.dateTagClose}
+                      tabIndex={-1}
+                      aria-label="Remove"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => removeDate(e, i)}
+                    >
+                      <DismissRegular fontSize={10} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className={[styles.label, size === "large" ? styles.labelLarge : undefined, !hasValue ? styles.placeholder : undefined].filter(Boolean).join(" ")}>
+                {hasValue ? displayLabel : placeholder}
+              </span>
+            )}
           </div>
           <div className={[styles.actions, size === "large" ? styles.actionsLarge : undefined].filter(Boolean).join(" ")}>
             {allowClear && hasValue && !disabled && !readOnly && (
