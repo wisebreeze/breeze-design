@@ -39,6 +39,7 @@ import Segmented from "./demos/components/Segmented";
 import Select from "./demos/components/Select";
 import Slider from "./demos/components/Slider";
 import Progress from "./demos/components/Progress";
+import QRCode from "./demos/components/QRCode";
 import Spinner from "./demos/components/Spinner";
 import Splitter from "./demos/components/Splitter";
 import Steps from "./demos/components/Steps";
@@ -89,6 +90,7 @@ const demos: DemoEntry[] = [
   { path: "/select", title: "Select", icon: "📋" },
   { path: "/slider", title: "Slider", icon: "🎚️" },
   { path: "/progress", title: "Progress", icon: "📶" },
+  { path: "/qrcode", title: "QRCode", icon: "🔳" },
   { path: "/spinner", title: "Spinner", icon: "⏳" },
   { path: "/splitter", title: "Splitter", icon: "↔️" },
   { path: "/steps", title: "Steps", icon: "📊" },
@@ -190,6 +192,7 @@ export default function App() {
           <Route path="/select" element={<Select />} />
           <Route path="/slider" element={<Slider />} />
           <Route path="/progress" element={<Progress />} />
+          <Route path="/qrcode" element={<QRCode />} />
           <Route path="/spinner" element={<Spinner />} />
           <Route path="/splitter" element={<Splitter />} />
           <Route path="/steps" element={<Steps />} />
