@@ -15,11 +15,11 @@
  *
  * Props: content, title, trigger (alternative to children), placement
  * (top/bottom/left/right + diagonal corners), trigger action ("click" |
- * "hover" | "contextMenu"), open/onOpenChange (controlled), arrow,
+ * "hover" | "contextMenu"), open/onOpenChange (controlled),
  * closeOnOutsideClick (default true), closeOnEscape (default true).
  *
- * Placement supports 8 sides; the bubble is positioned so it never overlaps
- * the trigger. A small triangle points back at the trigger when `arrow` is on.
+ * Placement supports 12 sides; the bubble is positioned so it never overlaps
+ * the trigger and is clamped into the viewport.
  */
 
 import {
@@ -64,8 +64,6 @@ export interface PopoverProps {
   /** Controlled open state. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Show a small arrow pointing at the trigger. Default true. */
-  arrow?: boolean;
   /** Close when clicking outside the trigger and bubble. Default true. */
   closeOnOutsideClick?: boolean;
   /** Close on Escape. Default true. */
@@ -78,7 +76,6 @@ export interface PopoverProps {
 }
 
 const GAP = 8;
-const ARROW_SIZE = 8;
 const ANIM_MS = 140;
 
 type RectLike = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
@@ -88,27 +85,24 @@ interface Placed {
   y: number;
   transform: string;
   origin: string;
-  side: "top" | "bottom" | "left" | "right";
 }
 
 function place(rect: RectLike, placement: PopoverPlacement): Placed {
   const cx = (rect.left + rect.right) / 2;
   const cy = (rect.top + rect.bottom) / 2;
-  const side = placement.split("-")[0] as Placed["side"];
-  const base = { side } as const;
   switch (placement) {
     case "top":
-      return { ...base, x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom" };
+      return { x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom" };
     case "top-left":
-      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom" };
+      return { x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom" };
     case "top-right":
-      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom" };
+      return { x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom" };
     case "bottom":
-      return { ...base, x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)", origin: "center top" };
+      return { x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)", origin: "center top" };
     case "bottom-left":
-      return { ...base, x: rect.left, y: rect.bottom + GAP, transform: "none", origin: "left top" };
+      return { x: rect.left, y: rect.bottom + GAP, transform: "none", origin: "left top" };
     case "bottom-right":
-      return { ...base, x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)", origin: "right top" };
+      return { x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)", origin: "right top" };
     case "left":
     case "left-top":
     case "left-bottom": {
@@ -116,7 +110,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "left" ? "translateX(-100%) translateY(-50%)"
         : placement === "left-top" ? "translateX(-100%)"
         : "translateX(-100%) translateY(-100%)";
-      return { ...base, x: rect.left - GAP, y, transform, origin: "right center" };
+      return { x: rect.left - GAP, y, transform, origin: "right center" };
     }
     case "right":
     case "right-top":
@@ -125,7 +119,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "right" ? "translateY(-50%)"
         : placement === "right-top" ? "none"
         : "translateY(-100%)";
-      return { ...base, x: rect.right + GAP, y, transform, origin: "left center" };
+      return { x: rect.right + GAP, y, transform, origin: "left center" };
     }
   }
 }
@@ -183,25 +177,6 @@ const useStyles = makeStyles({
     marginBottom: "6px",
     color: breeze.color.text,
   },
-  // Two nested squares per arrow: the outer one keeps the border, the inner
-  // filled one sits 1px in and covers it, so the visible triangle reads as a
-  // bordered point while its base edge merges into the bubble.
-  arrow: {
-    position: "absolute",
-    width: `${ARROW_SIZE * 2}px`,
-    height: `${ARROW_SIZE * 2}px`,
-    pointerEvents: "none",
-  },
-  arrowBorder: {
-    position: "absolute",
-    inset: 0,
-    backgroundColor: breeze.color.stroke,
-  },
-  arrowFill: {
-    position: "absolute",
-    inset: "1.5px",
-    backgroundColor: breeze.color.elevated,
-  },
 });
 
 export function Popover({
@@ -213,7 +188,6 @@ export function Popover({
   action = "click",
   open: openProp,
   onOpenChange,
-  arrow = true,
   closeOnOutsideClick = true,
   closeOnEscape = true,
   minWidth = 180,
@@ -224,7 +198,7 @@ export function Popover({
   const styles = useStyles();
   const [innerOpen, setInnerOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [position, setPosition] = useState<{ left: number; top: number; transform: string; origin: string; side: Placed["side"] } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; transform: string; origin: string } | null>(null);
   const triggerWrapRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -270,9 +244,9 @@ export function Popover({
     const next = place(rect, placement);
     if (bubble) {
       const clamped = clamp(next, bubble.offsetWidth, bubble.offsetHeight);
-      setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin, side: clamped.side });
+      setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin });
     } else {
-      setPosition({ left: next.x, top: next.y, transform: next.transform, origin: next.origin, side: next.side });
+      setPosition({ left: next.x, top: next.y, transform: next.transform, origin: next.origin });
     }
   }, [placement]);
 
@@ -325,39 +299,6 @@ export function Popover({
     triggerProps.onMouseLeave = () => { hoverTimer.current = window.setTimeout(hide, 80); };
   }
 
-  // A 45deg point must travel sqrt(2)*ARROW_SIZE to reach the bubble edge;
-  // the shape's clip is authored in the outer square so it needs no rotate.
-  const tip = Math.round(ARROW_SIZE * Math.SQRT2);
-  const arrowPlacement = (): CSSProperties => {
-    switch (position?.side) {
-      case "top":
-        return { bottom: `-${tip}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px` };
-      case "bottom":
-        return { top: `-${tip}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px` };
-      case "left":
-        return { right: `-${tip}px`, top: "50%", marginTop: `-${ARROW_SIZE}px` };
-      case "right":
-        return { left: `-${tip}px`, top: "50%", marginTop: `-${ARROW_SIZE}px` };
-      default:
-        return {};
-    }
-  };
-  const arrowClip = (inset: number): string => {
-    const lo = inset;
-    const mid = ARROW_SIZE;
-    const hi = ARROW_SIZE * 2 - inset;
-    switch (position?.side) {
-      case "top":
-        return `polygon(${lo}px ${lo}px, ${mid}px ${hi}px, ${hi}px ${lo}px)`;
-      case "bottom":
-        return `polygon(${lo}px ${hi}px, ${mid}px ${lo}px, ${hi}px ${hi}px)`;
-      case "left":
-        return `polygon(${hi}px ${lo}px, ${lo}px ${mid}px, ${hi}px ${hi}px)`;
-      default:
-        return `polygon(${lo}px ${lo}px, ${hi}px ${mid}px, ${lo}px ${hi}px)`;
-    }
-  };
-
   return (
     <>
       <span ref={triggerWrapRef} style={{ display: "inline-flex" }} {...triggerProps}>
@@ -383,12 +324,6 @@ export function Popover({
               if (e.target === e.currentTarget && closing) setClosing(false);
             }}
           >
-            {arrow && position && (
-              <span className={styles.arrow} style={arrowPlacement()} aria-hidden="true">
-                <span className={styles.arrowBorder} style={{ clipPath: arrowClip(0) }} />
-                <span className={styles.arrowFill} style={{ clipPath: arrowClip(1.5) }} />
-              </span>
-            )}
             {title !== undefined && <div className={styles.title}>{title}</div>}
             {content}
           </div>,

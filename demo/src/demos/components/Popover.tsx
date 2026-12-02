@@ -67,7 +67,7 @@ export default function PopoverDemo() {
         </div>
       </Section>
 
-      <Section title="Placements" hint="12 sides; the arrow points back at the trigger and the bubble clamps into the viewport.">
+      <Section title="Placements" hint="12 sides; the bubble is clamped into the viewport.">
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
           {(["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-top", "left-bottom", "right-top", "right-bottom"] as const).map((p) => (
             <Popover key={p} placement={p} content={<span>{p}</span>}>
@@ -88,9 +88,9 @@ export default function PopoverDemo() {
         </div>
       </Section>
 
-      <Section title="Without arrow" hint="arrow={false} for a plain card bubble.">
-        <Popover arrow={false} title="Note" content={<span>No arrow, just a rounded card.</span>}>
-          <Button size="sm">No arrow</Button>
+      <Section title="Title and width" hint="Custom min/max width with a heading.">
+        <Popover title="Note" minWidth={240} maxWidth={280} content={<span>Bubble width is bounded by minWidth / maxWidth.</span>}>
+          <Button size="sm">Sized popover</Button>
         </Popover>
       </Section>
     </div>
