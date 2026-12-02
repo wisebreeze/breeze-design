@@ -16,6 +16,7 @@ import Tag from "./demos/components/Tag";
 import Breadcrumb from "./demos/components/Breadcrumb";
 import Button from "./demos/components/Button";
 import CardDemo from "./demos/components/Card";
+import Carousel from "./demos/components/Carousel";
 import Cascader from "./demos/components/Cascader";
 import Checkbox from "./demos/components/Checkbox";
 import ContextMenu from "./demos/components/ContextMenu";
@@ -60,6 +61,7 @@ const demos: DemoEntry[] = [
   { path: "/breadcrumb", title: "Breadcrumb", icon: "🧭" },
   { path: "/button", title: "Button", icon: "🔘" },
   { path: "/card", title: "Card", icon: "💳" },
+  { path: "/carousel", title: "Carousel", icon: "🎠" },
   { path: "/cascader", title: "Cascader", icon: "📂" },
   { path: "/checkbox", title: "Checkbox", icon: "☑️" },
   { path: "/context-menu", title: "ContextMenu", icon: "🖱️" },
@@ -155,6 +157,7 @@ export default function App() {
           <Route path="/breadcrumb" element={<Breadcrumb />} />
           <Route path="/button" element={<Button />} />
           <Route path="/card" element={<CardDemo />} />
+          <Route path="/carousel" element={<Carousel />} />
           <Route path="/cascader" element={<Cascader />} />
           <Route path="/checkbox" element={<Checkbox />} />
           <Route path="/context-menu" element={<ContextMenu />} />

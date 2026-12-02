@@ -98,6 +98,8 @@ export type { AvatarShape, AvatarSize, AvatarProps, AvatarGroupMaxConfig, Avatar
 export { Avatar } from "./Avatar";
 export type { BadgeStatus, BadgeSize, BadgeProps, RibbonPlacement, RibbonPresetColor, RibbonProps } from "./Badge";
 export { Badge } from "./Badge";
+export type { CarouselPlacement, CarouselEffect, CarouselProps } from "./Carousel";
+export { Carousel } from "./Carousel";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
