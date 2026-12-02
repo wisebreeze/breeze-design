@@ -1,0 +1,474 @@
+/**
+ * BreezeProgress — progress indicator (bar / circle / dashboard).
+ *
+ * Shares Spinner's SVG approach (stroke arc + faint track) and adds:
+ *   - type: "line" (default) | "circle" | "dashboard"
+ *   - status: "normal" | "active" (barber-pole) | "success" | "exception"
+ *     — also derived automatically when percent reaches 100
+ *   - strokeColor / trailColor overrides, or a { from, to } gradient
+ *   - segments: split a single bar into coloured milestones
+ *   - steps: render the track as N gapped cells that fill one by one
+ *   - value position: inside the bar, next to it, above the circle, or free
+ *   - showInfo / format to customise or hide the value label
+ *
+ * Line bars have a soft gradient track filled edge-to-edge as percent
+ * grows; circles start at 12 o'clock and sweep clockwise (dashboard opens
+ * the bottom gap and is centred on it).
+ */
+
+import { type CSSProperties, type ReactNode } from "react";
+import { makeStyles } from "@griffel/react";
+import { breeze } from "./tokens";
+import { CheckmarkRegular, DismissRegular } from "./icons";
+
+export type ProgressType = "line" | "circle" | "dashboard";
+export type ProgressStatus = "normal" | "active" | "success" | "exception";
+export type ProgressStrokeLinecap = "round" | "butt" | "square";
+export type ProgressValuePosition = "inside" | "outside" | "above" | "below";
+
+export interface ProgressSegment {
+  percent: number;
+  color?: string;
+}
+
+export interface ProgressGradient {
+  from: string;
+  to: string;
+}
+
+export interface ProgressProps {
+  /** Completion 0–100. Values outside are clamped. */
+  percent?: number;
+  type?: ProgressType;
+  /** Visual state; "success" is implied at 100%. Default normal. */
+  status?: ProgressStatus;
+  /** Bar/gap thickness in px. Default 8 (circle default 6). */
+  strokeWidth?: number;
+  /** Circle / dashboard diameter in px. Default 120. */
+  size?: number;
+  strokeColor?: string | ProgressGradient;
+  trailColor?: string;
+  /** Split the bar into coloured milestones (line only). */
+  segments?: ProgressSegment[];
+  /** Render the track as N gapped cells (line only). */
+  steps?: number;
+  /** Where the value label sits (line: inside/outside; circle: above/below/inline-ish). */
+  valuePosition?: ProgressValuePosition;
+  /** Gap in px between the bar and an outside label. Default 8. */
+  valueGap?: number;
+  showInfo?: boolean;
+  format?: (percent: number) => ReactNode;
+  strokeLinecap?: ProgressStrokeLinecap;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const DASH_OFFSET = 90; // dashboard keeps the gap at the bottom
+
+const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+const useStyles = makeStyles({
+  root: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    width: "100%",
+    fontFamily: breeze.font.family,
+  },
+  rootVertical: { flexDirection: "column" },
+
+  // ── Line bar ──
+  track: {
+    position: "relative",
+    flex: "1",
+    minWidth: "0",
+    width: "100%",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.surface2,
+    overflow: "hidden",
+  },
+  stepsRow: {
+    display: "flex",
+    flex: "1",
+    minWidth: "0",
+    gap: "4px",
+  },
+  stepCell: {
+    flex: "1",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.surface2,
+    overflow: "hidden",
+  },
+  stepFill: {
+    height: "100%",
+    borderRadius: breeze.radius.full,
+    transitionProperty: "width",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  bar: {
+    position: "absolute",
+    inset: "0 auto 0 0",
+    borderRadius: breeze.radius.full,
+    transitionProperty: "width",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  segmentsRow: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    borderRadius: breeze.radius.full,
+    overflow: "hidden",
+  },
+  barActive: {
+    backgroundImage: `repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 8px, rgba(255,255,255,0.35) 8px 16px)`,
+    backgroundSize: "200% 100%",
+    animationName: {
+      "100%": { backgroundPosition: "-200% 0" },
+    },
+    animationDuration: "1.4s",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  },
+  barFailed: {
+    backgroundImage: `repeating-linear-gradient(115deg, transparent 0 6px, rgba(255,255,255,0.18) 6px 12px)`,
+  },
+  valueInside: {
+    position: "absolute",
+    top: "0",
+    bottom: "0",
+    display: "flex",
+    alignItems: "center",
+    paddingInline: "8px",
+    fontSize: breeze.text.xs,
+    fontWeight: breeze.weight.semibold,
+    color: breeze.color.textOnBrand,
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  },
+  valueText: {
+    fontSize: breeze.text.sm,
+    color: breeze.color.text,
+    whiteSpace: "nowrap",
+    flexShrink: 0,
+  },
+  valueExceptional: { color: breeze.color.danger },
+
+  // ── Circle / dashboard ──
+  circleWrap: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+  },
+  circleCenter: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+  },
+  circleValue: {
+    fontSize: breeze.text.lg,
+    fontWeight: breeze.weight.semibold,
+    color: breeze.color.text,
+    lineHeight: 1.1,
+  },
+  arc: { transitionProperty: "stroke-dashoffset, stroke", transitionDuration: breeze.duration.normal, transitionTimingFunction: breeze.ease.standard },
+});
+
+function gradientId(seed: string) {
+  return `breeze-progress-${seed}`;
+}
+
+function resolveStatus(status: ProgressStatus, percent: number): ProgressStatus {
+  if (status !== "normal") return status;
+  return percent >= 100 ? "success" : "normal";
+}
+
+function statusColor(status: ProgressStatus): string {
+  if (status === "success") return breeze.color.success;
+  if (status === "exception") return breeze.color.danger;
+  return breeze.color.brand;
+}
+
+export function Progress({
+  percent = 0,
+  type = "line",
+  status = "normal",
+  strokeWidth,
+  size = 120,
+  strokeColor,
+  trailColor,
+  segments,
+  steps,
+  valuePosition,
+  valueGap = 8,
+  showInfo = true,
+  format,
+  strokeLinecap = "round",
+  className,
+  style,
+}: ProgressProps) {
+  const styles = useStyles();
+  const pct = clamp(percent);
+  const state = resolveStatus(status, pct);
+  const color = stateColorValue(state, strokeColor);
+  const trail = trailColor ?? breeze.color.surface2;
+
+  if (type === "line") {
+    return (
+      <LineProgress
+        pct={pct}
+        state={state}
+        strokeWidth={strokeWidth ?? 8}
+        gradient={typeof strokeColor === "string" ? undefined : strokeColor}
+        solidColor={typeof strokeColor === "string" ? strokeColor : undefined}
+        trail={trail}
+        segments={segments}
+        steps={steps}
+        valuePosition={valuePosition ?? "outside"}
+        valueGap={valueGap}
+        showInfo={showInfo}
+        format={format}
+        rounded={strokeLinecap === "round"}
+        className={className}
+        style={style}
+        styles={styles}
+        color={color}
+      />
+    );
+  }
+
+  return (
+    <CircleProgress
+      pct={pct}
+      state={state}
+      dashboard={type === "dashboard"}
+      size={size}
+      strokeWidth={strokeWidth ?? (type === "dashboard" ? 8 : 6)}
+      gradient={typeof strokeColor === "string" ? undefined : strokeColor}
+      solidColor={typeof strokeColor === "string" ? strokeColor : undefined}
+      trail={trail}
+      valuePosition={valuePosition ?? "below"}
+      valueGap={valueGap}
+      showInfo={showInfo}
+      format={format}
+      rounded={strokeLinecap === "round"}
+      className={className}
+      style={style}
+      styles={styles}
+      color={color}
+    />
+  );
+}
+
+function stateColorValue(state: ProgressStatus, strokeColor: ProgressProps["strokeColor"]) {
+  return typeof strokeColor === "string" ? strokeColor : statusColor(state);
+}
+
+interface BarProps {
+  pct: number;
+  state: ProgressStatus;
+  strokeWidth: number;
+  gradient?: ProgressGradient;
+  solidColor?: string;
+  trail: string;
+  segments?: ProgressSegment[];
+  steps?: number;
+  valuePosition: ProgressValuePosition;
+  valueGap: number;
+  showInfo: boolean;
+  format?: (percent: number) => ReactNode;
+  rounded: boolean;
+  className?: string;
+  style?: CSSProperties;
+  styles: ReturnType<typeof useStyles>;
+  color: string;
+}
+
+interface CircleProps extends BarProps {
+  dashboard: boolean;
+  size: number;
+}
+
+function renderValue(pct: number, state: ProgressStatus, format: ProgressProps["format"], showInfo: boolean) {
+  if (!showInfo) return null;
+  if (format) return format(pct);
+  if (state === "success") return <CheckmarkRegular fontSize={14} />;
+  if (state === "exception") return <DismissRegular fontSize={14} />;
+  return `${Math.round(pct)}%`;
+}
+
+function LineProgress({
+  pct, state, strokeWidth, gradient, solidColor, trail, segments, steps,
+  valuePosition, valueGap, showInfo, format, rounded, className, style, styles, color,
+}: BarProps) {
+  const fill = solidColor ?? color;
+  const value = renderValue(pct, state, format, showInfo);
+  const radius = rounded ? breeze.radius.full : "0";
+  const isExceptional = state === "exception";
+
+  const fillStyle = (w: number, c: string): CSSProperties => ({
+    width: `${w}%`,
+    backgroundColor: c,
+    borderRadius: radius,
+  });
+
+  // Steps: N gapped cells. Cell k fills fully for k < floor progress and
+  // partially for the in-progress cell, so 3/5 reads as three solid cells.
+  if (steps && steps > 0) {
+    const filled = (pct / 100) * steps;
+    return (
+      <div className={[styles.root, className].filter(Boolean).join(" ")} style={valuePosition === "inside" ? { position: "relative" } : style}>
+        <div className={styles.stepsRow}>
+          {Array.from({ length: steps }, (_, i) => {
+            const cellPct = clamp((filled - i) * 100);
+            return (
+              <div key={i} className={styles.stepCell} style={{ height: `${strokeWidth}px` }}>
+                <div
+                  className={[styles.stepFill, state === "active" && styles.barActive, isExceptional && styles.barFailed].filter(Boolean).join(" ")}
+                  style={fillStyle(cellPct, fill)}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {valuePosition === "outside" && value && <span className={[styles.valueText, isExceptional && styles.valueExceptional].filter(Boolean).join(" ")}>{value}</span>}
+        {valuePosition === "inside" && value && (
+          <span className={styles.valueInside} style={{ right: "4px" }}>{value}</span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={[styles.root, valuePosition === "inside" ? undefined : className].filter(Boolean).join(" ")}
+      style={valuePosition === "inside" ? style : { gap: `${valueGap}px`, ...style }}
+    >
+      <div className={styles.track} style={{ height: `${strokeWidth}px`, backgroundColor: trail, borderRadius: radius }}>
+        {segments && segments.length > 0 ? (
+          <div className={styles.segmentsRow}>
+            {segments.map((s, i) => (
+              <div
+                key={i}
+                style={{
+                  width: `${s.percent}%`,
+                  backgroundColor: s.color ?? breeze.color.brand,
+                  opacity: (segments.slice(0, i + 1).reduce((a, b) => a + b.percent, 0) <= pct) ? 1 : 0.35,
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <div
+            className={[styles.bar, state === "active" && styles.barActive, isExceptional && styles.barFailed].filter(Boolean).join(" ")}
+            style={gradient
+              ? { ...fillStyle(pct, "transparent"), backgroundImage: `linear-gradient(90deg, ${gradient.from}, ${gradient.to})` }
+              : fillStyle(pct, fill)}
+          />
+        )}
+        {valuePosition === "inside" && value && (
+          <span
+            className={styles.valueInside}
+            style={{
+              left: pct >= 50 ? undefined : "0",
+              right: pct >= 50 ? "0" : undefined,
+              justifyContent: pct >= 50 ? "flex-end" : "flex-start",
+              color: pct >= 50 ? breeze.color.textOnBrand : breeze.color.text,
+            }}
+          >
+            {value}
+          </span>
+        )}
+      </div>
+      {valuePosition === "outside" && value && (
+        <span className={[styles.valueText, isExceptional && styles.valueExceptional].filter(Boolean).join(" ")} style={{ minWidth: "34px" }}>
+          {value}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function CircleProgress({
+  pct, state, dashboard, size, strokeWidth, gradient, solidColor, trail,
+  valuePosition, valueGap, showInfo, format, rounded, className, style, styles, color,
+}: CircleProps) {
+  const px = size;
+  const radius = (px - strokeWidth * 2) / 2;
+  const cx = px / 2;
+  const cy = px / 2;
+
+  // Dashboard leaves a ~75% arc, centred on the bottom gap.
+  const circumference = 2 * Math.PI * radius * (dashboard ? 0.75 : 1);
+  const offset = circumference * (1 - pct / 100);
+  const rotate = DASH_OFFSET + (dashboard ? 45 : 0);
+
+  const value = renderValue(pct, state, format, showInfo);
+  const gid = gradientId(state === "exception" ? "err" : "ok");
+  const stroke = gradient ? `url(#${gid})` : solidColor ?? color;
+
+  const gapPx = valueGap;
+  const inline = valuePosition === "inside" || valuePosition === "above" || valuePosition === "below";
+
+  return (
+    <div
+      className={[styles.root, styles.rootVertical, className].filter(Boolean).join(" ")}
+      style={{ width: "auto", gap: `${gapPx}px`, ...style }}
+    >
+      {valuePosition === "above" && value && (
+        <span className={[styles.circleValue, state === "exception" && styles.valueExceptional].filter(Boolean).join(" ")}>{value}</span>
+      )}
+      <div className={styles.circleWrap} style={{ width: px, height: px }}>
+        <svg width={px} height={px} viewBox={`0 0 ${px} ${px}`} aria-hidden="true">
+          {gradient && (
+            <defs>
+              <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor={gradient.from} />
+                <stop offset="100%" stopColor={gradient.to} />
+              </linearGradient>
+            </defs>
+          )}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={radius}
+            fill="none"
+            stroke={trail}
+            strokeWidth={strokeWidth}
+            strokeDasharray={dashboard ? `${circumference} ${circumference * 10}` : undefined}
+            transform={`rotate(${rotate} ${cx} ${cy})`}
+            strokeLinecap={rounded ? "round" : "butt"}
+          />
+          <circle
+            className={styles.arc}
+            cx={cx}
+            cy={cy}
+            r={radius}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeDasharray={dashboard ? `${circumference} ${circumference * 10}` : circumference}
+            strokeDashoffset={offset}
+            transform={`rotate(${rotate} ${cx} ${cy})`}
+            strokeLinecap={rounded ? "round" : "butt"}
+          />
+        </svg>
+        {valuePosition === "inside" && value && (
+          <div className={styles.circleCenter}>
+            <span className={[styles.circleValue, state === "exception" && styles.valueExceptional].filter(Boolean).join(" ")}>{value}</span>
+          </div>
+        )}
+      </div>
+      {valuePosition === "below" && value && (
+        <span className={[styles.circleValue, state === "exception" && styles.valueExceptional].filter(Boolean).join(" ")}>{value}</span>
+      )}
+      {!inline && value && (
+        <span className={[styles.valueText, state === "exception" && styles.valueExceptional].filter(Boolean).join(" ")}>{value}</span>
+      )}
+    </div>
+  );
+}

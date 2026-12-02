@@ -35,6 +35,16 @@ export { Input } from "./Input";
 export type { QueuedMessage, InputAIProps } from "./InputAI";
 export type { SpinnerProps, SpinnerSize } from "./Spinner";
 export { Spinner } from "./Spinner";
+export type {
+  ProgressType,
+  ProgressStatus,
+  ProgressStrokeLinecap,
+  ProgressValuePosition,
+  ProgressSegment,
+  ProgressGradient,
+  ProgressProps,
+} from "./Progress";
+export { Progress } from "./Progress";
 export type { SegmentedOption, SegmentedProps } from "./Segmented";
 export { Segmented } from "./Segmented";
 export type { SliderProps, SliderSize, SliderVariant } from "./Slider";
