@@ -458,7 +458,10 @@ function CircleProgress({
   // both sides so a slice still ends exactly where it should.
   const capBleed = cap === "round" && strokeWidth > 0 ? strokeWidth / 2 / total : 0;
   const parts = segments && segments.length > 0 ? segments.length : steps && steps > 0 ? steps : 0;
-  const gap = parts > 0 ? Math.min(((parts === 1 ? 0 : 0.008) + capBleed * 2), span / parts / 2) : 0;
+  // Minimum slice length so tiny segments keep a readable dash; the gap just
+  // has to leave room for it inside each slice's share of the span.
+  const minSlice = 0.06;
+  const gap = parts > 0 ? Math.min(0.02 + capBleed * 2, Math.max(span / parts - minSlice, 0)) : 0;
 
   let slices: { start: number; length: number; color?: string; fill: number }[];
   if (segments && segments.length > 0) {
