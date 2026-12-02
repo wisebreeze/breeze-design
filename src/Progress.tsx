@@ -269,7 +269,7 @@ export function Progress({
       trail={trail}
       segments={segments}
       steps={steps}
-      valuePosition={valuePosition ?? "below"}
+      valuePosition={valuePosition ?? "inside"}
       valueGap={valueGap}
       showInfo={showInfo}
       format={format}
@@ -446,30 +446,39 @@ function CircleProgress({
   const cx = px / 2;
   const cy = px / 2;
 
-  // The arc spans `span` of a full turn (75% for a dashboard) and is broken
-  // into segments or steps, each owning a slice of that span. Segments fill by
-  // the fraction of the current percent inside them; steps snap like the bar.
+  // The arc spans `span` of a full turn (75% for a dashboard). Slices are laid
+  // out along that span with a `gap` of dead space between them — round caps
+  // would overshoot the slice ends otherwise, turning each one into a dot.
   const dash = Boolean(dashboard);
   const span = dash ? 0.75 : 1;
   const total = 2 * Math.PI * radius;
   const rotate = DASH_OFFSET + (dash ? 45 : 0);
+  const cap: ProgressStrokeLinecap = rounded ? "round" : "butt";
+  // Round caps bleed strokeWidth/2 past each end of a dash; subtract that from
+  // both sides so a slice still ends exactly where it should.
+  const capBleed = cap === "round" && strokeWidth > 0 ? strokeWidth / 2 / total : 0;
+  const parts = segments && segments.length > 0 ? segments.length : steps && steps > 0 ? steps : 0;
+  const gap = parts > 0 ? Math.min(((parts === 1 ? 0 : 0.008) + capBleed * 2), span / parts / 2) : 0;
 
   let slices: { start: number; length: number; color?: string; fill: number }[];
   if (segments && segments.length > 0) {
-    // Rescale declared widths to the arc span so they always close the ring.
+    // Rescale declared widths to the arc span (minus the gap space) so the
+    // slices always close the ring exactly.
     const declared = segments.reduce((a, s) => a + s.percent, 0) || 100;
-    let at = 0;
+    const usable = span - gap * segments.length;
+    let at = gap / 2;
     slices = segments.map((s) => {
-      const length = (s.percent / declared) * span;
+      const length = (s.percent / declared) * usable;
       const sliceStart = at;
-      at += length;
-      return { start: sliceStart, length, color: s.color, fill: clamp((pct - sliceStart * 100) / (length * 100)) };
+      at += length + gap;
+      const value = clamp((pct - (sliceStart / span) * 100) / ((length / span) * 100));
+      return { start: sliceStart, length, color: s.color, fill: value };
     });
   } else if (steps && steps > 0) {
-    const unit = span / steps;
+    const unit = (span - gap * steps) / steps;
     const reached = (pct / 100) * steps;
     slices = Array.from({ length: steps }, (_, i) => ({
-      start: i * unit,
+      start: gap / 2 + i * (unit + gap),
       length: unit,
       fill: clamp(reached - i),
     }));
@@ -483,6 +492,13 @@ function CircleProgress({
 
   const gapPx = valueGap;
   const inline = valuePosition === "inside" || valuePosition === "above" || valuePosition === "below";
+
+  // Arc geometry shared by the trail and every slice.
+  const arcProps = {
+    cx, cy, r: radius, fill: "none" as const, strokeWidth,
+    transform: `rotate(${rotate} ${cx} ${cy})`,
+    strokeLinecap: cap,
+  };
 
   return (
     <div
@@ -504,30 +520,19 @@ function CircleProgress({
           )}
           {/* Trail: one continuous track over the arc span. */}
           <circle
-            cx={cx}
-            cy={cy}
-            r={radius}
-            fill="none"
+            {...arcProps}
             stroke={trail}
-            strokeWidth={strokeWidth}
-            strokeDasharray={`${total * span} ${total * (1 - span || 1)}`}
-            transform={`rotate(${rotate} ${cx} ${cy})`}
-            strokeLinecap={rounded ? "round" : "butt"}
+            strokeDasharray={`${Math.max(total * span - capBleed * 2 * total, 0)} ${total}`}
+            strokeDashoffset={-total * capBleed}
           />
           {slices.map((s, i) => (
             <circle
               key={i}
               className={styles.arc}
-              cx={cx}
-              cy={cy}
-              r={radius}
-              fill="none"
+              {...arcProps}
               stroke={s.color ?? stroke}
-              strokeWidth={strokeWidth}
-              strokeDasharray={`${Math.max(total * s.length * s.fill, 0)} ${total}`}
+              strokeDasharray={`${Math.max(total * (s.length - capBleed * 2) * s.fill, 0)} ${total}`}
               strokeDashoffset={-total * s.start}
-              transform={`rotate(${rotate} ${cx} ${cy})`}
-              strokeLinecap={rounded ? "round" : "butt"}
             />
           ))}
         </svg>

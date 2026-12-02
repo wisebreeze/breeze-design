@@ -100,18 +100,18 @@ export default function ProgressDemo() {
       <Section title="Segments on circle / dashboard" hint="segments reshape the arc into coloured slices; the gap between slices follows the stroke cap.">
         <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
           <Progress type="circle" percent={percent} size={140} segments={segColors} valuePosition="inside" />
-          <Progress type="circle" percent={percent} size={140} segments={segColors} strokeWidth={10} valuePosition="below" />
+          <Progress type="circle" percent={percent} size={140} segments={segColors} strokeWidth={10} valuePosition="inside" />
           <Progress type="dashboard" percent={percent} size={140} segments={segColors} valuePosition="inside" />
-          <Progress type="dashboard" percent={percent} size={140} segments={segColors} strokeWidth={10} />
+          <Progress type="dashboard" percent={percent} size={140} segments={segColors} strokeWidth={10} valuePosition="inside" />
         </div>
       </Section>
 
       <Section title="Steps on circle / dashboard" hint="The arc is cut into N equal slices of the span that light up one by one.">
         <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
           <Progress type="circle" percent={percent} size={140} steps={5} valuePosition="inside" />
-          <Progress type="circle" percent={percent} size={140} steps={5} strokeWidth={10} />
+          <Progress type="circle" percent={percent} size={140} steps={5} strokeWidth={10} valuePosition="inside" />
           <Progress type="dashboard" percent={percent} size={140} steps={5} valuePosition="inside" />
-          <Progress type="dashboard" percent={percent} size={140} steps={5} strokeWidth={10} />
+          <Progress type="dashboard" percent={percent} size={140} steps={5} strokeWidth={10} valuePosition="inside" />
         </div>
       </Section>
 
