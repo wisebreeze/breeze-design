@@ -29,7 +29,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
-import { CheckmarkRegular, DismissRegular } from "./icons";
+import { CheckmarkCircleRegular, DismissCircleRegular } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -279,6 +279,8 @@ export function Timeline({
     if (dotRender) return <div className={styles.dotCustom}>{dotRender(item, index, status)}</div>;
 
     const dotStyle: CSSProperties = {};
+    let inner: ReactNode = null;
+
     if (item.color) {
       dotStyle.backgroundColor = item.color;
       dotStyle.borderColor = item.color;
@@ -291,19 +293,18 @@ export function Timeline({
       dotStyle.borderColor = breeze.color.brand;
       dotStyle.transform = "scale(1.15)";
     } else if (status === "finish") {
-      dotStyle.backgroundColor = breeze.color.brand;
-      dotStyle.borderColor = breeze.color.brand;
+      // Circle-check icon replaces the dot frame; tint it brand color.
+      dotStyle.border = "none";
+      dotStyle.background = "transparent";
+      inner = <CheckmarkCircleRegular fontSize={16} style={{ color: breeze.color.brand }} />;
     } else if (status === "error") {
-      dotStyle.backgroundColor = breeze.color.danger;
-      dotStyle.borderColor = breeze.color.danger;
+      dotStyle.border = "none";
+      dotStyle.background = "transparent";
+      inner = <DismissCircleRegular fontSize={16} style={{ color: breeze.color.danger }} />;
     } else {
       dotStyle.backgroundColor = breeze.color.surface;
       dotStyle.borderColor = breeze.color.stroke;
     }
-
-    let inner: ReactNode = null;
-    if (status === "finish") inner = <CheckmarkRegular fontSize={8} />;
-    else if (status === "error") inner = <DismissRegular fontSize={8} />;
 
     return (
       <div className={styles.dot} style={dotStyle}>
