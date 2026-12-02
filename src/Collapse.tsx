@@ -26,8 +26,6 @@
  */
 
 import {
-  useEffect,
-  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -167,12 +165,20 @@ const useStyles = makeStyles({
   extraEnd: { order: 2 },
 
   content: {
+    display: "grid",
+    gridTemplateRows: "0fr",
+    opacity: 0,
     overflow: "hidden",
-    transitionProperty: "height, opacity",
+    transitionProperty: "grid-template-rows, opacity",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: EASE,
   },
+  contentOpen: {
+    gridTemplateRows: "1fr",
+    opacity: 1,
+  },
   contentInner: {
+    minHeight: "0",
     padding: "4px 12px 16px",
     color: breeze.color.text2,
     fontSize: breeze.text.sm,
@@ -278,44 +284,18 @@ function CollapsePanel({
   const disabled = !!item.disabled;
   const [prevOpen, setPrevOpen] = useState(open);
   const [mounted, setMounted] = useState(open || !!item.forceRender);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<string>(open ? "auto" : "0px");
 
-  // Opening: mount before the slide. Closing: keep it mounted for the slide,
-  // unmounting afterwards only when destroyOnHidden is set.
+  // Opening: mount one frame before the slide starts so the 0fr -> 1fr
+  // transition has a start. Closing: stay mounted through the slide and
+  // unmount on transition end when destroyOnHidden is set.
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) setMounted(true);
-    else if (height !== "auto" && height !== "0px") setHeight("auto");
   }
 
-  // Height slide. Opening measures the inner height, then settles on `auto`
-  // so nested panels can grow freely. Closing has no fixed start (the open
-  // panel is `auto`), so it first paints `auto`, then measures the collapsed
-  // layout on the next frame and starts the transition from there.
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!animated) {
-      setHeight(open ? "auto" : "0px");
-      return;
-    }
-    if (open) {
-      setHeight(height === "auto" ? "auto" : `${el?.scrollHeight ?? 0}px`);
-      return;
-    }
-    if (height === "0px") return;
-    const frame = requestAnimationFrame(() => {
-      const target = el?.scrollHeight ?? 0;
-      setHeight("0px");
-      if (target > 0) requestAnimationFrame(() => setHeight(`${target}px`));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, animated, mounted, height]);
-
   const handleTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
-    if (e.propertyName !== "height") return;
-    if (open) setHeight("auto");
-    else if (destroyOnHidden) setMounted(false);
+    if (e.propertyName !== "grid-template-rows") return;
+    if (destroyOnHidden && !open) setMounted(false);
   };
 
   const icon = expandIcon
@@ -323,7 +303,6 @@ function CollapsePanel({
     : <ChevronRightRegular fontSize={14} />;
 
   const hiddenByDestroy = destroyOnHidden && !mounted;
-
   return (
     <div className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider].filter(Boolean).join(" ")}>
       <button
@@ -349,16 +328,12 @@ function CollapsePanel({
       </button>
       {!hiddenByDestroy && (
         <div
-          className={styles.content}
-          style={{
-            height,
-            opacity: open ? 1 : 0,
-            transitionDuration: animated ? breeze.duration.normal : "0ms",
-          }}
+          className={[styles.content, open && styles.contentOpen].filter(Boolean).join(" ")}
+          style={{ transitionDuration: animated ? breeze.duration.normal : "0ms" }}
           onTransitionEnd={handleTransitionEnd}
           aria-hidden={!open}
         >
-          <div ref={bodyRef} className={[styles.contentInner, sizeContent].filter(Boolean).join(" ")}>
+          <div className={[styles.contentInner, sizeContent].filter(Boolean).join(" ")}>
             {item.children}
           </div>
         </div>
