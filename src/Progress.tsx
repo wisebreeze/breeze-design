@@ -267,6 +267,8 @@ export function Progress({
       gradient={typeof strokeColor === "string" ? undefined : strokeColor}
       solidColor={typeof strokeColor === "string" ? strokeColor : undefined}
       trail={trail}
+      segments={segments}
+      steps={steps}
       valuePosition={valuePosition ?? "below"}
       valueGap={valueGap}
       showInfo={showInfo}
@@ -436,7 +438,7 @@ function LineProgress({
 }
 
 function CircleProgress({
-  pct, state, dashboard, size, strokeWidth, gradient, solidColor, trail,
+  pct, state, dashboard, size, strokeWidth, gradient, solidColor, trail, segments, steps,
   valuePosition, valueGap, showInfo, format, rounded, className, style, styles, color,
 }: CircleProps) {
   const px = size;
@@ -444,10 +446,36 @@ function CircleProgress({
   const cx = px / 2;
   const cy = px / 2;
 
-  // Dashboard leaves a ~75% arc, centred on the bottom gap.
-  const circumference = 2 * Math.PI * radius * (dashboard ? 0.75 : 1);
-  const offset = circumference * (1 - pct / 100);
-  const rotate = DASH_OFFSET + (dashboard ? 45 : 0);
+  // The arc spans `span` of a full turn (75% for a dashboard) and is broken
+  // into segments or steps, each owning a slice of that span. Segments fill by
+  // the fraction of the current percent inside them; steps snap like the bar.
+  const dash = Boolean(dashboard);
+  const span = dash ? 0.75 : 1;
+  const total = 2 * Math.PI * radius;
+  const rotate = DASH_OFFSET + (dash ? 45 : 0);
+
+  let slices: { start: number; length: number; color?: string; fill: number }[];
+  if (segments && segments.length > 0) {
+    // Rescale declared widths to the arc span so they always close the ring.
+    const declared = segments.reduce((a, s) => a + s.percent, 0) || 100;
+    let at = 0;
+    slices = segments.map((s) => {
+      const length = (s.percent / declared) * span;
+      const sliceStart = at;
+      at += length;
+      return { start: sliceStart, length, color: s.color, fill: clamp((pct - sliceStart * 100) / (length * 100)) };
+    });
+  } else if (steps && steps > 0) {
+    const unit = span / steps;
+    const reached = (pct / 100) * steps;
+    slices = Array.from({ length: steps }, (_, i) => ({
+      start: i * unit,
+      length: unit,
+      fill: clamp(reached - i),
+    }));
+  } else {
+    slices = [{ start: 0, length: span, fill: pct / 100 }];
+  }
 
   const value = renderValue(pct, state, format, showInfo);
   const gid = gradientId(state === "exception" ? "err" : "ok");
@@ -474,6 +502,7 @@ function CircleProgress({
               </linearGradient>
             </defs>
           )}
+          {/* Trail: one continuous track over the arc span. */}
           <circle
             cx={cx}
             cy={cy}
@@ -481,23 +510,26 @@ function CircleProgress({
             fill="none"
             stroke={trail}
             strokeWidth={strokeWidth}
-            strokeDasharray={dashboard ? `${circumference} ${circumference * 10}` : undefined}
+            strokeDasharray={`${total * span} ${total * (1 - span || 1)}`}
             transform={`rotate(${rotate} ${cx} ${cy})`}
             strokeLinecap={rounded ? "round" : "butt"}
           />
-          <circle
-            className={styles.arc}
-            cx={cx}
-            cy={cy}
-            r={radius}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={strokeWidth}
-            strokeDasharray={dashboard ? `${circumference} ${circumference * 10}` : circumference}
-            strokeDashoffset={offset}
-            transform={`rotate(${rotate} ${cx} ${cy})`}
-            strokeLinecap={rounded ? "round" : "butt"}
-          />
+          {slices.map((s, i) => (
+            <circle
+              key={i}
+              className={styles.arc}
+              cx={cx}
+              cy={cy}
+              r={radius}
+              fill="none"
+              stroke={s.color ?? stroke}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${Math.max(total * s.length * s.fill, 0)} ${total}`}
+              strokeDashoffset={-total * s.start}
+              transform={`rotate(${rotate} ${cx} ${cy})`}
+              strokeLinecap={rounded ? "round" : "butt"}
+            />
+          ))}
         </svg>
         {valuePosition === "inside" && value && (
           <div className={styles.circleCenter}>

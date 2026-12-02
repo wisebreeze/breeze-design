@@ -17,6 +17,13 @@ function Section({ title, hint, children }: {
 
 const rowStyle = { display: "grid", gap: "16px" } as const;
 
+const segColors = [
+  { percent: 30, color: "#0a6cff" },
+  { percent: 25, color: "#2ea043" },
+  { percent: 20, color: "#d29922" },
+  { percent: 25, color: "#a374f0" },
+];
+
 export default function ProgressDemo() {
   const [percent, setPercent] = useState(45);
   const [circlePos, setCirclePos] = useState("below");
@@ -46,7 +53,7 @@ export default function ProgressDemo() {
       </Section>
 
       <Section title="Segmented" hint="One bar split into coloured milestones; the exact percent fills across them, so a value can stop mid-segment.">
-        <Progress percent={percent} segments={[{ percent: 30, color: "#0a6cff" }, { percent: 25, color: "#2ea043" }, { percent: 20, color: "#d29922" }, { percent: 25, color: "#a374f0" }]} />
+        <Progress percent={percent} segments={segColors} />
         <div style={{ marginTop: "16px", display: "flex", gap: "8px" }}>
           <Button size="sm" onClick={() => setPercent((p) => Math.max(0, p - 15))}>-15%</Button>
           <Button size="sm" onClick={() => setPercent((p) => Math.min(100, p + 15))}>+15%</Button>
@@ -87,6 +94,24 @@ export default function ProgressDemo() {
           <Progress type="dashboard" percent={70} status="active" />
           <Progress type="dashboard" percent={100} />
           <Progress type="dashboard" percent={90} valuePosition="inside" size={100} strokeWidth={6} />
+        </div>
+      </Section>
+
+      <Section title="Segments on circle / dashboard" hint="segments reshape the arc into coloured slices; the gap between slices follows the stroke cap.">
+        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
+          <Progress type="circle" percent={percent} size={140} segments={segColors} valuePosition="inside" />
+          <Progress type="circle" percent={percent} size={140} segments={segColors} strokeWidth={10} valuePosition="below" />
+          <Progress type="dashboard" percent={percent} size={140} segments={segColors} valuePosition="inside" />
+          <Progress type="dashboard" percent={percent} size={140} segments={segColors} strokeWidth={10} />
+        </div>
+      </Section>
+
+      <Section title="Steps on circle / dashboard" hint="The arc is cut into N equal slices of the span that light up one by one.">
+        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
+          <Progress type="circle" percent={percent} size={140} steps={5} valuePosition="inside" />
+          <Progress type="circle" percent={percent} size={140} steps={5} strokeWidth={10} />
+          <Progress type="dashboard" percent={percent} size={140} steps={5} valuePosition="inside" />
+          <Progress type="dashboard" percent={percent} size={140} steps={5} strokeWidth={10} />
         </div>
       </Section>
 
