@@ -31,15 +31,6 @@ export default function DialogDemo() {
         </p>
       </header>
 
-      <Section title="Long page check" hint="Scroll a bit first, then open a dialog — the page must not scroll behind it and clicks must not reach these buttons.">
-        {Array.from({ length: 6 }, (_, i) => (
-          <p key={i} style={{ margin: "0 0 12px", color: "var(--breeze-text-2)" }}>
-            Filler line {i + 1}. Try scrolling and clicking while a dialog is open.
-            <Button size="sm" style={{ marginLeft: "8px" }} onClick={() => alert(`Filler ${i + 1} clicked`)}>Filler button</Button>
-          </p>
-        ))}
-      </Section>
-
       <Section title="Basic" hint="Title, body content, close button and a footer with actions.">
         <Button size="sm" onClick={() => setBasic(true)}>Open basic</Button>
         <Dialog
