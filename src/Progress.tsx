@@ -102,7 +102,7 @@ const useStyles = makeStyles({
   stepFill: {
     height: "100%",
     borderRadius: breeze.radius.full,
-    transitionProperty: "width",
+    transitionProperty: "width, visibility",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
@@ -127,7 +127,7 @@ const useStyles = makeStyles({
   },
   segmentFill: {
     height: "100%",
-    transitionProperty: "width",
+    transitionProperty: "width, visibility",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
@@ -339,7 +339,13 @@ function LineProgress({
               <div key={i} className={styles.stepCell} style={{ height: `${strokeWidth}px` }}>
                 <div
                   className={[styles.stepFill, state === "active" && styles.barActive, isExceptional && styles.barFailed].filter(Boolean).join(" ")}
-                  style={fillStyle(cellPct, fill)}
+                  style={{
+                    ...fillStyle(cellPct, fill),
+                    // Hidden cells skip the width transition, so the fill only
+                    // animates once the previous cell has finished growing —
+                    // forward that reads left-to-right, reverse right-to-left.
+                    visibility: cellPct === 0 ? "hidden" : "visible",
+                  }}
                 />
               </div>
             );
@@ -374,7 +380,13 @@ function LineProgress({
                   <div key={i} className={styles.segment} style={{ width: `${s.percent}%`, backgroundColor: trail }}>
                     <div
                       className={styles.segmentFill}
-                      style={{ width: `${filled}%`, backgroundColor: s.color ?? breeze.color.brand }}
+                      style={{
+                        width: `${filled}%`,
+                        backgroundColor: s.color ?? breeze.color.brand,
+                        // Same as steps: an untouched segment stays hidden so
+                        // its grow/pop transition starts only when reached.
+                        visibility: filled === 0 ? "hidden" : "visible",
+                      }}
                     />
                   </div>
                 );
