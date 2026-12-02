@@ -314,11 +314,19 @@
  * Backdrop and panel share one keyframe per phase; the component selects the
  * phase by pointing its own `--dlg-*` variables at these names.
  */
-@keyframes breeze-dialog-in {
+@keyframes breeze-dialog-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes breeze-dialog-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes breeze-dialog-pop-in {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
-@keyframes breeze-dialog-out {
+@keyframes breeze-dialog-pop-out {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateY(10px) scale(0.96); }
 }

@@ -34,13 +34,17 @@ const ANIM_MS = 260;
 // backdrop in and pops the panel up, exit reverses both. Each phase animates
 // the custom properties the element's base style already reads.
 const ANIM_VARS = {
+  // Backdrop only fades; the panel pops. Separate slots so the backdrop never
+  // picks up the panel's transform.
   enter: {
-    "--dlg-anim": "breeze-dialog-in",
+    "--dlg-fade": "breeze-dialog-fade-in",
+    "--dlg-pop": "breeze-dialog-pop-in",
     "--dlg-bg": "var(--breeze-overlay)",
     "--dlg-xform": "translateY(10px) scale(0.96)",
   },
   exit: {
-    "--dlg-anim": "breeze-dialog-out",
+    "--dlg-fade": "breeze-dialog-fade-out",
+    "--dlg-pop": "breeze-dialog-pop-out",
     "--dlg-bg": "var(--breeze-overlay)",
     "--dlg-xform": "translateY(10px) scale(0.96)",
   },
@@ -73,10 +77,9 @@ export interface DialogProps {
 }
 
 const useStyles = makeStyles({
-  // Enter / exit animate the same `--dlg-bg` and `--dlg-xform` custom
-  // properties rather than competing `animationName` keyframes: one class is
-  // the base animation, `closing` only flips the keyframes, so switching them
-  // mid-flight never has to restart the animation from scratch.
+  // Enter / exit retarget the `--dlg-*` custom properties instead of swapping
+  // keyframe sets: the backdrop and panel each own one animation slot, so the
+  // backdrop only ever fades and never inherits the panel's transform.
   backdrop: {
     position: "fixed",
     inset: "0",
@@ -87,7 +90,7 @@ const useStyles = makeStyles({
     padding: "24px",
     opacity: 0,
     backgroundColor: "var(--dlg-bg)",
-    animationName: "var(--dlg-anim)",
+    animationName: "var(--dlg-fade)",
     animationDuration: "260ms",
     animationTimingFunction: breeze.ease.standard,
     animationFillMode: "forwards",
@@ -115,7 +118,7 @@ const useStyles = makeStyles({
     overflow: "hidden",
     opacity: 0,
     transform: "var(--dlg-xform)",
-    animationName: "var(--dlg-anim)",
+    animationName: "var(--dlg-pop)",
     animationDuration: "260ms",
     animationTimingFunction: breeze.ease.standard,
     animationFillMode: "forwards",
