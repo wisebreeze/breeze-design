@@ -106,11 +106,12 @@ const useStyles = makeStyles({
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.strokeStrong,
     cursor: "pointer",
-    transitionProperty: "width, background-color",
+    transitionProperty: "width, height, background-color",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
   },
   dotActive: { width: "18px", backgroundColor: breeze.color.brand },
+  dotActiveVertical: { width: "6px", height: "18px", backgroundColor: breeze.color.brand },
   progress: {
     position: "absolute",
     zIndex: 2,
@@ -368,7 +369,7 @@ export function Carousel({
               key={i}
               type="button"
               role="tab"
-              className={`${styles.dot} ${i === index ? styles.dotActive : ""}`}
+              className={`${styles.dot} ${i === index ? (vertical ? styles.dotActiveVertical : styles.dotActive) : ""}`}
               aria-selected={i === index}
               aria-label={`Slide ${i + 1}`}
               onClick={(e) => { e.stopPropagation(); armAnimStop(); goRef.current(i); }}
