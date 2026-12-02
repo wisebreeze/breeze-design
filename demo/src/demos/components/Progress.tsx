@@ -45,11 +45,11 @@ export default function ProgressDemo() {
         </div>
       </Section>
 
-      <Section title="Segmented" hint="A single bar split into coloured milestones; milestones beyond the current percent are dimmed.">
+      <Section title="Segmented" hint="One bar split into coloured milestones; the exact percent fills across them, so a value can stop mid-segment.">
         <Progress percent={percent} segments={[{ percent: 30, color: "#0a6cff" }, { percent: 25, color: "#2ea043" }, { percent: 20, color: "#d29922" }, { percent: 25, color: "#a374f0" }]} />
         <div style={{ marginTop: "16px", display: "flex", gap: "8px" }}>
-          <Button size="sm" onClick={() => setPercent((p) => Math.min(100, p + 15))}>+15%</Button>
           <Button size="sm" onClick={() => setPercent((p) => Math.max(0, p - 15))}>-15%</Button>
+          <Button size="sm" onClick={() => setPercent((p) => Math.min(100, p + 15))}>+15%</Button>
         </div>
       </Section>
 

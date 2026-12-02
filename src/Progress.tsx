@@ -121,6 +121,16 @@ const useStyles = makeStyles({
     borderRadius: breeze.radius.full,
     overflow: "hidden",
   },
+  segment: {
+    position: "relative",
+    overflow: "hidden",
+  },
+  segmentFill: {
+    height: "100%",
+    transitionProperty: "width",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+  },
   barActive: {
     backgroundImage: `repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 8px, rgba(255,255,255,0.35) 8px 16px)`,
     backgroundSize: "200% 100%",
@@ -351,16 +361,25 @@ function LineProgress({
       <div className={styles.track} style={{ height: `${strokeWidth}px`, backgroundColor: trail, borderRadius: radius }}>
         {segments && segments.length > 0 ? (
           <div className={styles.segmentsRow}>
-            {segments.map((s, i) => (
-              <div
-                key={i}
-                style={{
-                  width: `${s.percent}%`,
-                  backgroundColor: s.color ?? breeze.color.brand,
-                  opacity: (segments.slice(0, i + 1).reduce((a, b) => a + b.percent, 0) <= pct) ? 1 : 0.35,
-                }}
-              />
-            ))}
+            {(() => {
+              // Each segment fills by the fraction of the current percent that
+              // falls inside it, so the bar tracks the exact value rather than
+              // snapping whole milestones on.
+              let start = 0;
+              return segments.map((s, i) => {
+                const segStart = start;
+                start += s.percent;
+                const filled = clamp(((pct - segStart) / s.percent) * 100);
+                return (
+                  <div key={i} className={styles.segment} style={{ width: `${s.percent}%`, backgroundColor: trail }}>
+                    <div
+                      className={styles.segmentFill}
+                      style={{ width: `${filled}%`, backgroundColor: s.color ?? breeze.color.brand }}
+                    />
+                  </div>
+                );
+              });
+            })()}
           </div>
         ) : (
           <div
