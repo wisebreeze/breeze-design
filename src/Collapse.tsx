@@ -104,7 +104,7 @@ const useStyles = makeStyles({
   // line visible when the following panel is open too — it is never a double
   // line, because no panel draws a top border.
   itemDivider: {
-    borderTop: `1px solid ${breeze.color.stroke}`,
+    borderBottom: `1px solid ${breeze.color.stroke}`,
   },
   header: {
     display: "flex",
@@ -309,13 +309,13 @@ function CollapsePanel({
 
   const hiddenByDestroy = destroyOnHidden && !mounted;
 
-  // The last panel has no sibling border to lean on, so an expanded last
-  // panel draws its own bottom line to close the outer frame.
-  const lastOpenLine = last && open && !ghost;
+  // The last panel has no sibling below it, so an expanded last panel draws
+  // its own bottom line to close the outer frame.
+  const closingLine = last && open && !ghost;
 
   return (
     <div
-      className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider, lastOpenLine && styles.itemDivider].filter(Boolean).join(" ")}
+      className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider, closingLine && styles.itemDivider].filter(Boolean).join(" ")}
     >
       <button
         type="button"
