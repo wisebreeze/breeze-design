@@ -133,11 +133,11 @@ const useStyles = makeStyles({
   },
   barActive: {
     backgroundImage: `repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 8px, rgba(255,255,255,0.35) 8px 16px)`,
-    backgroundSize: "200% 100%",
+    backgroundSize: "100% 100%",
     animationName: {
       "100%": { backgroundPosition: "-200% 0" },
     },
-    animationDuration: "3s",
+    animationDuration: "6s",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },
