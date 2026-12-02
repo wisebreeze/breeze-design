@@ -482,7 +482,8 @@ function CalendarPanel({
 
   // ── Quarter grid (picker === "quarter") ────────────────────────────
   const quarters = useMemo(() => {
-    return Array.from({ length: 4 }, (_, i) => startOfQuarter(viewDate).add(i * 3, "month"));
+    const yearStart = viewDate.startOf("year");
+    return Array.from({ length: 4 }, (_, i) => yearStart.add(i * 3, "month"));
   }, [viewDate]);
 
   // ── Cell click ─────────────────────────────────────────────────────
