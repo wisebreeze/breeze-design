@@ -42,6 +42,7 @@ import Steps from "./demos/components/Steps";
 import Tabs from "./demos/components/Tabs";
 import TextDemo from "./demos/components/Text";
 import TimePicker from "./demos/components/TimePicker";
+import Popover from "./demos/components/Popover";
 import Tooltip from "./demos/components/Tooltip";
 import Transfer from "./demos/components/Transfer";
 import TreeSelect from "./demos/components/TreeSelect";
@@ -88,6 +89,7 @@ const demos: DemoEntry[] = [
   { path: "/tabs", title: "Tabs", icon: "📑" },
   { path: "/text", title: "Text", icon: "✏️" },
   { path: "/time-picker", title: "TimePicker", icon: "🕐" },
+  { path: "/popover", title: "Popover", icon: "🫧" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
@@ -185,6 +187,7 @@ export default function App() {
           <Route path="/tabs" element={<Tabs />} />
           <Route path="/text" element={<TextDemo />} />
           <Route path="/time-picker" element={<TimePicker />} />
+          <Route path="/popover" element={<Popover />} />
           <Route path="/tooltip" element={<Tooltip />} />
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/tree-select" element={<TreeSelect />} />
