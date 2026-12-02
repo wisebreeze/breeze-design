@@ -201,12 +201,12 @@ const useStyles = makeStyles({
   labelLarge: { fontSize: breeze.text.base },
   placeholder: { color: breeze.color.text3, userSelect: "none" },
 
-  // Multiple-mode date tags (mirror Select's tag styles; wrap + clip with a
-  // right-edge fade so overflow reads as a soft gradient instead of a hard cut)
+  // Multiple-mode date tags (mirror Select's tag styles; single row, clip with
+  // a right-edge fade so horizontal overflow reads as a soft gradient)
   tagsWrap: {
     display: "flex",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     gap: "4px",
     width: "100%",
     maxHeight: "24px",
