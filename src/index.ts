@@ -124,6 +124,8 @@ export type { CollapseItem, CollapseSize, CollapseProps } from "./Collapse";
 export { Collapse } from "./Collapse";
 export type { WatermarkProps } from "./Watermark";
 export { Watermark } from "./Watermark";
+export type { BreezeColor, BreezeColorFormat, BreezeColorValue, BreezeGradientStop, ColorPickerSize, ColorPickerAppearance, ColorPickerProps } from "./ColorPicker";
+export { ColorPicker } from "./ColorPicker";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
