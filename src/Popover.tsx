@@ -89,27 +89,26 @@ interface Placed {
   transform: string;
   origin: string;
   side: "top" | "bottom" | "left" | "right";
-  arrowOffset: number;
 }
 
 function place(rect: RectLike, placement: PopoverPlacement): Placed {
   const cx = (rect.left + rect.right) / 2;
   const cy = (rect.top + rect.bottom) / 2;
   const side = placement.split("-")[0] as Placed["side"];
-  const base = { side, arrowOffset: 0 } as const;
+  const base = { side } as const;
   switch (placement) {
     case "top":
-      return { ...base, x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom", arrowOffset: 0 };
+      return { ...base, x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom" };
     case "top-left":
-      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom", arrowOffset: 0 };
+      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom" };
     case "top-right":
-      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom", arrowOffset: 0 };
+      return { ...base, x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom" };
     case "bottom":
-      return { ...base, x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)", origin: "center top", arrowOffset: 0 };
+      return { ...base, x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)", origin: "center top" };
     case "bottom-left":
-      return { ...base, x: rect.left, y: rect.bottom + GAP, transform: "none", origin: "left top", arrowOffset: Math.min(GAP + ARROW_SIZE, rect.width / 2) };
+      return { ...base, x: rect.left, y: rect.bottom + GAP, transform: "none", origin: "left top" };
     case "bottom-right":
-      return { ...base, x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)", origin: "right top", arrowOffset: Math.min(GAP + ARROW_SIZE, rect.width / 2) };
+      return { ...base, x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)", origin: "right top" };
     case "left":
     case "left-top":
     case "left-bottom": {
@@ -117,7 +116,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "left" ? "translateX(-100%) translateY(-50%)"
         : placement === "left-top" ? "translateX(-100%)"
         : "translateX(-100%) translateY(-100%)";
-      return { ...base, x: rect.left - GAP, y, transform, origin: "right center", arrowOffset: 0 };
+      return { ...base, x: rect.left - GAP, y, transform, origin: "right center" };
     }
     case "right":
     case "right-top":
@@ -126,7 +125,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "right" ? "translateY(-50%)"
         : placement === "right-top" ? "none"
         : "translateY(-100%)";
-      return { ...base, x: rect.right + GAP, y, transform, origin: "left center", arrowOffset: 0 };
+      return { ...base, x: rect.right + GAP, y, transform, origin: "left center" };
     }
   }
 }
@@ -215,7 +214,7 @@ export function Popover({
   const styles = useStyles();
   const [innerOpen, setInnerOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [position, setPosition] = useState<{ left: number; top: number; transform: string; origin: string; side: Placed["side"]; arrowOffset: number } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; transform: string; origin: string; side: Placed["side"] } | null>(null);
   const triggerWrapRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -261,9 +260,9 @@ export function Popover({
     const next = place(rect, placement);
     if (bubble) {
       const clamped = clamp(next, bubble.offsetWidth, bubble.offsetHeight);
-      setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin, side: clamped.side, arrowOffset: clamped.arrowOffset });
+      setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin, side: clamped.side });
     } else {
-      setPosition({ left: next.x, top: next.y, transform: next.transform, origin: next.origin, side: next.side, arrowOffset: next.arrowOffset });
+      setPosition({ left: next.x, top: next.y, transform: next.transform, origin: next.origin, side: next.side });
     }
   }, [placement]);
 
@@ -316,18 +315,19 @@ export function Popover({
     triggerProps.onMouseLeave = () => { hoverTimer.current = window.setTimeout(hide, 80); };
   }
 
+  // The diamond's own clip trims the hidden half of the rotated square; the
+  // distance is y-only because clip-path runs after the rotation.
   const arrowStyle = (): CSSProperties => {
     if (!position) return {};
-    const off = position.arrowOffset;
     switch (position.side) {
       case "top":
-        return { bottom: `-${ARROW_SIZE + 1}px`, left: off ? `${off}px` : "50%", marginLeft: off ? 0 : `-${ARROW_SIZE}px`, clipPath: "polygon(0 100%, 100% 100%, 50% 50%)" };
+        return { bottom: `-${ARROW_SIZE}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px`, clipPath: `polygon(0 ${ARROW_SIZE + 4}px, 100% ${ARROW_SIZE + 4}px, 100% ${ARROW_SIZE}px, 50% 0, 0 ${ARROW_SIZE}px)` };
       case "bottom":
-        return { top: `-${ARROW_SIZE + 1}px`, left: off ? `${off}px` : "50%", marginLeft: off ? 0 : `-${ARROW_SIZE}px`, clipPath: "polygon(0 0, 100% 0, 50% 50%)" };
+        return { top: `-${ARROW_SIZE}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px`, clipPath: `polygon(0 ${ARROW_SIZE}px, 50% ${ARROW_SIZE * 2}px, 100% ${ARROW_SIZE}px, 100% 0, 0 0)` };
       case "left":
-        return { right: `-${ARROW_SIZE + 1}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: "polygon(0 0, 100% 50%, 0 100%)" };
+        return { right: `-${ARROW_SIZE}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: `polygon(${ARROW_SIZE}px 0, ${ARROW_SIZE * 2}px 50%, ${ARROW_SIZE}px 100%, 0 100%, 0 0)` };
       case "right":
-        return { left: `-${ARROW_SIZE + 1}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: "polygon(100% 0, 100% 100%, 0 50%)" };
+        return { left: `-${ARROW_SIZE}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: `polygon(0 0, ${ARROW_SIZE}px 0, ${ARROW_SIZE * 2}px 50%, ${ARROW_SIZE}px 100%, 0 100%)` };
     }
   };
 
