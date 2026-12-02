@@ -73,7 +73,7 @@ export default function QRCodeDemo() {
               size={168}
               errorLevel="H"
               logo={<GitHubMark />}
-              logoSize={0.3}
+              logoSize={0.28}
               logoBg="#ffffff"
               logoBordered
             />
@@ -134,9 +134,27 @@ export default function QRCodeDemo() {
             value={REPO}
             errorLevel="H"
             color="#0a6cff"
-            size={140}
-            logo={<span style={{ fontSize: "13px", fontWeight: 700, color: "#0a6cff" }}>BREEZE</span>}
-            logoSize={0.34}
+            size={176}
+            logo={
+              // SVG wordmark: textLength forces the label to fit the plate at
+              // any size, so it can never overflow and clip.
+              <svg viewBox="0 0 100 26" preserveAspectRatio="xMidYMid meet">
+                <text
+                  x="50"
+                  y="19"
+                  textAnchor="middle"
+                  textLength="96"
+                  lengthAdjust="spacingAndGlyphs"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  fontSize="20"
+                  fontWeight="700"
+                  fill="#0a6cff"
+                >
+                  BREEZE
+                </text>
+              </svg>
+            }
+            logoSize={0.3}
             logoBg="#ffffff"
             logoBordered
           />

@@ -87,9 +87,10 @@ const useStyles = makeStyles({
   /** Centred logo plate. */
   logo: {
     position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
+    // `inset: 0` + auto margins centre it without a transform, which keeps the
+    // plate edges on exact pixel boundaries instead of half-pixel ones.
+    inset: "0",
+    margin: "auto",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -194,7 +195,12 @@ export function QRCode({
     }
   }
 
-  const plateSize = Math.round(size * logoSize);
+  // Snap the plate to whole modules. A plate edge that lands mid-module leaves
+  // half-covered modules around it, which scanners read as noise — the symbol
+  // then loses far more than the plate's nominal area.
+  const moduleSize = size / total;
+  const plateModules = Math.max(2, Math.round((size * logoSize) / moduleSize));
+  const plateSize = plateModules * moduleSize;
   const plate = logoBg ?? bgColor;
 
   return (
@@ -219,7 +225,16 @@ export function QRCode({
           className={[styles.logo, logoBordered ? styles.logoBordered : undefined].filter(Boolean).join(" ")}
           style={{ width: plateSize, height: plateSize, backgroundColor: plate }}
         >
-          {typeof logo === "string" ? <span className={styles.logoText}>{logo}</span> : logo}
+          {typeof logo === "string" ? (
+            <span
+              className={styles.logoText}
+              style={{ fontSize: Math.max(9, Math.round(plateSize * 0.36)) }}
+            >
+              {logo}
+            </span>
+          ) : (
+            logo
+          )}
         </div>
       )}
 
