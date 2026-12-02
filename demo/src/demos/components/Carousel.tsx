@@ -69,6 +69,10 @@ export default function CarouselDemo() {
         <SpeedDemo />
       </Section>
 
+      <Section title="No arrows" hint="arrows={false} hides the prev/next buttons; dots, autoplay and swipe still work.">
+        <Carousel arrows={false} height={180}>{slides}</Carousel>
+      </Section>
+
       <Section title="Minimal — no arrows or dots, manual only" hint="autoplayInterval={0} disables autoplay; keyboard arrows and swipe still work.">
         <Carousel autoplayInterval={0} arrows={false} dots={false} height={180}>{slides}</Carousel>
       </Section>
