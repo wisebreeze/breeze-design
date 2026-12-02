@@ -137,7 +137,7 @@ const useStyles = makeStyles({
     animationName: {
       "100%": { backgroundPosition: "-200% 0" },
     },
-    animationDuration: "1.4s",
+    animationDuration: "3s",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },
