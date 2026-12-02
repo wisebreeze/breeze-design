@@ -102,6 +102,7 @@ const useStyles = makeStyles({
   stepFill: {
     height: "100%",
     borderRadius: breeze.radius.full,
+    overflow: "hidden",
     transitionProperty: "width, visibility",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
@@ -110,6 +111,7 @@ const useStyles = makeStyles({
     position: "absolute",
     inset: "0 auto 0 0",
     borderRadius: breeze.radius.full,
+    overflow: "hidden",
     transitionProperty: "width",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
@@ -127,22 +129,26 @@ const useStyles = makeStyles({
   },
   segmentFill: {
     height: "100%",
+    overflow: "hidden",
     transitionProperty: "width, visibility",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
-  barActive: {
-    backgroundImage: `repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 8px, rgba(255,255,255,0.35) 8px 16px)`,
-    backgroundSize: "100% 100%",
+  // Active / exception march a marquee inside the fill: a wide band sweeps
+  // left to right on the brand colour. Paired with `overflow: hidden` on the
+  // fill so the band appears to grow out of the left edge and exit right.
+  marching: {
+    position: "absolute",
+    inset: "0",
+    backgroundImage: `linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.10) 18%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.10) 82%, transparent 100%)`,
     animationName: {
-      "100%": { backgroundPosition: "-200% 0" },
+      "0%": { transform: "translateX(-100%)" },
+      "100%": { transform: "translateX(100%)" },
     },
-    animationDuration: "6s",
-    animationTimingFunction: "linear",
+    animationDuration: "2.4s",
+    animationTimingFunction: breeze.ease.standard,
     animationIterationCount: "infinite",
-  },
-  barFailed: {
-    backgroundImage: `repeating-linear-gradient(115deg, transparent 0 6px, rgba(255,255,255,0.18) 6px 12px)`,
+    pointerEvents: "none",
   },
   valueInside: {
     position: "absolute",
@@ -319,6 +325,7 @@ function LineProgress({
   const value = renderValue(pct, state, format, showInfo);
   const radius = rounded ? breeze.radius.full : "0";
   const isExceptional = state === "exception";
+  const showMarch = state === "active" || isExceptional;
 
   const fillStyle = (w: number, c: string): CSSProperties => ({
     width: `${w}%`,
@@ -338,7 +345,7 @@ function LineProgress({
             return (
               <div key={i} className={styles.stepCell} style={{ height: `${strokeWidth}px` }}>
                 <div
-                  className={[styles.stepFill, state === "active" && styles.barActive, isExceptional && styles.barFailed].filter(Boolean).join(" ")}
+                  className={styles.stepFill}
                   style={{
                     ...fillStyle(cellPct, fill),
                     // Hidden cells skip the width transition, so the fill only
@@ -346,7 +353,9 @@ function LineProgress({
                     // forward that reads left-to-right, reverse right-to-left.
                     visibility: cellPct === 0 ? "hidden" : "visible",
                   }}
-                />
+                >
+                  {showMarch && <span className={styles.marching} />}
+                </div>
               </div>
             );
           })}
@@ -395,11 +404,13 @@ function LineProgress({
           </div>
         ) : (
           <div
-            className={[styles.bar, state === "active" && styles.barActive, isExceptional && styles.barFailed].filter(Boolean).join(" ")}
+            className={styles.bar}
             style={gradient
               ? { ...fillStyle(pct, "transparent"), backgroundImage: `linear-gradient(90deg, ${gradient.from}, ${gradient.to})` }
               : fillStyle(pct, fill)}
-          />
+          >
+            {showMarch && <span className={styles.marching} />}
+          </div>
         )}
         {valuePosition === "inside" && value && (
           <span
