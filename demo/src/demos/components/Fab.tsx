@@ -11,8 +11,8 @@ export default function FabDemo() {
       <section style={{ background: "var(--breeze-surface)", border: "1px solid var(--breeze-stroke)", borderRadius: "12px", padding: "24px" }}>
         <p style={{ color: "var(--breeze-text-2)", fontSize: "14px", marginBottom: "16px" }}>FABs are fixed-position. Scroll down to see them in the bottom-right corner.</p>
         <div style={{ height: "200px" }} />
-        <Fab icon={<ArrowUpRegular />} visible onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
-        <Fab icon={<AddRegular />} text="New" variant="primary" visible onClick={() => alert("New!")} />
+        <Fab icon={<ArrowUpRegular />} aria-label="Back to top" visible onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
+        <Fab icon={<AddRegular />} aria-label="New" text="New" variant="primary" visible onClick={() => alert("New!")} />
       </section>
     </div>
   );

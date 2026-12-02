@@ -35,7 +35,7 @@ export default function ButtonDemo() {
         <h2 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: 600 }}>With icons</h2>
         <Row label="leading"><Button icon={<AddRegular />}>Add</Button></Row>
         <Row label="trailing"><Button icon={<SearchRegular />} iconPosition="end">Search</Button></Row>
-        <Row label="icon only"><Button icon={<DeleteRegular />} iconOnly aria-label="Delete" /></Row>
+        <Row label="icon only"><Button icon={<DeleteRegular />} aria-label="Delete" /></Row>
         <Row label="primary + icon"><Button variant="primary" icon={<ArrowDownloadRegular />}>Download</Button></Row>
       </section>
       <section style={{ background: "var(--breeze-surface)", border: "1px solid var(--breeze-stroke)", borderRadius: "12px", padding: "24px", marginTop: "24px" }}>

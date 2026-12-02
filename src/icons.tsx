@@ -19,9 +19,7 @@
  * uses a locally drawn classic five-point star.
  */
 
-import type { SVGProps } from "react";
-
-type IconProps = SVGProps<SVGSVGElement>;
+type IconProps = React.SVGProps<SVGSVGElement>;
 
 function svg(path: string) {
   return function Icon({ width = "1em", height = "1em", ...rest }: IconProps) {
