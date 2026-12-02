@@ -14,9 +14,9 @@
  * content renders as a single line and picks up the stronger text color, so a
  * one-liner doesn't look like a muted caption.
  *
- * Closable behavior is self-contained: clicking the close button collapses the
- * alert (height scrolls to zero while it fades) and fires `onClose`; the node
- * is unmounted once the animation ends. To keep one visible, either omit
+ * Closable behavior is self-contained: clicking the close button fades the
+ * alert out (a soft scale-down, no squeeze) and fires `onClose`; the node is
+ * unmounted once the animation ends. To keep one visible, either omit
  * `closable` or remount it with a new `key`.
  */
 
@@ -69,33 +69,10 @@ export interface AlertProps {
 
 // ── Styles ────────────────────────────────────────────────────────────
 
-/** Matches `--breeze-duration-normal` (200ms). */
-const CLOSE_DURATION = 200;
+/** Matches `--breeze-duration-fast` (120ms). */
+const CLOSE_DURATION = 120;
 
 const useStyles = makeStyles({
-  /**
-   * Collapse shell. A one-row grid animates `1fr → 0fr`, which scrolls the
-   * real height down to zero without measuring it — the alert fades at the
-   * same time, so the siblings below slide up instead of jumping.
-   */
-  collapser: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr)",
-    gridTemplateRows: "1fr",
-    overflow: "hidden",
-    opacity: "1",
-    transitionProperty: "grid-template-rows, opacity",
-    transitionDuration: breeze.duration.normal,
-    transitionTimingFunction: breeze.ease.standard,
-    "@media (prefers-reduced-motion: reduce)": {
-      transitionDuration: "0ms",
-    },
-  },
-  collapserClosing: {
-    gridTemplateRows: "0fr",
-    opacity: "0",
-  },
-
   root: {
     display: "flex",
     alignItems: "flex-start",
@@ -108,8 +85,29 @@ const useStyles = makeStyles({
     fontSize: breeze.text.sm,
     lineHeight: "20px",
     color: breeze.color.text,
-    // Required for the 0fr collapse to actually clip instead of overflowing.
-    minHeight: "0",
+  },
+  /**
+   * Exit: fade + a barely-there shrink, matching how the dropdown panels
+   * close. Nothing is clipped or squeezed — the alert keeps its full size
+   * while it dissolves, then unmounts.
+   */
+  closing: {
+    "&&": {
+      animationName: {
+        from: { opacity: "1", transform: "scale(1)" },
+        to: { opacity: "0", transform: "scale(0.97)" },
+      },
+      animationDuration: breeze.duration.fast,
+      animationTimingFunction: breeze.ease.standard,
+      // Hold the last frame until the unmount timer fires, otherwise the
+      // alert pops back to full opacity for a frame.
+      animationFillMode: "forwards",
+      transformOrigin: "center center",
+      pointerEvents: "none",
+      "@media (prefers-reduced-motion: reduce)": {
+        animationDuration: "0ms",
+      },
+    },
   },
 
   // ── Type surfaces ────────────────────────────────────────────────
@@ -271,52 +269,49 @@ export function Alert({
 
   return (
     <div
-      className={[styles.collapser, closing && styles.collapserClosing].filter(Boolean).join(" ")}
+      role={type === "error" || type === "warning" ? "alert" : "status"}
       aria-hidden={closing || undefined}
+      className={[
+        styles.root,
+        styles[SURFACE[type]],
+        closing && styles.closing,
+        className,
+      ].filter(Boolean).join(" ")}
+      style={style}
     >
-      <div
-        role={type === "error" || type === "warning" ? "alert" : "status"}
-        className={[
-          styles.root,
-          styles[SURFACE[type]],
-          className,
-        ].filter(Boolean).join(" ")}
-        style={style}
-      >
-        {showIcon && (
-          <span className={[styles.icon, styles[ICON_COLOR[type]]].join(" ")}>
-            {icon ?? DEFAULT_ICON[type]}
-          </span>
-        )}
+      {showIcon && (
+        <span className={[styles.icon, styles[ICON_COLOR[type]]].join(" ")}>
+          {icon ?? DEFAULT_ICON[type]}
+        </span>
+      )}
 
-        <div className={styles.content}>
-          {hasTitle ? (
-            <>
-              <div className={styles.title}>{title}</div>
-              {body !== undefined && body !== null && body !== "" && (
-                <div className={styles.description}>{body}</div>
-              )}
-            </>
-          ) : (
-            body !== undefined && body !== null && body !== "" && (
-              <div className={styles.body}>{body}</div>
-            )
-          )}
-        </div>
-
-        {action && <div className={styles.action}>{action}</div>}
-
-        {closable && (
-          <button
-            type="button"
-            className={styles.close}
-            aria-label="Close"
-            onClick={handleClose}
-          >
-            {closeIcon ?? <DismissRegular />}
-          </button>
+      <div className={styles.content}>
+        {hasTitle ? (
+          <>
+            <div className={styles.title}>{title}</div>
+            {body !== undefined && body !== null && body !== "" && (
+              <div className={styles.description}>{body}</div>
+            )}
+          </>
+        ) : (
+          body !== undefined && body !== null && body !== "" && (
+            <div className={styles.body}>{body}</div>
+          )
         )}
       </div>
+
+      {action && <div className={styles.action}>{action}</div>}
+
+      {closable && (
+        <button
+          type="button"
+          className={styles.close}
+          aria-label="Close"
+          onClick={handleClose}
+        >
+          {closeIcon ?? <DismissRegular />}
+        </button>
+      )}
     </div>
   );
 }
