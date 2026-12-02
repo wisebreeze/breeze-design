@@ -276,33 +276,40 @@ function CollapsePanel({
 }) {
   const styles = useStyles();
   const disabled = !!item.disabled;
+  const [prevOpen, setPrevOpen] = useState(open);
   const [mounted, setMounted] = useState(open || !!item.forceRender);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<string>(open ? "auto" : "0px");
 
-  useEffect(() => {
+  // Opening: mount before the slide. Closing: keep it mounted for the slide,
+  // unmounting afterwards only when destroyOnHidden is set.
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (open) setMounted(true);
-  }, [open]);
+    else if (height !== "auto" && height !== "0px") setHeight("auto");
+  }
 
-  // Height slide: measure the inner height on toggle, then settle on `auto`
-  // once the transition ends so nested panels can grow freely. When the
-  // panel opens from unmounted, first paint at 0 so the slide has a start.
+  // Height slide. Opening measures the inner height, then settles on `auto`
+  // so nested panels can grow freely. Closing has no fixed start (the open
+  // panel is `auto`), so it first paints `auto`, then measures the collapsed
+  // layout on the next frame and starts the transition from there.
   useEffect(() => {
+    const el = bodyRef.current;
     if (!animated) {
       setHeight(open ? "auto" : "0px");
       return;
     }
-    const el = bodyRef.current;
-    if (!el) {
-      if (open) setHeight("0px");
+    if (open) {
+      setHeight(height === "auto" ? "auto" : `${el?.scrollHeight ?? 0}px`);
       return;
     }
-    if (open) {
-      setHeight(height === "auto" ? "auto" : `${el.scrollHeight}px`);
-    } else if (height !== "0px") {
-      setHeight(`${el.scrollHeight}px`);
-      requestAnimationFrame(() => setHeight("0px"));
-    }
+    if (height === "0px") return;
+    const frame = requestAnimationFrame(() => {
+      const target = el?.scrollHeight ?? 0;
+      setHeight("0px");
+      if (target > 0) requestAnimationFrame(() => setHeight(`${target}px`));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [open, animated, mounted, height]);
 
   const handleTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
