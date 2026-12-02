@@ -28,7 +28,23 @@ import { breeze } from "./tokens";
 import { DismissRegular } from "./icons";
 
 /** Exit animation length; keep in sync with the keyframe durations. */
-const ANIM_MS = 180;
+const ANIM_MS = 260;
+
+// Backdrop and panel share one animation slot per phase: enter fades the
+// backdrop in and pops the panel up, exit reverses both. Each phase animates
+// the custom properties the element's base style already reads.
+const ANIM_VARS = {
+  enter: {
+    "--dlg-anim": "breeze-dialog-in",
+    "--dlg-bg": "var(--breeze-overlay)",
+    "--dlg-xform": "translateY(10px) scale(0.96)",
+  },
+  exit: {
+    "--dlg-anim": "breeze-dialog-out",
+    "--dlg-bg": "var(--breeze-overlay)",
+    "--dlg-xform": "translateY(10px) scale(0.96)",
+  },
+} as const;
 
 export interface DialogProps {
   open: boolean;
@@ -57,6 +73,10 @@ export interface DialogProps {
 }
 
 const useStyles = makeStyles({
+  // Enter / exit animate the same `--dlg-bg` and `--dlg-xform` custom
+  // properties rather than competing `animationName` keyframes: one class is
+  // the base animation, `closing` only flips the keyframes, so switching them
+  // mid-flight never has to restart the animation from scratch.
   backdrop: {
     position: "fixed",
     inset: "0",
@@ -65,21 +85,16 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     padding: "24px",
-    backgroundColor: "var(--breeze-overlay)",
-    animationName: {
-      "0%": { opacity: "0" },
-      "100%": { opacity: "1" },
-    },
-    animationDuration: "180ms",
-    animationTimingFunction: breeze.ease.out,
+    opacity: 0,
+    backgroundColor: "var(--dlg-bg)",
+    animationName: "var(--dlg-anim)",
+    animationDuration: "260ms",
+    animationTimingFunction: breeze.ease.standard,
     animationFillMode: "forwards",
   },
+  // Both phases keep the layer interactive, but an exiting backdrop must not
+  // swallow clicks that land during its 260ms fade.
   backdropClosing: {
-    animationName: {
-      "0%": { opacity: "1" },
-      "100%": { opacity: "0" },
-    },
-    animationTimingFunction: breeze.ease.standard,
     pointerEvents: "none",
   },
   backdropTop: { alignItems: "flex-start" },
@@ -98,21 +113,12 @@ const useStyles = makeStyles({
     fontFamily: breeze.font.family,
     fontSize: breeze.text.sm,
     overflow: "hidden",
-    animationName: {
-      "0%": { opacity: "0", transform: "translateY(8px) scale(0.97)" },
-      "100%": { opacity: "1", transform: "none" },
-    },
-    animationDuration: "180ms",
-    animationTimingFunction: breeze.ease.out,
-    animationFillMode: "forwards",
-  },
-  panelClosing: {
-    animationName: {
-      "0%": { opacity: "1", transform: "none" },
-      "100%": { opacity: "0", transform: "translateY(8px) scale(0.97)" },
-    },
+    opacity: 0,
+    transform: "var(--dlg-xform)",
+    animationName: "var(--dlg-anim)",
+    animationDuration: "260ms",
     animationTimingFunction: breeze.ease.standard,
-    pointerEvents: "none",
+    animationFillMode: "forwards",
   },
 
   header: {
@@ -285,7 +291,7 @@ export function Dialog({
   return createPortal(
     <div
       className={[styles.backdrop, !centered && styles.backdropTop, closing && styles.backdropClosing].filter(Boolean).join(" ")}
-      style={backdropStyle}
+      style={{ ...ANIM_VARS[closing ? "exit" : "enter"], ...backdropStyle } as CSSProperties}
       data-breeze-dialog-root=""
       onPointerDown={(e) => {
         downOnBackdrop.current = e.target === e.currentTarget;
@@ -301,7 +307,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={[styles.panel, className, closing && styles.panelClosing].filter(Boolean).join(" ")}
+        className={[styles.panel, className].filter(Boolean).join(" ")}
         style={{ width: px, ...style }}
       >
         {(title !== undefined || closable) && (
