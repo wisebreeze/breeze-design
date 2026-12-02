@@ -99,8 +99,10 @@ const useStyles = makeStyles({
     backgroundColor: "transparent",
     borderRadius: breeze.radius.sm,
   },
-  // Hairline divider between bordered panels (not after the last one, and
-  // not when a sibling is open so the open panel reads as a single block).
+  // Bottom hairline on every panel but the last. Using one bottom border per
+  // panel (instead of a top border on the next one) keeps an expanded panel's
+  // line visible when the following panel is open too — it is never a double
+  // line, because no panel draws a top border.
   itemDivider: {
     borderTop: `1px solid ${breeze.color.stroke}`,
   },
@@ -235,27 +237,23 @@ export function Collapse({
       className={[styles.root, bordered && !ghost && styles.bordered, ghost && styles.ghost, className].filter(Boolean).join(" ")}
       style={style}
     >
-      {items.map((item, i) => {
-        const open = openKeys.includes(item.key);
-        const prevOpen = i > 0 && openKeys.includes(items[i - 1].key);
-        const divider = bordered && !ghost && i > 0 && !open && !prevOpen;
-        return (
-          <CollapsePanel
-            key={item.key}
-            item={item}
-            open={open}
-            onToggle={() => toggle(item.key)}
-            sizeHeader={sizeHeader}
-            sizeContent={sizeContent}
-            divider={divider}
-            ghost={ghost}
-            iconAtEnd={expandIconPosition === "end"}
-            expandIcon={expandIcon}
-            animated={animated}
-            destroyOnHidden={destroyOnHidden}
-          />
-        );
-      })}
+      {items.map((item, i) => (
+        <CollapsePanel
+          key={item.key}
+          item={item}
+          open={openKeys.includes(item.key)}
+          onToggle={() => toggle(item.key)}
+          sizeHeader={sizeHeader}
+          sizeContent={sizeContent}
+          divider={bordered && !ghost && i < items.length - 1}
+          last={i === items.length - 1}
+          ghost={ghost}
+          iconAtEnd={expandIconPosition === "end"}
+          expandIcon={expandIcon}
+          animated={animated}
+          destroyOnHidden={destroyOnHidden}
+        />
+      ))}
     </div>
   );
 }
@@ -267,6 +265,7 @@ function CollapsePanel({
   sizeHeader,
   sizeContent,
   divider,
+  last,
   ghost,
   iconAtEnd,
   expandIcon,
@@ -279,6 +278,7 @@ function CollapsePanel({
   sizeHeader: string | undefined;
   sizeContent: string | undefined;
   divider: boolean;
+  last: boolean;
   ghost: boolean;
   iconAtEnd: boolean;
   expandIcon: CollapseProps["expandIcon"];
@@ -308,8 +308,15 @@ function CollapsePanel({
     : <ChevronRightRegular fontSize={14} />;
 
   const hiddenByDestroy = destroyOnHidden && !mounted;
+
+  // The last panel has no sibling border to lean on, so an expanded last
+  // panel draws its own bottom line to close the outer frame.
+  const lastOpenLine = last && open && !ghost;
+
   return (
-    <div className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider].filter(Boolean).join(" ")}>
+    <div
+      className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider, lastOpenLine && styles.itemDivider].filter(Boolean).join(" ")}
+    >
       <button
         type="button"
         className={[styles.header, sizeHeader, disabled && styles.headerDisabled].filter(Boolean).join(" ")}
