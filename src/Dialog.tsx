@@ -15,8 +15,10 @@
  */
 
 import {
+  useCallback,
   useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -24,6 +26,9 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { DismissRegular } from "./icons";
+
+/** Exit animation length; keep in sync with the keyframe durations. */
+const ANIM_MS = 180;
 
 export interface DialogProps {
   open: boolean;
@@ -65,9 +70,17 @@ const useStyles = makeStyles({
       "0%": { opacity: "0" },
       "100%": { opacity: "1" },
     },
-    animationDuration: "160ms",
+    animationDuration: "180ms",
     animationTimingFunction: breeze.ease.out,
     animationFillMode: "forwards",
+  },
+  backdropClosing: {
+    animationName: {
+      "0%": { opacity: "1" },
+      "100%": { opacity: "0" },
+    },
+    animationTimingFunction: breeze.ease.standard,
+    pointerEvents: "none",
   },
   backdropTop: { alignItems: "flex-start" },
 
@@ -89,9 +102,17 @@ const useStyles = makeStyles({
       "0%": { opacity: "0", transform: "translateY(8px) scale(0.97)" },
       "100%": { opacity: "1", transform: "none" },
     },
-    animationDuration: "160ms",
+    animationDuration: "180ms",
     animationTimingFunction: breeze.ease.out,
     animationFillMode: "forwards",
+  },
+  panelClosing: {
+    animationName: {
+      "0%": { opacity: "1", transform: "none" },
+      "100%": { opacity: "0", transform: "translateY(8px) scale(0.97)" },
+    },
+    animationTimingFunction: breeze.ease.standard,
+    pointerEvents: "none",
   },
 
   header: {
@@ -186,8 +207,39 @@ export function Dialog({
   const styles = useStyles();
   const panelRef = useRef<HTMLDivElement>(null);
   const downOnBackdrop = useRef(false);
+  // `closing` keeps the portal mounted through the exit animation; `mounted`
+  // is the render gate so the open state can animate in from scratch.
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
 
-  const requestClose = () => onOpenChange(false);
+  const finishClose = useCallback(() => {
+    if (closeTimer.current !== undefined) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+    setClosing(false);
+    setMounted(false);
+  }, []);
+
+  if (open && !mounted && !closing) setMounted(true);
+  if (!open && mounted && !closing) {
+    // Render-time start of the exit animation, so the panel never flashes
+    // as removed before the animation gets a frame.
+    setClosing(true);
+    closeTimer.current = window.setTimeout(finishClose, ANIM_MS);
+  }
+
+  // Exiting dialogs stop blocking the page; the keep-alive timers above are
+  // keyed on `open`, not on `mounted`, so they end with the exit animation.
+  const requestClose = () => {
+    if (!open) return;
+    onOpenChange(false);
+  };
+
+  useEffect(() => () => {
+    if (closeTimer.current !== undefined) window.clearTimeout(closeTimer.current);
+  }, []);
 
   // Scroll lock: hide the body overflow and compensate for the scrollbar so
   // nothing under the dialog can scroll while it is open.
@@ -226,13 +278,13 @@ export function Dialog({
     };
   }, [open, closeOnEscape]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const px = typeof width === "number" ? width : WIDTH_MAP[width];
 
   return createPortal(
     <div
-      className={[styles.backdrop, !centered && styles.backdropTop].filter(Boolean).join(" ")}
+      className={[styles.backdrop, !centered && styles.backdropTop, closing && styles.backdropClosing].filter(Boolean).join(" ")}
       style={backdropStyle}
       data-breeze-dialog-root=""
       onPointerDown={(e) => {
@@ -249,7 +301,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={[styles.panel, className].filter(Boolean).join(" ")}
+        className={[styles.panel, className, closing && styles.panelClosing].filter(Boolean).join(" ")}
         style={{ width: px, ...style }}
       >
         {(title !== undefined || closable) && (
