@@ -275,6 +275,20 @@ export class BreezeDate {
     return Math.floor(this._d.getMonth() / 3) + 1;
   }
 
+  /** ISO 8601 week-of-year (1–53), Monday-based. Week 1 is the week containing
+   *  the year's first Thursday. Matches the Monday-based week start used by
+   *  startOf("week") / isSame("week"). */
+  isoWeek(): number {
+    const d = this._d;
+    // Work in UTC so a DST shift can't move the day boundary overnight.
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7; // Mon=1 … Sun=7
+    // Move to the nearest Thursday — its year is the ISO week-year.
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    return Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  }
+
   isValid(): boolean {
     return !isNaN(this._d.getTime());
   }
@@ -291,7 +305,7 @@ export class BreezeDate {
   //
   // Supported tokens (like dayjs/date-fns):
   //   YYYY  4-digit year
-  //   ww    2-digit week-of-month (01–05)
+  //   ww    2-digit ISO week-of-year (01–53)
   //   MM    2-digit month (01–12)
   //   DD    2-digit day (01–31)
   //   HH    2-digit hour (00–23)
@@ -312,7 +326,7 @@ export class BreezeDate {
 
   format(fmt: string): string {
     const h12 = this._d.getHours() % 12 || 12;
-    const weekNum = Math.ceil(this._d.getDate() / 7);
+    const weekNum = this.isoWeek();
     // Extract literal [..] segments first, replace with placeholders, then
     // restore at the end so token replacement doesn't touch them.
     const literals: string[] = [];
