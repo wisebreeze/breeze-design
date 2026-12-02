@@ -14,13 +14,16 @@
  * content renders as a single line and picks up the stronger text color, so a
  * one-liner doesn't look like a muted caption.
  *
- * Closable behavior is self-contained: clicking the close button hides the
- * alert and fires `onClose`. To keep one visible, either omit `closable` or
- * remount it with a new `key`.
+ * Closable behavior is self-contained: clicking the close button collapses the
+ * alert (height scrolls to zero while it fades) and fires `onClose`; the node
+ * is unmounted once the animation ends. To keep one visible, either omit
+ * `closable` or remount it with a new `key`.
  */
 
 import {
   useCallback,
+  useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -66,7 +69,33 @@ export interface AlertProps {
 
 // ── Styles ────────────────────────────────────────────────────────────
 
+/** Matches `--breeze-duration-normal` (200ms). */
+const CLOSE_DURATION = 200;
+
 const useStyles = makeStyles({
+  /**
+   * Collapse shell. A one-row grid animates `1fr → 0fr`, which scrolls the
+   * real height down to zero without measuring it — the alert fades at the
+   * same time, so the siblings below slide up instead of jumping.
+   */
+  collapser: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "1fr",
+    overflow: "hidden",
+    opacity: "1",
+    transitionProperty: "grid-template-rows, opacity",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+    "@media (prefers-reduced-motion: reduce)": {
+      transitionDuration: "0ms",
+    },
+  },
+  collapserClosing: {
+    gridTemplateRows: "0fr",
+    opacity: "0",
+  },
+
   root: {
     display: "flex",
     alignItems: "flex-start",
@@ -79,6 +108,8 @@ const useStyles = makeStyles({
     fontSize: breeze.text.sm,
     lineHeight: "20px",
     color: breeze.color.text,
+    // Required for the 0fr collapse to actually clip instead of overflowing.
+    minHeight: "0",
   },
 
   // ── Type surfaces ────────────────────────────────────────────────
@@ -211,61 +242,81 @@ export function Alert({
   style,
 }: AlertProps) {
   const styles = useStyles();
-  const [closed, setClosed] = useState(false);
+  // open → closing (collapse + fade, still mounted) → closed (unmounted).
+  const [phase, setPhase] = useState<"open" | "closing" | "closed">("open");
+  const closeTimer = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
   const handleClose = useCallback(() => {
-    setClosed(true);
     onClose?.();
+    setPhase("closing");
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setPhase("closed");
+      closeTimer.current = undefined;
+    }, CLOSE_DURATION + 20);
   }, [onClose]);
 
-  if (closed) return null;
+  if (phase === "closed") return null;
 
+  const closing = phase === "closing";
   const body = children ?? description;
   const hasTitle = title !== undefined && title !== null;
 
   return (
     <div
-      role={type === "error" || type === "warning" ? "alert" : "status"}
-      className={[
-        styles.root,
-        styles[SURFACE[type]],
-        className,
-      ].filter(Boolean).join(" ")}
-      style={style}
+      className={[styles.collapser, closing && styles.collapserClosing].filter(Boolean).join(" ")}
+      aria-hidden={closing || undefined}
     >
-      {showIcon && (
-        <span className={[styles.icon, styles[ICON_COLOR[type]]].join(" ")}>
-          {icon ?? DEFAULT_ICON[type]}
-        </span>
-      )}
+      <div
+        role={type === "error" || type === "warning" ? "alert" : "status"}
+        className={[
+          styles.root,
+          styles[SURFACE[type]],
+          className,
+        ].filter(Boolean).join(" ")}
+        style={style}
+      >
+        {showIcon && (
+          <span className={[styles.icon, styles[ICON_COLOR[type]]].join(" ")}>
+            {icon ?? DEFAULT_ICON[type]}
+          </span>
+        )}
 
-      <div className={styles.content}>
-        {hasTitle ? (
-          <>
-            <div className={styles.title}>{title}</div>
-            {body !== undefined && body !== null && body !== "" && (
-              <div className={styles.description}>{body}</div>
-            )}
-          </>
-        ) : (
-          body !== undefined && body !== null && body !== "" && (
-            <div className={styles.body}>{body}</div>
-          )
+        <div className={styles.content}>
+          {hasTitle ? (
+            <>
+              <div className={styles.title}>{title}</div>
+              {body !== undefined && body !== null && body !== "" && (
+                <div className={styles.description}>{body}</div>
+              )}
+            </>
+          ) : (
+            body !== undefined && body !== null && body !== "" && (
+              <div className={styles.body}>{body}</div>
+            )
+          )}
+        </div>
+
+        {action && <div className={styles.action}>{action}</div>}
+
+        {closable && (
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close"
+            onClick={handleClose}
+          >
+            {closeIcon ?? <DismissRegular />}
+          </button>
         )}
       </div>
-
-      {action && <div className={styles.action}>{action}</div>}
-
-      {closable && (
-        <button
-          type="button"
-          className={styles.close}
-          aria-label="Close"
-          onClick={handleClose}
-        >
-          {closeIcon ?? <DismissRegular />}
-        </button>
-      )}
     </div>
   );
 }
