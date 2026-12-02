@@ -53,6 +53,7 @@ import TreeSelect from "./demos/components/TreeSelect";
 import Upload from "./demos/components/Upload";
 import Watermark from "./demos/components/Watermark";
 import ColorPicker from "./demos/components/ColorPicker";
+import Timeline from "./demos/components/Timeline";
 
 interface DemoEntry {
   path: string;
@@ -106,6 +107,7 @@ const demos: DemoEntry[] = [
   { path: "/upload", title: "Upload", icon: "📤" },
   { path: "/watermark", title: "Watermark", icon: "💧" },
   { path: "/color-picker", title: "ColorPicker", icon: "🎨" },
+  { path: "/timeline", title: "Timeline", icon: "⏱️" },
 ];
 
 function Home() {
@@ -210,6 +212,7 @@ export default function App() {
           <Route path="/upload" element={<Upload />} />
           <Route path="/watermark" element={<Watermark />} />
           <Route path="/color-picker" element={<ColorPicker />} />
+          <Route path="/timeline" element={<Timeline />} />
         </Routes>
       </Layout>
     </BrowserRouter>

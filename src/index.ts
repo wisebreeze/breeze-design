@@ -126,6 +126,8 @@ export type { WatermarkProps } from "./Watermark";
 export { Watermark } from "./Watermark";
 export type { BreezeColor, BreezeColorFormat, BreezeColorValue, BreezeGradientStop, ColorPickerSize, ColorPickerAppearance, ColorPickerProps } from "./ColorPicker";
 export { ColorPicker } from "./ColorPicker";
+export type { TimelineStatus, TimelineMode, TimelineItem, TimelineProps } from "./Timeline";
+export { Timeline } from "./Timeline";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
