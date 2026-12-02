@@ -177,15 +177,20 @@ const useStyles = makeStyles({
     gridTemplateRows: "1fr",
     opacity: 1,
   },
+  // Grid row owns the clip; the padded inner box is the row content, so its
+  // padding collapses together with the row instead of leaving a gap at 0fr.
   contentInner: {
     minHeight: "0",
+    overflow: "hidden",
+  },
+  contentBody: {
     padding: "4px 12px 16px",
     color: breeze.color.text2,
     fontSize: breeze.text.sm,
     lineHeight: 1.6,
   },
-  contentInnerSm: { padding: "2px 8px 12px" },
-  contentInnerLg: { padding: "8px 16px 20px" },
+  contentBodySm: { padding: "2px 8px 12px" },
+  contentBodyLg: { padding: "8px 16px 20px" },
 });
 
 function toList(v: string | string[] | undefined): string[] {
@@ -223,7 +228,7 @@ export function Collapse({
   };
 
   const sizeHeader = size === "sm" ? styles.headerSm : size === "lg" ? styles.headerLg : undefined;
-  const sizeContent = size === "sm" ? styles.contentInnerSm : size === "lg" ? styles.contentInnerLg : undefined;
+  const sizeContent = size === "sm" ? styles.contentBodySm : size === "lg" ? styles.contentBodyLg : undefined;
 
   return (
     <div
@@ -333,8 +338,10 @@ function CollapsePanel({
           onTransitionEnd={handleTransitionEnd}
           aria-hidden={!open}
         >
-          <div className={[styles.contentInner, sizeContent].filter(Boolean).join(" ")}>
-            {item.children}
+          <div className={styles.contentInner}>
+            <div className={[styles.contentBody, sizeContent].filter(Boolean).join(" ")}>
+              {item.children}
+            </div>
           </div>
         </div>
       )}
