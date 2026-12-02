@@ -44,7 +44,6 @@ import Tooltip from "./demos/components/Tooltip";
 import Transfer from "./demos/components/Transfer";
 import TreeSelect from "./demos/components/TreeSelect";
 import Upload from "./demos/components/Upload";
-import TabsSegmented from "./demos/TabsSegmented";
 
 interface DemoEntry {
   path: string;
@@ -89,7 +88,6 @@ const demos: DemoEntry[] = [
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
   { path: "/upload", title: "Upload", icon: "📤" },
-  { path: "/tabs-segmented", title: "Tabs & Segmented (full)", icon: "🧪" },
 ];
 
 function Home() {
@@ -185,7 +183,6 @@ export default function App() {
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/tree-select" element={<TreeSelect />} />
           <Route path="/upload" element={<Upload />} />
-          <Route path="/tabs-segmented" element={<TabsSegmented />} />
         </Routes>
       </Layout>
     </BrowserRouter>
