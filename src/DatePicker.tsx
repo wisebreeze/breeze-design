@@ -432,14 +432,14 @@ function CalendarPanel({
 
   // ── Navigation ─────────────────────────────────────────────────────
   const goPrev = useCallback(() => {
-    if (picker === "quarter") onViewDateChange(viewDate.subtract(1, "quarter"));
+    if (picker === "quarter") onViewDateChange(viewDate.subtract(1, "year"));
     else if (panelMode === "date") onViewDateChange(viewDate.subtract(1, "month"));
     else if (panelMode === "month") onViewDateChange(viewDate.subtract(1, "year"));
     else onViewDateChange(viewDate.subtract(10, "year"));
   }, [panelMode, picker, viewDate, onViewDateChange]);
 
   const goNext = useCallback(() => {
-    if (picker === "quarter") onViewDateChange(viewDate.add(1, "quarter"));
+    if (picker === "quarter") onViewDateChange(viewDate.add(1, "year"));
     else if (panelMode === "date") onViewDateChange(viewDate.add(1, "month"));
     else if (panelMode === "month") onViewDateChange(viewDate.add(1, "year"));
     else onViewDateChange(viewDate.add(10, "year"));
@@ -507,7 +507,7 @@ function CalendarPanel({
       <div style={{ width: "280px" }}>
         <div className={styles.header}>
           <button type="button" className={styles.headerBtn} onClick={goPrev}><ChevronLeftRegular fontSize={14} /></button>
-          <span className={styles.headerLabel}>{viewDate.year()} Q{viewDate.quarter()}</span>
+          <span className={styles.headerLabel}>{viewDate.year()}</span>
           <button type="button" className={styles.headerBtn} onClick={goNext}><ChevronRightRegular fontSize={14} /></button>
         </div>
         <div className={styles.monthGrid}>
