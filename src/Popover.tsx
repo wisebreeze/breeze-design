@@ -183,14 +183,24 @@ const useStyles = makeStyles({
     marginBottom: "6px",
     color: breeze.color.text,
   },
+  // Two nested squares per arrow: the outer one keeps the border, the inner
+  // filled one sits 1px in and covers it, so the visible triangle reads as a
+  // bordered point while its base edge merges into the bubble.
   arrow: {
     position: "absolute",
     width: `${ARROW_SIZE * 2}px`,
     height: `${ARROW_SIZE * 2}px`,
+    pointerEvents: "none",
+  },
+  arrowBorder: {
+    position: "absolute",
+    inset: 0,
+    backgroundColor: breeze.color.stroke,
+  },
+  arrowFill: {
+    position: "absolute",
+    inset: "1.5px",
     backgroundColor: breeze.color.elevated,
-    border: `1px solid ${breeze.color.stroke}`,
-    transform: "rotate(45deg)",
-    // Per-side clipPath trims the diamond to the two edges that face out.
   },
 });
 
@@ -315,19 +325,36 @@ export function Popover({
     triggerProps.onMouseLeave = () => { hoverTimer.current = window.setTimeout(hide, 80); };
   }
 
-  // The diamond's own clip trims the hidden half of the rotated square; the
-  // distance is y-only because clip-path runs after the rotation.
-  const arrowStyle = (): CSSProperties => {
-    if (!position) return {};
-    switch (position.side) {
+  // A 45deg point must travel sqrt(2)*ARROW_SIZE to reach the bubble edge;
+  // the shape's clip is authored in the outer square so it needs no rotate.
+  const tip = Math.round(ARROW_SIZE * Math.SQRT2);
+  const arrowPlacement = (): CSSProperties => {
+    switch (position?.side) {
       case "top":
-        return { bottom: `-${ARROW_SIZE}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px`, clipPath: `polygon(0 ${ARROW_SIZE + 4}px, 100% ${ARROW_SIZE + 4}px, 100% ${ARROW_SIZE}px, 50% 0, 0 ${ARROW_SIZE}px)` };
+        return { bottom: `-${tip}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px` };
       case "bottom":
-        return { top: `-${ARROW_SIZE}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px`, clipPath: `polygon(0 ${ARROW_SIZE}px, 50% ${ARROW_SIZE * 2}px, 100% ${ARROW_SIZE}px, 100% 0, 0 0)` };
+        return { top: `-${tip}px`, left: "50%", marginLeft: `-${ARROW_SIZE}px` };
       case "left":
-        return { right: `-${ARROW_SIZE}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: `polygon(${ARROW_SIZE}px 0, ${ARROW_SIZE * 2}px 50%, ${ARROW_SIZE}px 100%, 0 100%, 0 0)` };
+        return { right: `-${tip}px`, top: "50%", marginTop: `-${ARROW_SIZE}px` };
       case "right":
-        return { left: `-${ARROW_SIZE}px`, top: "50%", marginTop: `-${ARROW_SIZE}px`, clipPath: `polygon(0 0, ${ARROW_SIZE}px 0, ${ARROW_SIZE * 2}px 50%, ${ARROW_SIZE}px 100%, 0 100%)` };
+        return { left: `-${tip}px`, top: "50%", marginTop: `-${ARROW_SIZE}px` };
+      default:
+        return {};
+    }
+  };
+  const arrowClip = (inset: number): string => {
+    const lo = inset;
+    const mid = ARROW_SIZE;
+    const hi = ARROW_SIZE * 2 - inset;
+    switch (position?.side) {
+      case "top":
+        return `polygon(${lo}px ${lo}px, ${mid}px ${hi}px, ${hi}px ${lo}px)`;
+      case "bottom":
+        return `polygon(${lo}px ${hi}px, ${mid}px ${lo}px, ${hi}px ${hi}px)`;
+      case "left":
+        return `polygon(${hi}px ${lo}px, ${lo}px ${mid}px, ${hi}px ${hi}px)`;
+      default:
+        return `polygon(${lo}px ${lo}px, ${hi}px ${mid}px, ${lo}px ${hi}px)`;
     }
   };
 
@@ -356,7 +383,12 @@ export function Popover({
               if (e.target === e.currentTarget && closing) setClosing(false);
             }}
           >
-            {arrow && <span className={styles.arrow} style={arrowStyle()} aria-hidden="true" />}
+            {arrow && position && (
+              <span className={styles.arrow} style={arrowPlacement()} aria-hidden="true">
+                <span className={styles.arrowBorder} style={{ clipPath: arrowClip(0) }} />
+                <span className={styles.arrowFill} style={{ clipPath: arrowClip(1.5) }} />
+              </span>
+            )}
             {title !== undefined && <div className={styles.title}>{title}</div>}
             {content}
           </div>,
