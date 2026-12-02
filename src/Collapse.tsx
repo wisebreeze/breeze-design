@@ -246,7 +246,6 @@ export function Collapse({
           sizeHeader={sizeHeader}
           sizeContent={sizeContent}
           divider={bordered && !ghost && i < items.length - 1}
-          last={i === items.length - 1}
           ghost={ghost}
           iconAtEnd={expandIconPosition === "end"}
           expandIcon={expandIcon}
@@ -265,7 +264,6 @@ function CollapsePanel({
   sizeHeader,
   sizeContent,
   divider,
-  last,
   ghost,
   iconAtEnd,
   expandIcon,
@@ -278,7 +276,6 @@ function CollapsePanel({
   sizeHeader: string | undefined;
   sizeContent: string | undefined;
   divider: boolean;
-  last: boolean;
   ghost: boolean;
   iconAtEnd: boolean;
   expandIcon: CollapseProps["expandIcon"];
@@ -309,13 +306,9 @@ function CollapsePanel({
 
   const hiddenByDestroy = destroyOnHidden && !mounted;
 
-  // The last panel has no sibling below it, so an expanded last panel draws
-  // its own bottom line to close the outer frame.
-  const closingLine = last && open && !ghost;
-
   return (
     <div
-      className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider, closingLine && styles.itemDivider].filter(Boolean).join(" ")}
+      className={[styles.item, ghost && styles.ghostItem, divider && styles.itemDivider].filter(Boolean).join(" ")}
     >
       <button
         type="button"
