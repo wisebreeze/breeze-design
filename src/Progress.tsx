@@ -156,12 +156,14 @@ const useStyles = makeStyles({
     bottom: "0",
     display: "flex",
     alignItems: "center",
-    paddingInline: "8px",
+    paddingRight: "8px",
     fontSize: breeze.text.xs,
     fontWeight: breeze.weight.semibold,
-    color: breeze.color.textOnBrand,
     whiteSpace: "nowrap",
     pointerEvents: "none",
+    transitionProperty: "left, color",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
   },
   valueText: {
     fontSize: breeze.text.sm,
@@ -423,10 +425,10 @@ function LineProgress({
           <span
             className={styles.valueInside}
             style={{
-              left: pct >= 50 ? undefined : "0",
-              right: pct >= 50 ? "0" : undefined,
-              justifyContent: pct >= 50 ? "flex-end" : "flex-start",
-              color: pct >= 50 ? breeze.color.textOnBrand : breeze.color.text,
+              // Sit just past the fill edge so the label stays on whichever
+              // background (brand fill or trail) is behind it at that spot.
+              left: `calc(${pct}% + 8px)`,
+              color: pct >= 90 ? breeze.color.text : breeze.color.textOnBrand,
             }}
           >
             {value}
