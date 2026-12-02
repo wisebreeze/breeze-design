@@ -61,6 +61,8 @@ export type { TooltipPlacement, TooltipProps } from "./Tooltip";
 export { Tooltip } from "./Tooltip";
 export type { PopoverPlacement, PopoverTriggerAction, PopoverProps } from "./Popover";
 export { Popover } from "./Popover";
+export type { DialogProps } from "./Dialog";
+export { Dialog } from "./Dialog";
 export type { TabOption, TabItem, TabsType, TabPlacement, TabsSize, TabsIndicator, TabsMore, TabsProps } from "./Tabs";
 export { Tabs } from "./Tabs";
 export type { LinkTone, LinkProps } from "./Link";
