@@ -31,6 +31,7 @@ import { makeStyles } from "@griffel/react";
 import { BreezeDate, breezeDate } from "./dateUtils";
 import { breeze } from "./tokens";
 import { Button } from "./Button";
+import { useAnchoredPanel } from "./useAnchoredPanel";
 import {
   ChevronDownRegular,
   DismissRegular,
@@ -366,20 +367,17 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
-    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const { placement, placeInitial } = useAnchoredPanel(triggerRef, panelRef, open);
     const [panelValue, setPanelValue] = useState<BreezeDate | null>(rawValue);
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
-      const el = triggerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      placeInitial();
       setClosing(false);
       setOpen(true);
       setPanelValue(rawValue ?? breezeDate().startOf("day"));
       onOpenChange?.(true);
-    }, [disabled, readOnly, rawValue, onOpenChange]);
+    }, [disabled, readOnly, rawValue, onOpenChange, placeInitial]);
 
     const closePanel = useCallback(() => {
       if (!open) return;
@@ -440,22 +438,6 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
       };
     }, [open, handleDismiss]);
 
-    useEffect(() => {
-      if (!open) return;
-      const update = () => {
-        const el = triggerRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-      };
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
-      };
-    }, [open]);
-
     useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
 
     const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
@@ -498,11 +480,11 @@ const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
           </div>
         </div>
 
-        {open && anchor && createPortal(
+        {open && placement && createPortal(
           <div
             ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
-            style={{ top: anchor.top, left: anchor.left }}
+            style={{ top: placement.top, left: placement.left }}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {presets && (
@@ -574,22 +556,19 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
-    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const { placement, placeInitial } = useAnchoredPanel(triggerRef, panelRef, open);
     const [panelStart, setPanelStart] = useState<BreezeDate | null>(rawValue?.[0] ?? null);
     const [panelEnd, setPanelEnd] = useState<BreezeDate | null>(rawValue?.[1] ?? null);
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
-      const el = triggerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      placeInitial();
       setClosing(false);
       setOpen(true);
       setPanelStart(rawValue?.[0] ?? breezeDate().startOf("day"));
       setPanelEnd(rawValue?.[1] ?? breezeDate().startOf("day"));
       onOpenChange?.(true);
-    }, [disabled, readOnly, rawValue, onOpenChange]);
+    }, [disabled, readOnly, rawValue, onOpenChange, placeInitial]);
 
     const closePanel = useCallback(() => {
       if (!open) return;
@@ -655,22 +634,6 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
       };
     }, [open, handleDismiss]);
 
-    useEffect(() => {
-      if (!open) return;
-      const update = () => {
-        const el = triggerRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-      };
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
-      };
-    }, [open]);
-
     useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
 
     const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
@@ -717,11 +680,11 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
           </div>
         </div>
 
-        {open && anchor && createPortal(
+        {open && placement && createPortal(
           <div
             ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined].filter(Boolean).join(" ")}
-            style={{ top: anchor.top, left: anchor.left }}
+            style={{ top: placement.top, left: placement.left }}
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", gap: "16px" }}>

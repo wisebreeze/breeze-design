@@ -45,6 +45,7 @@ import { breeze } from "./tokens";
 import { BreezeDate, breezeDate } from "./dateUtils";
 import { Button } from "./Button";
 import { TimePanel } from "./TimePicker";
+import { useAnchoredPanel } from "./useAnchoredPanel";
 import {
   ChevronDownRegular,
   ChevronLeftRegular,
@@ -694,23 +695,20 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     // ── UI state ──────────────────────────────────────────────────────
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
-    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const { placement, placeInitial } = useAnchoredPanel(triggerRef, panelRef, open);
     const [viewDate, setViewDate] = useState<BreezeDate>(() => selectedDates[0] ?? breezeDate());
     const [timeValue, setTimeValue] = useState<BreezeDate | null>(selectedDates[0] ?? null);
 
     // ── Open / close ──────────────────────────────────────────────────
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
-      const el = triggerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      placeInitial();
       setClosing(false);
       setOpen(true);
       setViewDate(selectedDates[0] ?? breezeDate());
       setTimeValue(selectedDates[0] ?? null);
       onOpenChange?.(true);
-    }, [disabled, readOnly, selectedDates, onOpenChange]);
+    }, [disabled, readOnly, selectedDates, onOpenChange, placeInitial]);
 
     const closePanel = useCallback(() => {
       if (!open) return;
@@ -802,23 +800,6 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
       };
     }, [open, handleDismiss]);
 
-    // ── Re-measure anchor on scroll ───────────────────────────────────
-    useEffect(() => {
-      if (!open) return;
-      const update = () => {
-        const el = triggerRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-      };
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
-      };
-    }, [open]);
-
     useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
 
     // ── Classes ───────────────────────────────────────────────────────
@@ -862,11 +843,11 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
           </div>
         </div>
 
-        {open && anchor && createPortal(
+        {open && placement && createPortal(
           <div
             ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
-            style={{ top: anchor.top, left: anchor.left }}
+            style={{ top: placement.top, left: placement.left }}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {presets && (
@@ -973,7 +954,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
-    const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
+    const { placement, placeInitial } = useAnchoredPanel(triggerRef, panelRef, open);
     const [viewDate, setViewDate] = useState<BreezeDate>(() => rawValue?.[0] ?? breezeDate());
     const [rangeStart, setRangeStart] = useState<BreezeDate | null>(rawValue?.[0] ?? null);
     const [rangeEnd, setRangeEnd] = useState<BreezeDate | null>(rawValue?.[1] ?? null);
@@ -982,10 +963,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
 
     const openPanel = useCallback(() => {
       if (disabled || readOnly) return;
-      const el = triggerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      placeInitial();
       setClosing(false);
       setOpen(true);
       setViewDate(rawValue?.[0] ?? breezeDate());
@@ -993,7 +971,7 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
       setRangeEnd(rawValue?.[1] ?? null);
       setSelectingEnd(false);
       onOpenChange?.(true);
-    }, [disabled, readOnly, rawValue, onOpenChange]);
+    }, [disabled, readOnly, rawValue, onOpenChange, placeInitial]);
 
     const closePanel = useCallback(() => {
       if (!open) return;
@@ -1073,22 +1051,6 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
       };
     }, [open, handleDismiss]);
 
-    useEffect(() => {
-      if (!open) return;
-      const update = () => {
-        const el = triggerRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        setAnchor({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-      };
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
-      };
-    }, [open]);
-
     useEffect(() => () => { if (closeAnimTimer.current) window.clearTimeout(closeAnimTimer.current); }, []);
 
     const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
@@ -1135,11 +1097,11 @@ export const RangePicker = forwardRef<HTMLDivElement, RangePickerProps>(
           </div>
         </div>
 
-        {open && anchor && createPortal(
+        {open && placement && createPortal(
           <div
             ref={panelRef}
             className={[styles.panel, closing ? styles.panelClosing : undefined, presets ? styles.panelWithPresets : undefined].filter(Boolean).join(" ")}
-            style={{ top: anchor.top, left: anchor.left }}
+            style={{ top: placement.top, left: placement.left }}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {presets && (
