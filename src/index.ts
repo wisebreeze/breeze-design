@@ -100,6 +100,8 @@ export type { BadgeStatus, BadgeSize, BadgeProps, RibbonPlacement, RibbonPresetC
 export { Badge } from "./Badge";
 export type { CarouselPlacement, CarouselEffect, CarouselProps } from "./Carousel";
 export { Carousel } from "./Carousel";
+export type { CollapseItem, CollapseSize, CollapseProps } from "./Collapse";
+export { Collapse } from "./Collapse";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
