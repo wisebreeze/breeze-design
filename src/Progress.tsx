@@ -191,7 +191,12 @@ const useStyles = makeStyles({
     color: breeze.color.text,
     lineHeight: 1.1,
   },
-  arc: { transitionProperty: "stroke-dashoffset, stroke", transitionDuration: breeze.duration.normal, transitionTimingFunction: breeze.ease.standard },
+  // Ring slices animate dash length while sweeping and fade out once empty.
+  arc: {
+    transitionProperty: "stroke-dasharray, stroke, opacity",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+  },
 });
 
 function gradientId(seed: string) {
@@ -533,6 +538,10 @@ function CircleProgress({
               key={i}
               className={styles.arc}
               {...arcProps}
+              // A slice that progress hasn't reached is marked by its trail
+              // segment, not by a stub of colour (a round cap would render the
+              // stub as a dot).
+              style={{ opacity: s.fill > 0 ? 1 : 0 }}
               stroke={s.color ?? stroke}
               strokeDasharray={`${Math.max(total * (s.length - capBleed * 2) * s.fill, 0)} ${total}`}
               strokeDashoffset={-total * s.start}
