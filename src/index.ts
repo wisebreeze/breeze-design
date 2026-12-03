@@ -132,6 +132,8 @@ export type { SkeletonShape, SkeletonProps } from "./Skeleton";
 export { Skeleton, SkeletonCard, SkeletonList, SkeletonImage } from "./Skeleton";
 export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
 export { Tree } from "./Tree";
+export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
+export { List } from "./List";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
