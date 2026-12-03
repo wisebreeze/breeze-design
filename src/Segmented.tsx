@@ -211,16 +211,23 @@ export function Segmented({
   }, [value]);
 
   useEffect(() => {
-    // Defer the first measurement by one frame so the indicator is
-    // positioned after the host layout settles (e.g. when the Segmented
-    // mounts inside a portalled panel that's still running its enter
-    // animation — measuring synchronously would read mid-animation rects
-    // and leave the indicator offset).
+    // The indicator is positioned by measuring the active segment's rect.
+    // When Segmented mounts inside a portalled panel with an enter
+    // animation (e.g. ColorPicker), the panel's size animates over ~150ms,
+    // so a single rAF measurement reads a mid-animation rect and leaves
+    // the indicator offset. We cover this with three strategies:
+    //   1. rAF — catches the next paint after mount.
+    //   2. ResizeObserver — fires on every size change during the animation.
+    //   3. A delayed re-measure after the animation duration — the final
+    //      safety net so the indicator lands in the right place once the
+    //      panel has fully settled.
     const raf = requestAnimationFrame(() => measureIndicator());
     const ro = new ResizeObserver(() => measureIndicator());
     if (scrollRef.current) ro.observe(scrollRef.current);
+    const fallback = window.setTimeout(() => measureIndicator(), 220);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(fallback);
       ro.disconnect();
     };
   }, [measureIndicator]);
