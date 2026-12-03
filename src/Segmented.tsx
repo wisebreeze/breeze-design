@@ -208,13 +208,16 @@ export function Segmented({
 
     // While the host panel runs its enter animation the segment widths
     // keep changing, so a single measurement leaves the indicator offset.
-    // Poll on every animation frame until the layout stabilises (two
-    // consecutive identical measurements), then stop — no fixed timer,
-    // no wasted frames after the animation ends.
+    // Poll on an interval until the layout stabilises (two consecutive
+    // identical measurements), with a hard 3s cap so we never spin
+    // forever. 100ms spacing is enough to track a ~150ms animation
+    // without burning a frame every 16ms.
     let prev = "";
     let stable = 0;
-    let raf = 0;
-    const poll = () => {
+    const start = Date.now();
+    const MAX_MS = 3000;
+    const INTERVAL = 100;
+    const id = window.setInterval(() => {
       const btn = segRefs.current.get(value);
       if (btn) {
         const sig = `${btn.offsetLeft}:${btn.offsetWidth}`;
@@ -226,14 +229,13 @@ export function Segmented({
         }
         measureIndicator();
       }
-      if (stable < 2) {
-        raf = requestAnimationFrame(poll);
+      if (stable >= 2 || Date.now() - start > MAX_MS) {
+        window.clearInterval(id);
       }
-    };
-    raf = requestAnimationFrame(poll);
+    }, INTERVAL);
 
     return () => {
-      cancelAnimationFrame(raf);
+      window.clearInterval(id);
       ro.disconnect();
     };
   }, [measureIndicator, value]);
