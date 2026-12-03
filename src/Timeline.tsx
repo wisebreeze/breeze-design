@@ -336,7 +336,7 @@ export function Timeline({
       // owns the rotation — so all status dots leave the same clearance
       // above them where the axis stops.
       inner = (
-        <span style={{ display: "inline-flex", transform: "scale(0.9)" }}>
+        <span style={{ display: "inline-flex", transform: "translate(1px, 1px) scale(0.9)" }}>
           <Spinner size="tiny" color="var(--breeze-brand)" />
         </span>
       );
