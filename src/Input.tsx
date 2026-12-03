@@ -540,6 +540,15 @@ const Input = forwardRef<
   }
 
   // ── Render ──────────────────────────────────────────────────────────
+  // Merge internal focus handlers with any caller-supplied ones so that
+  // `...rest` (which may carry onFocus/onBlur from a parent like Form) does
+  // not clobber the internal setFocused state that drives the focus ring.
+  const {
+    onFocus: restOnFocus,
+    onBlur: restOnBlur,
+    ...restWithoutFocus
+  } = rest;
+
   const sharedInputProps = {
     ref: setRefs,
     value,
@@ -549,9 +558,15 @@ const Input = forwardRef<
     disabled,
     readOnly,
     maxLength,
-    onFocus: () => setFocused(true),
-    onBlur: () => setFocused(false),
-    ...rest,
+    onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFocused(true);
+      (restOnFocus as ((e: unknown) => void) | undefined)?.(e);
+    },
+    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFocused(false);
+      (restOnBlur as ((e: unknown) => void) | undefined)?.(e);
+    },
+    ...restWithoutFocus,
   };
 
   return (
