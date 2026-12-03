@@ -292,6 +292,10 @@ export function Slider({
     // Only respond to primary pointer (left mouse / touch / pen).
     if (e.button !== 0 && e.pointerType === "mouse") return;
     e.preventDefault();
+    // Focus the track so keyboard navigation (arrows, Home, End) works
+    // immediately after a pointer drag. preventDefault above blocks the
+    // browser's default focus-on-pointerdown, so we focus manually.
+    (e.currentTarget as HTMLDivElement).focus();
     (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
     setDragging(true);
     const v = clientXToValue(e.clientX);

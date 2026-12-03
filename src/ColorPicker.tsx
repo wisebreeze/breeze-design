@@ -575,11 +575,10 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
           }}
           onPointerDown={disabled ? undefined : (e) => {
             e.stopPropagation();
-            e.preventDefault();
+            // Don't preventDefault here — it blocks the browser from
+            // focusing the element on pointerdown, which means keyboard
+            // shortcuts (Delete/Backspace) won't fire after a click.
             onSelect(i);
-            // Focus the handle so keyboard Delete works immediately
-            // after a click (pointerdown doesn't focus by default on
-            // non-button elements in all browsers).
             (e.currentTarget as HTMLElement).focus();
             const el = ref.current;
             if (!el) return;
