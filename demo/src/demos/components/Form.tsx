@@ -1,0 +1,242 @@
+import { useState } from "react";
+import {
+  Form,
+  FormItem,
+  Input,
+  Select,
+  Checkbox,
+  Radio,
+  Button,
+  Tag,
+  type FormLayout,
+  type FormVariant,
+} from "@breeze-design/react";
+
+function Section({ title, hint, children }: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      style={{
+        background: "var(--breeze-surface)",
+        border: "1px solid var(--breeze-stroke)",
+        borderRadius: "12px",
+        padding: "24px",
+        marginBottom: "24px",
+      }}
+    >
+      <h2
+        style={{
+          margin: "0 0 4px",
+          fontSize: "18px",
+          fontWeight: 600,
+          color: "var(--breeze-text)",
+        }}
+      >
+        {title}
+      </h2>
+      {hint && (
+        <p
+          style={{
+            margin: "0 0 20px",
+            fontSize: "13px",
+            color: "var(--breeze-text-2)",
+          }}
+        >
+          {hint}
+        </p>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export default function FormDemo() {
+  const [layout, setLayout] = useState<FormLayout>("horizontal");
+  const [variant, setVariant] = useState<FormVariant>("filled");
+  const [disabled, setDisabled] = useState(false);
+
+  return (
+    <div style={{ padding: "32px 24px", maxWidth: "900px", margin: "0 auto" }}>
+      <h1
+        style={{
+          margin: "0 0 8px",
+          fontSize: "28px",
+          fontWeight: 700,
+          color: "var(--breeze-text)",
+        }}
+      >
+        Form
+      </h1>
+      <p
+        style={{
+          margin: "0 0 32px",
+          fontSize: "15px",
+          color: "var(--breeze-text-2)",
+        }}
+      >
+        Data-entry form with validation, layout control, variant propagation,
+        and built-in submit / reset.
+      </p>
+
+      <Section title="Controls" hint="Switch the layout, variant, and disabled state for the form below.">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
+            Layout:
+            <select value={layout} onChange={(e) => setLayout(e.target.value as FormLayout)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--breeze-stroke)", background: "var(--breeze-card)", color: "var(--breeze-text)" }}>
+              <option value="horizontal">horizontal</option>
+              <option value="vertical">vertical</option>
+              <option value="inline">inline</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
+            Variant:
+            <select value={variant} onChange={(e) => setVariant(e.target.value as FormVariant)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--breeze-stroke)", background: "var(--breeze-card)", color: "var(--breeze-text)" }}>
+              <option value="filled">filled</option>
+              <option value="outline">outline</option>
+              <option value="underline">underline</option>
+            </select>
+          </label>
+          <Checkbox checked={disabled} onChange={(e) => setDisabled(e.target.checked)}>
+            Disabled
+          </Checkbox>
+        </div>
+      </Section>
+
+      <Section title="Registration form" hint="Required fields show a red asterisk. Submit triggers full validation; blur validates that field.">
+        <Form
+          layout={layout}
+          variant={variant}
+          disabled={disabled}
+          labelWidth={100}
+          initialValues={{ name: "", email: "", role: "dev", bio: "", agree: false }}
+          onFinish={(v) => alert("Submitted:\n" + JSON.stringify(v, null, 2))}
+          onFinishFailed={(errs) => console.log("failed", errs)}
+        >
+          <FormItem
+            name="name"
+            label="Name"
+            rules={[{ required: true, message: "Please enter your name" }]}
+          >
+            <Input placeholder="Your full name" />
+          </FormItem>
+
+          <FormItem
+            name="email"
+            label="Email"
+            rules={[
+              { required: true, message: "Email is required" },
+              { pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Invalid email format", trigger: "blur" },
+            ]}
+          >
+            <Input placeholder="you@example.com" />
+          </FormItem>
+
+          <FormItem
+            name="role"
+            label="Role"
+            rules={[{ required: true, message: "Pick a role" }]}
+          >
+            <Select
+              options={[
+                { value: "dev", label: "Developer" },
+                { value: "design", label: "Designer" },
+                { value: "pm", label: "Product Manager" },
+              ]}
+            />
+          </FormItem>
+
+          <FormItem
+            name="bio"
+            label="Bio"
+            rules={[{ max: 200, message: "Keep it under 200 characters", trigger: "blur" }]}
+          >
+            <Input multiline placeholder="Tell us about yourself" />
+          </FormItem>
+
+          <FormItem
+            name="agree"
+            label=" "
+            noLabel
+            rules={[
+              {
+                validator: (_v, all) => (all.agree ? undefined : "You must agree to continue"),
+                trigger: "submit",
+              },
+            ]}
+          >
+            <Checkbox>I agree to the terms and privacy policy</Checkbox>
+          </FormItem>
+
+          <FormItem name="actions" label=" " noLabel>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <Button type="submit" variant="primary">Register</Button>
+              <Button type="reset" variant="default">Reset</Button>
+            </div>
+          </FormItem>
+        </Form>
+      </Section>
+
+      <Section title="Inline login" hint="A compact inline form — label, control, and error on one row.">
+        <Form
+          layout="inline"
+          variant="outline"
+          initialValues={{ user: "", pass: "" }}
+          onFinish={(v) => alert("Login:\n" + JSON.stringify(v, null, 2))}
+        >
+          <FormItem
+            name="user"
+            label="User"
+            rules={[{ required: true, message: "Required" }]}
+          >
+            <Input placeholder="username" />
+          </FormItem>
+          <FormItem
+            name="pass"
+            label="Pass"
+            rules={[{ required: true, message: "Required" }]}
+          >
+            <Input type="password" placeholder="password" />
+          </FormItem>
+          <FormItem name="login" label=" " noLabel>
+            <Button type="submit" variant="primary">Log in</Button>
+          </FormItem>
+        </Form>
+      </Section>
+
+      <Section title="Grid layout" hint="Use the columns prop to arrange fields in a grid; fullSpan stretches a field across all columns.">
+        <Form
+          layout="vertical"
+          variant="filled"
+          columns={2}
+          initialValues={{ first: "", last: "", city: "", zip: "", note: "" }}
+          onFinish={(v) => alert("Saved:\n" + JSON.stringify(v, null, 2))}
+        >
+          <FormItem name="first" label="First name" rules={[{ required: true }]}>
+            <Input />
+          </FormItem>
+          <FormItem name="last" label="Last name" rules={[{ required: true }]}>
+            <Input />
+          </FormItem>
+          <FormItem name="city" label="City">
+            <Input />
+          </FormItem>
+          <FormItem name="zip" label="ZIP" rules={[{ pattern: /^\d{5,6}$/, message: "Invalid ZIP", trigger: "blur" }]}>
+            <Input />
+          </FormItem>
+          <FormItem name="note" label="Note" fullSpan>
+            <Input multiline placeholder="Optional note spanning the full width" />
+          </FormItem>
+          <FormItem name="save" label=" " noLabel fullSpan>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <Button type="submit" variant="primary">Save</Button>
+              <Button type="reset" variant="default">Reset</Button>
+            </div>
+          </FormItem>
+        </Form>
+      </Section>
+    </div>
+  );
+}

@@ -146,6 +146,8 @@ export type { ResultStatus, ResultAction, ResultProps } from "./Result";
 export { Result } from "./Result";
 export type { DrawerPlacement, DrawerProps } from "./Drawer";
 export { Drawer } from "./Drawer";
+export type { FormLayout, FormVariant, FormSize, FormTrigger, FormRule, FormProps, FormItemProps } from "./Form";
+export { Form, FormItem, useFormContext } from "./Form";
 export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
 export { Tree } from "./Tree";
 export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
