@@ -175,12 +175,6 @@ const useStyles = makeStyles({
     position: "fixed",
     pointerEvents: "auto",
   },
-  spotlightRing: {
-    position: "fixed",
-    pointerEvents: "none",
-    borderRadius: breeze.radius.md,
-    boxShadow: `0 0 0 1px color-mix(in srgb, ${breeze.color.brand} 45%, transparent)`,
-  },
   bubble: {
     position: "fixed",
     boxSizing: "border-box",
@@ -384,9 +378,6 @@ export function Tour({
       {masked && pieces.map((piece, i) => piece.width > 0 && piece.height > 0 && (
         <div key={i} className={styles.maskPiece} style={{ ...piece, backgroundColor: maskColor }} />
       ))}
-      {masked && hole && (
-        <div className={styles.spotlightRing} style={{ left: hole.left, top: hole.top, width: hole.right - hole.left, height: hole.bottom - hole.top }} />
-      )}
       <div
         ref={bubbleRef}
         role="dialog"
@@ -420,7 +411,7 @@ export function Tour({
           </span>
           <span className={styles.actions}>
             {current > 0 && (
-              <Button size="sm" variant="text" onClick={() => goTo(current - 1)}>Previous</Button>
+              <Button size="sm" variant="text" style={{ color: palette.color }} onClick={() => goTo(current - 1)}>Previous</Button>
             )}
             <Button size="sm" variant="primary" onClick={next}>
               {current === steps.length - 1 ? "Finish" : (step.nextButtonText ?? "Next")}
