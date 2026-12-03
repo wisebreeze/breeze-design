@@ -175,23 +175,6 @@ const useStyles = makeStyles({
     position: "fixed",
     pointerEvents: "auto",
   },
-  // Step changes glide; scroll/resize drop the transition so the overlay
-  // keeps up with the page instead of trailing behind it.
-  smoothMask: {
-    transitionProperty: "left, top, width, height",
-    transitionDuration: "260ms",
-    transitionTimingFunction: breeze.ease.standard,
-  },
-  smoothBubble: {
-    transitionProperty: "left, top",
-    transitionDuration: "260ms",
-    transitionTimingFunction: breeze.ease.standard,
-  },
-  smoothArrow: {
-    transitionProperty: "left, top",
-    transitionDuration: "260ms",
-    transitionTimingFunction: breeze.ease.standard,
-  },
   bubble: {
     position: "fixed",
     boxSizing: "border-box",
@@ -289,10 +272,9 @@ export function Tour({
 
   const open = openProp ?? innerOpen;
   const current = currentProp ?? innerCurrent;
-  // True for the render that first shows a new step, so the CSS transitions
-  // are already present when the new mask geometry is committed.
-  const prevStepRef = useRef(current);
-  const smooth = prevStepRef.current !== current;
+  const maskRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const arrowRef = useRef<HTMLSpanElement>(null);
+  const motionTimer = useRef<number | undefined>(undefined);
   const step = steps[Math.min(Math.max(current, 0), steps.length - 1)];
   const stepType = step?.type ?? type;
   const palette = PALETTE[stepType];
@@ -336,6 +318,27 @@ export function Tour({
     }
   }, [open, current, step]);
 
+  // Install the transition on the *existing* DOM nodes before the new
+  // geometry is committed. React class changes are too late — the browser
+  // has already applied the new coordinates by the time the class lands.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const ease = breeze.ease.standard;
+    maskRefs.current.forEach((el) => {
+      if (el) el.style.transition = `left 260ms ${ease}, top 260ms ${ease}, width 260ms ${ease}, height 260ms ${ease}`;
+    });
+    const bubbleMotion = `left 260ms ${ease}, top 260ms ${ease}`;
+    if (bubbleRef.current) bubbleRef.current.style.transition = bubbleMotion;
+    if (arrowRef.current) arrowRef.current.style.transition = bubbleMotion;
+    if (motionTimer.current !== undefined) window.clearTimeout(motionTimer.current);
+    motionTimer.current = window.setTimeout(() => {
+      maskRefs.current.forEach((el) => { if (el) el.style.transition = ""; });
+      if (bubbleRef.current) bubbleRef.current.style.transition = "";
+      if (arrowRef.current) arrowRef.current.style.transition = "";
+      motionTimer.current = undefined;
+    }, 320);
+  }, [open, current]);
+
   useLayoutEffect(() => {
     if (!open) { setPlaced(null); setSpot(null); return; }
     measure();
@@ -349,13 +352,19 @@ export function Tour({
   }, [open, !!placed, measure]);
 
   useEffect(() => {
-    prevStepRef.current = current;
     setPrevHover(false);
   }, [current]);
 
   useEffect(() => {
     if (!open) return;
-    const onScroll = () => measure();
+    const onScroll = () => {
+      // Keep up with the page instead of trailing behind it.
+      if (motionTimer.current !== undefined) window.clearTimeout(motionTimer.current);
+      maskRefs.current.forEach((el) => { if (el) el.style.transition = ""; });
+      if (bubbleRef.current) bubbleRef.current.style.transition = "";
+      if (arrowRef.current) arrowRef.current.style.transition = "";
+      measure();
+    };
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onScroll);
     return () => {
@@ -405,7 +414,8 @@ export function Tour({
       {masked && pieces.map((piece, i) => piece.width > 0 && piece.height > 0 && (
         <div
           key={i}
-          className={[styles.maskPiece, smooth ? styles.smoothMask : undefined].filter(Boolean).join(" ")}
+          ref={(el) => { maskRefs.current[i] = el; }}
+          className={styles.maskPiece}
           style={{ ...piece, backgroundColor: maskColor }}
         />
       ))}
@@ -415,7 +425,6 @@ export function Tour({
         aria-label={typeof step.title === "string" ? step.title : "Tour"}
         className={[
           styles.bubble,
-          smooth ? styles.smoothBubble : undefined,
           closing ? styles.bubbleClosing : undefined,
           className,
         ].filter(Boolean).join(" ")}
@@ -467,10 +476,7 @@ export function Tour({
           </span>
         </div>
         {showArrow && placed.arrow && (
-          <span
-            className={[styles.arrow, smooth ? styles.smoothArrow : undefined].filter(Boolean).join(" ")}
-            style={placed.arrow}
-          />
+          <span ref={arrowRef} className={styles.arrow} style={placed.arrow} />
         )}
         <button type="button" className={styles.close} aria-label="Close" onClick={close}>
           <DismissRegular />
