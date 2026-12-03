@@ -129,7 +129,7 @@ const useStyles = makeStyles({
     border: `2px solid ${breeze.color.brand}`,
     transform: "translate(-50%, -50%)",
     cursor: "grab",
-    transitionProperty: "width, height, border-color",
+    transitionProperty: "width, height, border-color, box-shadow",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
     "&:active": {
@@ -364,8 +364,9 @@ export function Slider({
     width: `${visualThumbSize}px`,
     height: `${visualThumbSize}px`,
     left: thumbInsetLeft,
-    // When the slider has focus, highlight the thumb with a white border.
-    ...(focused ? { borderColor: "#ffffff" } : {}),
+    // When the slider has focus, show a semi-transparent outer ring
+    // around the thumb (a focus halo) instead of recoloring the border.
+    ...(focused ? { boxShadow: `0 0 0 4px ${breeze.color.brandSoft}` } : {}),
   };
 
   const displayValue = formatValue
