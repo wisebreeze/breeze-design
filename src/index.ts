@@ -136,6 +136,8 @@ export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
 export { List } from "./List";
 export type { ToastType, ToastPlacement, ToastOptions, ToastApi, ToastProviderProps } from "./Toast";
 export { ToastProvider, useToast } from "./Toast";
+export type { DndDropZone, DndDragCandidate, DndActiveDrag, DndDropTarget, DndDropInfo, DndProviderProps } from "./DndProvider";
+export { DndProvider, useDndContext } from "./DndProvider";
 export {
   ChevronRightRegular,
   ChevronDownRegular,

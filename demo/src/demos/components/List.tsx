@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { List, type ListItem, type ListGroup } from "@breeze-design/react";
+import { List, DndProvider, type ListItem, type ListGroup, type ListDragInfo } from "@breeze-design/react";
 
 interface Msg {
   id: string;
@@ -160,8 +160,90 @@ function MailRow({ item }: { item: ListItem<Msg> }) {
   );
 }
 
+/** Cross-list DnD demo: two columns, drag cards between them. */
+function CrossListDemo() {
+  const [left, setLeft] = useState<ListItem<Msg>[]>(() => makeItems(4, 0));
+  const [right, setRight] = useState<ListItem<Msg>[]>(() => makeItems(4, 100));
+
+  const handleDrop = useCallback(
+    (info: ListDragInfo<Msg>) => {
+      const { sourceListId, targetListId, dragItem, targetItem, dropPosition } = info;
+      // Remove from source
+      if (sourceListId === "left") {
+        setLeft((prev) => prev.filter((it) => it.key !== dragItem.key));
+      } else {
+        setRight((prev) => prev.filter((it) => it.key !== dragItem.key));
+      }
+      // Insert into target
+      const insert = (arr: ListItem<Msg>[]) => {
+        const next = arr.filter((it) => it.key !== dragItem.key);
+        const targetIdx = next.findIndex((it) => it.key === targetItem.key);
+        if (targetIdx < 0) return [...next, dragItem];
+        const insertAt = dropPosition === "before" ? targetIdx : targetIdx + 1;
+        next.splice(insertAt, 0, dragItem);
+        return next;
+      };
+      if (targetListId === "left") {
+        setLeft((prev) => insert(prev));
+      } else {
+        setRight((prev) => insert(prev));
+      }
+    },
+    [],
+  );
+
+  const colStyle: React.CSSProperties = {
+    flex: 1,
+    height: "320px",
+    border: "1px solid var(--breeze-stroke)",
+    borderRadius: "8px",
+    overflow: "hidden",
+  };
+
+  const headerStyle: React.CSSProperties = {
+    padding: "8px 12px",
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "var(--breeze-text-2)",
+    backgroundColor: "var(--breeze-surface-2)",
+    borderBottom: "1px solid var(--breeze-stroke)",
+  };
+
+  return (
+    <DndProvider>
+      <div style={{ display: "flex", gap: "16px" }}>
+        <div style={colStyle}>
+          <div style={headerStyle}>Todo ({left.length})</div>
+          <div style={{ height: "calc(100% - 37px)" }}>
+            <List
+              id="left"
+              items={left}
+              draggable
+              onDrop={handleDrop}
+              estimatedItemSize={70}
+              renderItem={(item) => <MailRow item={item} />}
+            />
+          </div>
+        </div>
+        <div style={colStyle}>
+          <div style={headerStyle}>Done ({right.length})</div>
+          <div style={{ height: "calc(100% - 37px)" }}>
+            <List
+              id="right"
+              items={right}
+              draggable
+              onDrop={handleDrop}
+              estimatedItemSize={70}
+              renderItem={(item) => <MailRow item={item} />}
+            />
+          </div>
+        </div>
+      </div>
+    </DndProvider>
+  );
+}
+
 export default function ListDemo() {
-  // ── 1. Virtual list with variable heights + grouping + sticky headers ──
   const [items1, setItems1] = useState(() => makeItems(2000));
 
   // ── 2. Drag & drop reordering ──
@@ -237,18 +319,28 @@ export default function ListDemo() {
       </Section>
 
       <Section
-        title="Drag &amp; drop reordering"
-        hint="Drag a row and drop it before or after another row to reorder."
+        title="Drag & drop reordering"
+        hint="Drag a row and drop it before or after another row to reorder. Wrapped in <DndProvider> so the same setup enables cross-list moves."
       >
-        <div style={{ height: "360px", border: "1px solid var(--breeze-stroke)", borderRadius: "8px", overflow: "hidden" }}>
-          <List
-            items={items2}
-            renderItem={(item) => <MailRow item={item} />}
-            draggable
-            onDrop={handleDrop2}
-            estimatedItemSize={70}
-          />
-        </div>
+        <DndProvider>
+          <div style={{ height: "360px", border: "1px solid var(--breeze-stroke)", borderRadius: "8px", overflow: "hidden" }}>
+            <List
+              id="single"
+              items={items2}
+              renderItem={(item) => <MailRow item={item} />}
+              draggable
+              onDrop={handleDrop2}
+              estimatedItemSize={70}
+            />
+          </div>
+        </DndProvider>
+      </Section>
+
+      <Section
+        title="Cross-list drag & drop"
+        hint="Drag a card from one column to another. Each List has a unique id; the onDrop callback receives sourceListId and targetListId so you can move items between lists."
+      >
+        <CrossListDemo />
       </Section>
 
       <Section

@@ -39,6 +39,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { useDndContext } from "./DndProvider";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -69,10 +70,21 @@ export interface ListDragInfo<T = unknown> {
   targetItem: ListItem<T>;
   /** "before" | "after" the target item. */
   dropPosition: "before" | "after";
+  /** Id of the list the drag started from. Same as targetListId for
+   *  same-list reordering; different for cross-list moves. Requires a
+   *  wrapping <DndProvider>; null when no provider is present. */
+  sourceListId?: string;
+  /** Id of the list the drop landed on. */
+  targetListId?: string;
 }
 
 export interface ListProps<T = unknown> {
   items: ListItem<T>[];
+  /** Unique id for this list. Required for cross-list drag & drop
+   *  (used as the drop-zone identifier inside <DndProvider>). When
+   *  omitted, the list still supports same-list reordering via its
+   *  internal fallback drag handler. */
+  id?: string;
   /** Render each item. The index is the item's position in `items`. */
   renderItem: (item: ListItem<T>, index: number) => ReactNode;
   /** Fixed item size — when set, measurement is skipped. */
@@ -306,6 +318,7 @@ function findLastVisible(offsets: number[], hi: number, n: number): number {
 export function List<T = unknown>(props: ListProps<T>) {
   const {
     items,
+    id,
     renderItem,
     itemSize,
     estimatedItemSize = DEFAULT_ESTIMATED_SIZE,
@@ -329,6 +342,13 @@ export function List<T = unknown>(props: ListProps<T>) {
 
   const styles = useStyles();
 
+  // ── DnD context ──
+  // When wrapped in a <DndProvider>, the list registers as a drop zone
+  // and delegates drag handling to the provider (enabling cross-list
+  // moves). Without a provider we fall back to the internal same-list
+  // drag handler so the component stays usable standalone.
+  const dnd = useDndContext();
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
@@ -341,7 +361,7 @@ export function List<T = unknown>(props: ListProps<T>) {
   const [viewport, setViewport] = useState(0);
   const [measuredTick, setMeasuredTick] = useState(0);
 
-  // ── Drag state ──
+  // ── Drag state (internal fallback when no DndProvider) ──
   // dragKey: the item currently being dragged (null when idle). Drives
   //   the 0.4 opacity on the source row and the drop indicator on the
   //   hovered target.
@@ -641,6 +661,26 @@ export function List<T = unknown>(props: ListProps<T>) {
       // Only react to primary button (left click / touch / pen contact).
       if (e.button !== 0) return;
 
+      // When a DndProvider is present, delegate the drag start to the
+      // context so it can coordinate across lists. The context will
+      // own the ghost, hit-test, and onDrop dispatch.
+      if (dnd && id) {
+        const el = e.currentTarget as HTMLElement;
+        const rect = el.getBoundingClientRect();
+        dnd.startDragCandidate({
+          listId: id,
+          rowKey: row.key,
+          startX: e.clientX,
+          startY: e.clientY,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          sourceEl: el,
+        });
+        el.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // ── Internal fallback (no DndProvider) ──
       const el = e.currentTarget as HTMLElement;
       const rect = el.getBoundingClientRect();
       dragStateRef.current = {
@@ -659,8 +699,30 @@ export function List<T = unknown>(props: ListProps<T>) {
       // pointer leaves the row.
       el.setPointerCapture(e.pointerId);
     },
-    [draggable],
+    [draggable, dnd, id],
   );
+
+  // ── Register as a drop zone with the DndProvider ──
+  // The provider needs our scroll container ref (for hit-testing and
+  // auto-scroll) and a way to resolve a row's ListItem by key (for the
+  // onDrop callback). We re-register whenever rows change so the
+  // provider's getItem always sees the current item set.
+  useEffect(() => {
+    if (!dnd || !id || !draggable) return;
+    const unregister = dnd.register({
+      id,
+      el: scrollRef,
+      horizontal,
+      getItem: (rowKey: string) => {
+        const row = rows.find((r) => r.key === rowKey);
+        return row && row.kind === "item" ? row.item : null;
+      },
+      onDrop: (info) => {
+        onDrop?.(info as ListDragInfo<T>);
+      },
+    });
+    return unregister;
+  }, [dnd, id, draggable, rows, horizontal, onDrop]);
 
   // Global move handler — bound once, reads from dragStateRef.
   useEffect(() => {
@@ -845,22 +907,35 @@ export function List<T = unknown>(props: ListProps<T>) {
               row.kind === "header"
                 ? (row.group.headerSize ?? DEFAULT_HEADER_SIZE)
                 : (itemSize ?? row.item.size);
-            const isDragging = dragKey === row.key;
-            const isDropTarget = dropTarget?.key === row.key;
+
+            // When a DndProvider is present, drag state comes from the
+            // shared context (so cross-list drags highlight correctly).
+            // Otherwise fall back to the internal local drag state.
+            const ctxActive = dnd?.activeDrag;
+            const ctxDrop = dnd?.dropTarget;
+            const isDragging = ctxActive
+              ? ctxActive.listId === id && ctxActive.rowKey === row.key
+              : dragKey === row.key;
+            const isDropTarget = ctxDrop
+              ? ctxDrop.listId === id && ctxDrop.rowKey === row.key
+              : dropTarget?.key === row.key;
+            const activeDropTarget = ctxDrop
+              ? { pos: ctxDrop.pos }
+              : dropTarget;
 
             const rowClasses: string[] = [styles.row];
             if (row.kind === "header") rowClasses.push(styles.groupHeader);
             if (isDragging) rowClasses.push(styles.dragging);
-            if (isDropTarget && dropTarget) {
+            if (isDropTarget && activeDropTarget) {
               if (horizontal) {
                 rowClasses.push(
-                  dropTarget.pos === "before"
+                  activeDropTarget.pos === "before"
                     ? styles.dropIndicatorBeforeH
                     : styles.dropIndicatorAfterH,
                 );
               } else {
                 rowClasses.push(
-                  dropTarget.pos === "before"
+                  activeDropTarget.pos === "before"
                     ? styles.dropIndicatorBefore
                     : styles.dropIndicatorAfter,
                 );
