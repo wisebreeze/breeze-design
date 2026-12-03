@@ -58,20 +58,23 @@ const useStyles = makeStyles({
   },
   // The sweep: a wide translucent gradient band translated across the
   // block. Pinned to the block via absolute inset:0 so it works for any
-  // shape; border-radius inherits so circle/rect stay clipped.
+  // shape; border-radius inherits so circle/rect stay clipped. The peak
+  // color follows the theme via --breeze-skeleton-shimmer (dark tint in
+  // light mode, muted white in dark mode) so the sweep never looks like
+  // a harsh white flash on dark surfaces.
   sweep: {
     position: "absolute",
     inset: "0",
     backgroundImage:
-      "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)",
+      "linear-gradient(90deg, transparent 0%, var(--breeze-skeleton-shimmer) 50%, transparent 100%)",
     backgroundRepeat: "no-repeat",
     backgroundSize: "200% 100%",
     animationName: {
       "0%": { backgroundPosition: "100% 0" },
       "100%": { backgroundPosition: "-100% 0" },
     },
-    animationDuration: "1.4s",
-    animationTimingFunction: breeze.ease.standard,
+    animationDuration: "2.2s",
+    animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
     pointerEvents: "none",
   },
