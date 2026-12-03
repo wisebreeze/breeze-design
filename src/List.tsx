@@ -115,6 +115,12 @@ export interface ListProps<T = unknown> {
 const useStyles = makeStyles({
   wrapper: {
     position: "relative",
+    // Fill the parent so the absolute-positioned scroll container has a
+    // concrete height to anchor to. Without this the wrapper collapses
+    // to 0 (its only child is absolutely positioned and leaves the flow),
+    // the viewport measures 0, and no rows are ever rendered.
+    width: "100%",
+    height: "100%",
     fontFamily: breeze.font.family,
     fontSize: breeze.text.sm,
     color: breeze.color.text,
