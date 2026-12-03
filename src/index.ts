@@ -130,6 +130,8 @@ export type { TimelineStatus, TimelineMode, TimelineItem, TimelineProps } from "
 export { Timeline } from "./Timeline";
 export type { SkeletonShape, SkeletonProps } from "./Skeleton";
 export { Skeleton, SkeletonCard, SkeletonList, SkeletonImage } from "./Skeleton";
+export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
+export { Tree } from "./Tree";
 export {
   ChevronRightRegular,
   ChevronDownRegular,

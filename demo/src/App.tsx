@@ -55,6 +55,7 @@ import Watermark from "./demos/components/Watermark";
 import ColorPicker from "./demos/components/ColorPicker";
 import Timeline from "./demos/components/Timeline";
 import Skeleton from "./demos/components/Skeleton";
+import Tree from "./demos/components/Tree";
 
 interface DemoEntry {
   path: string;
@@ -110,6 +111,7 @@ const demos: DemoEntry[] = [
   { path: "/color-picker", title: "ColorPicker", icon: "🎨" },
   { path: "/timeline", title: "Timeline", icon: "⏱️" },
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
+  { path: "/tree", title: "Tree", icon: "🌳" },
 ];
 
 function Home() {
@@ -216,6 +218,7 @@ export default function App() {
           <Route path="/color-picker" element={<ColorPicker />} />
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/skeleton" element={<Skeleton />} />
+          <Route path="/tree" element={<Tree />} />
         </Routes>
       </Layout>
     </BrowserRouter>
