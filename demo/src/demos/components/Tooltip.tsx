@@ -21,6 +21,7 @@ export default function TooltipDemo() {
         <Row label="bottom"><Tooltip content="Tooltip below" placement="bottom"><span style={{ cursor: "help", textDecoration: "underline", color: "var(--breeze-text)" }}>Hover me</span></Tooltip></Row>
         <Row label="left"><Tooltip content="Tooltip on left" placement="left"><span style={{ cursor: "help", textDecoration: "underline", color: "var(--breeze-text)" }}>Hover me</span></Tooltip></Row>
         <Row label="right"><Tooltip content="Tooltip on right" placement="right"><span style={{ cursor: "help", textDecoration: "underline", color: "var(--breeze-text)" }}>Hover me</span></Tooltip></Row>
+        <Row label="no arrow"><Tooltip content="No pointing arrow" arrow={false}><span style={{ cursor: "help", textDecoration: "underline", color: "var(--breeze-text)" }}>Hover me</span></Tooltip></Row>
       </section>
     </div>
   );

@@ -77,6 +77,17 @@ export default function PopoverDemo() {
         </div>
       </Section>
 
+      <Section title="Arrow" hint="The triangle follows the trigger and can be turned off with arrow={false}.">
+        <div style={{ display: "flex", gap: "12px" }}>
+          <Popover placement="top" title="With arrow" content={<span>The arrow points at the trigger.</span>}>
+            <Button size="sm">With arrow</Button>
+          </Popover>
+          <Popover placement="top" arrow={false} title="No arrow" content={<span>No triangle on this bubble.</span>}>
+            <Button size="sm">No arrow</Button>
+          </Popover>
+        </div>
+      </Section>
+
       <Section title="Trigger actions" hint="Hover and right-click open the same bubble.">
         <div style={{ display: "flex", gap: "12px" }}>
           <Popover action="hover" content={<span>Opened on hover</span>}>

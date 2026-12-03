@@ -33,6 +33,13 @@ import {
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import {
+  ARROW_SIZE,
+  getArrowPosition,
+  getArrowStyle,
+  type ArrowPosition,
+  type ArrowSide,
+} from "./popupArrow";
 
 export type PopoverPlacement =
   | "top"
@@ -68,6 +75,8 @@ export interface PopoverProps {
   closeOnOutsideClick?: boolean;
   /** Close on Escape. Default true. */
   closeOnEscape?: boolean;
+  /** Show the triangle pointing at the trigger. Default true. */
+  arrow?: boolean;
   /** Minimum bubble width in px. */
   minWidth?: number;
   maxWidth?: number;
@@ -75,7 +84,7 @@ export interface PopoverProps {
   style?: CSSProperties;
 }
 
-const GAP = 8;
+const GAP_NO_ARROW = 8;
 const ANIM_MS = 140;
 
 type RectLike = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
@@ -87,22 +96,22 @@ interface Placed {
   origin: string;
 }
 
-function place(rect: RectLike, placement: PopoverPlacement): Placed {
+function place(rect: RectLike, placement: PopoverPlacement, gap: number): Placed {
   const cx = (rect.left + rect.right) / 2;
   const cy = (rect.top + rect.bottom) / 2;
   switch (placement) {
     case "top":
-      return { x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom" };
+      return { x: cx, y: rect.top - gap, transform: "translateX(-50%) translateY(-100%)", origin: "center bottom" };
     case "top-left":
-      return { x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom" };
+      return { x: rect.left + rect.width / 2, y: rect.top - gap, transform: "translateX(-50%) translateY(-100%)", origin: "left bottom" };
     case "top-right":
-      return { x: rect.left + rect.width / 2, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom" };
+      return { x: rect.left + rect.width / 2, y: rect.top - gap, transform: "translateX(-50%) translateY(-100%)", origin: "right bottom" };
     case "bottom":
-      return { x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)", origin: "center top" };
+      return { x: cx, y: rect.bottom + gap, transform: "translateX(-50%)", origin: "center top" };
     case "bottom-left":
-      return { x: rect.left, y: rect.bottom + GAP, transform: "none", origin: "left top" };
+      return { x: rect.left, y: rect.bottom + gap, transform: "none", origin: "left top" };
     case "bottom-right":
-      return { x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)", origin: "right top" };
+      return { x: rect.right, y: rect.bottom + gap, transform: "translateX(-100%)", origin: "right top" };
     case "left":
     case "left-top":
     case "left-bottom": {
@@ -110,7 +119,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "left" ? "translateX(-100%) translateY(-50%)"
         : placement === "left-top" ? "translateX(-100%)"
         : "translateX(-100%) translateY(-100%)";
-      return { x: rect.left - GAP, y, transform, origin: "right center" };
+      return { x: rect.left - gap, y, transform, origin: "right center" };
     }
     case "right":
     case "right-top":
@@ -119,7 +128,7 @@ function place(rect: RectLike, placement: PopoverPlacement): Placed {
       const transform = placement === "right" ? "translateY(-50%)"
         : placement === "right-top" ? "none"
         : "translateY(-100%)";
-      return { x: rect.right + GAP, y, transform, origin: "left center" };
+      return { x: rect.right + gap, y, transform, origin: "left center" };
     }
   }
 }
@@ -171,6 +180,7 @@ const useStyles = makeStyles({
     animationFillMode: "forwards",
     pointerEvents: "none",
   },
+  arrow: getArrowStyle(breeze.color.elevated, breeze.color.stroke),
   title: {
     fontWeight: breeze.weight.semibold,
     fontSize: breeze.text.sm,
@@ -190,6 +200,7 @@ export function Popover({
   onOpenChange,
   closeOnOutsideClick = true,
   closeOnEscape = true,
+  arrow = true,
   minWidth = 180,
   maxWidth,
   className,
@@ -199,6 +210,7 @@ export function Popover({
   const [innerOpen, setInnerOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [position, setPosition] = useState<{ left: number; top: number; transform: string; origin: string } | null>(null);
+  const [arrowPos, setArrowPos] = useState<ArrowPosition | null>(null);
   const triggerWrapRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -241,14 +253,33 @@ export function Popover({
     const bubble = bubbleRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const next = place(rect, placement);
-    if (bubble) {
-      const clamped = clamp(next, bubble.offsetWidth, bubble.offsetHeight);
-      setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin });
-    } else {
-      setPosition({ left: next.x, top: next.y, transform: next.transform, origin: next.origin });
+    const gap = arrow ? ARROW_SIZE / 2 : GAP_NO_ARROW;
+    const next = place(rect, placement, gap);
+    const w = bubble?.offsetWidth ?? 0;
+    const h = bubble?.offsetHeight ?? 0;
+    const clamped = bubble ? clamp(next, w, h) : next;
+
+    if (!arrow) {
+      setArrowPos(null);
+    } else if (bubble) {
+      const toLeft = clamped.transform.includes("translateX(-50%)") ? -w / 2
+        : clamped.transform.includes("translateX(-100%)") ? -w : 0;
+      const toTop = clamped.transform.includes("translateY(-100%)") ? -h
+        : clamped.transform.includes("translateY(-50%)") ? -h / 2 : 0;
+      const bubbleLeft = clamped.x + toLeft;
+      const bubbleTop = clamped.y + toTop;
+      const side: ArrowSide = placement.startsWith("top") ? "top"
+        : placement.startsWith("bottom") ? "bottom"
+        : placement.startsWith("left") ? "left" : "right";
+      setArrowPos(getArrowPosition(side, rect, {
+        left: bubbleLeft, top: bubbleTop,
+        right: bubbleLeft + w, bottom: bubbleTop + h,
+        width: w, height: h,
+      }));
     }
-  }, [placement]);
+
+    setPosition({ left: clamped.x, top: clamped.y, transform: clamped.transform, origin: clamped.origin });
+  }, [placement, arrow]);
 
   useEffect(() => {
     if (!open) { setPosition(null); return; }
@@ -326,6 +357,7 @@ export function Popover({
           >
             {title !== undefined && <div className={styles.title}>{title}</div>}
             {content}
+            {arrow && arrowPos && <span className={styles.arrow} style={arrowPos} />}
           </div>,
           document.body,
         )}

@@ -13,6 +13,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -20,6 +21,13 @@ import {
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import {
+  ARROW_SIZE,
+  getArrowPosition,
+  getArrowStyle,
+  type ArrowPosition,
+  type ArrowSide,
+} from "./popupArrow";
 
 export type TooltipPlacement =
   | "top"
@@ -42,9 +50,12 @@ export interface TooltipProps {
   showDelay?: number;
   /** Hide delay in ms. Default 100. */
   hideDelay?: number;
+  /** Show the triangle pointing at the trigger. Default true. */
+  arrow?: boolean;
 }
 
-const GAP = 4;
+const GAP_NO_ARROW = 4;
+const BUBBLE_BG = "rgba(28, 28, 28, 0.95)";
 const ANIM_MS = 120;
 
 /** A rect with the fields we need, so the caller can pass a DOMRect or a
@@ -65,26 +76,26 @@ interface Placed {
  * bubble's corresponding edge with the trigger's, keeping it inside the
  * viewport near screen edges.
  */
-function place(rect: RectLike, placement: TooltipPlacement): Placed {
+function place(rect: RectLike, placement: TooltipPlacement, gap: number): Placed {
   const cx = (rect.left + rect.right) / 2;
   const cy = (rect.top + rect.bottom) / 2;
   switch (placement) {
     case "top":
-      return { x: cx, y: rect.top - GAP, transform: "translateX(-50%) translateY(-100%)" };
+      return { x: cx, y: rect.top - gap, transform: "translateX(-50%) translateY(-100%)" };
     case "top-left":
-      return { x: rect.left, y: rect.top - GAP, transform: "translateY(-100%)" };
+      return { x: rect.left, y: rect.top - gap, transform: "translateY(-100%)" };
     case "top-right":
-      return { x: rect.right, y: rect.top - GAP, transform: "translateX(-100%) translateY(-100%)" };
+      return { x: rect.right, y: rect.top - gap, transform: "translateX(-100%) translateY(-100%)" };
     case "bottom":
-      return { x: cx, y: rect.bottom + GAP, transform: "translateX(-50%)" };
+      return { x: cx, y: rect.bottom + gap, transform: "translateX(-50%)" };
     case "bottom-left":
-      return { x: rect.left, y: rect.bottom + GAP, transform: "none" };
+      return { x: rect.left, y: rect.bottom + gap, transform: "none" };
     case "bottom-right":
-      return { x: rect.right, y: rect.bottom + GAP, transform: "translateX(-100%)" };
+      return { x: rect.right, y: rect.bottom + gap, transform: "translateX(-100%)" };
     case "left":
-      return { x: rect.left - GAP, y: cy, transform: "translateX(-100%) translateY(-50%)" };
+      return { x: rect.left - gap, y: cy, transform: "translateX(-100%) translateY(-50%)" };
     case "right":
-      return { x: rect.right + GAP, y: cy, transform: "translateY(-50%)" };
+      return { x: rect.right + gap, y: cy, transform: "translateY(-50%)" };
   }
 }
 
@@ -100,7 +111,7 @@ const useStyles = makeStyles({
     fontSize: breeze.text.xs,
     lineHeight: "16px",
     color: "#ffffff",
-    backgroundColor: "rgba(28, 28, 28, 0.95)",
+    backgroundColor: BUBBLE_BG,
     boxShadow: breeze.shadow.md,
     pointerEvents: "none",
     whiteSpace: "nowrap",
@@ -118,6 +129,7 @@ const useStyles = makeStyles({
     animationTimingFunction: breeze.ease.out,
   },
   // Exit animation: reverse of the enter.
+  arrow: getArrowStyle(BUBBLE_BG, BUBBLE_BG),
   tooltipClosing: {
     animationName: {
       "0%": { opacity: "1", transform: "var(--tt-transform) scale(1)" },
@@ -135,15 +147,18 @@ export function Tooltip({
   placement = "top",
   showDelay = 150,
   hideDelay = 100,
+  arrow = true,
 }: TooltipProps) {
   const styles = useStyles();
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
   const [placed, setPlaced] = useState<Placed>({ x: 0, y: 0, transform: "none" });
+  const [arrowPos, setArrowPos] = useState<ArrowPosition | null>(null);
   const showTimer = useRef<number | undefined>(undefined);
   const hideTimer = useRef<number | undefined>(undefined);
   const closeTimer = useRef<number | undefined>(undefined);
   const triggerRef = useRef<HTMLSpanElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
 
   const clearShow = useCallback(() => {
     if (showTimer.current !== undefined) {
@@ -172,10 +187,10 @@ export function Tooltip({
     showTimer.current = window.setTimeout(() => {
       const el = triggerRef.current;
       if (!el) return;
-      setPlaced(place(el.getBoundingClientRect(), placement));
+      setPlaced(place(el.getBoundingClientRect(), placement, arrow ? ARROW_SIZE / 2 : GAP_NO_ARROW));
       setVisible(true);
     }, showDelay);
-  }, [clearHide, visible, placement, showDelay]);
+  }, [clearHide, visible, placement, showDelay, arrow]);
 
   const handleLeave = useCallback(() => {
     clearShow();
@@ -190,6 +205,19 @@ export function Tooltip({
       }, ANIM_MS);
     }, hideDelay);
   }, [clearShow, visible, hideDelay]);
+
+  // The arrow tracks the trigger centre inside the bubble, which is only
+  // measurable once the bubble is in the DOM.
+  useLayoutEffect(() => {
+    if (!visible || !arrow) { setArrowPos(null); return; }
+    const trigger = triggerRef.current?.getBoundingClientRect();
+    const bubble = bubbleRef.current?.getBoundingClientRect();
+    if (!trigger || !bubble) return;
+    const side: ArrowSide = placement.startsWith("top") ? "top"
+      : placement.startsWith("bottom") ? "bottom"
+      : placement === "left" ? "left" : "right";
+    setArrowPos(getArrowPosition(side, trigger, bubble));
+  }, [visible, arrow, placement, placed]);
 
   useEffect(() => {
     return () => {
@@ -212,6 +240,7 @@ export function Tooltip({
       {visible &&
         createPortal(
           <div
+            ref={bubbleRef}
             className={`${styles.tooltip}${closing ? ` ${styles.tooltipClosing}` : ""}`}
             style={{
               left: placed.x,
@@ -220,6 +249,7 @@ export function Tooltip({
             } as React.CSSProperties}
           >
             {content}
+            {arrow && arrowPos && <span className={styles.arrow} style={arrowPos} />}
           </div>,
           document.body,
         )}
