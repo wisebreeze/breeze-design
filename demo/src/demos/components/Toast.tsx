@@ -55,13 +55,20 @@ const btnRow: React.CSSProperties = {
   alignItems: "center",
 };
 
-/** Inner app that consumes the toast API. */
-function ToastDemoInner() {
-  const toast = useToast();
-  const [placement, setPlacement] = useState<ToastPlacement>("top-right");
+const PLACEMENT_OPTIONS = [
+  { label: "↖", value: "top-left" },
+  { label: "↑", value: "top" },
+  { label: "↗", value: "top-right" },
+  { label: "↙", value: "bottom-left" },
+  { label: "↓", value: "bottom" },
+  { label: "↘", value: "bottom-right" },
+];
 
+/** Status / rich content / stacking — all share one fixed-placement provider. */
+function FixedPlacementDemos() {
+  const toast = useToast();
   return (
-    <div>
+    <>
       <Section
         title="Status variants"
         hint="Six built-in types: default, info, success, warning, error, loading. Each carries a matching icon and accent color on the left border."
@@ -169,46 +176,58 @@ function ToastDemoInner() {
           </Button>
         </div>
       </Section>
+    </>
+  );
+}
 
-      <Section
-        title="Placement"
-        hint="Change the stack position. The provider controls this globally; new toasts appear in the selected corner."
+/** Placement demo — owns its own provider so switching placement only
+ *  affects this section's toasts, not the rest of the page. */
+function PlacementDemo() {
+  const [placement, setPlacement] = useState<ToastPlacement>("top-right");
+  return (
+    <Section
+      title="Placement"
+      hint="Pick a corner/edge, then fire a toast. Each placement re-mounts a local provider so the toast appears exactly where selected."
+    >
+      <div style={{ ...btnRow, marginBottom: "16px" }}>
+        <Segmented
+          value={placement}
+          onChange={(v) => setPlacement(v as ToastPlacement)}
+          options={PLACEMENT_OPTIONS}
+        />
+        <span style={{ fontSize: "13px", color: "var(--breeze-text-3)" }}>
+          Current: {placement}
+        </span>
+      </div>
+      {/* key forces remount when placement changes so the provider picks
+          up the new value cleanly. */}
+      <ToastProvider
+        key={placement}
+        placement={placement}
+        maxCount={5}
+        duration={4000}
+        showProgress
+        gap={12}
+        offset={24}
       >
-        <div style={{ ...btnRow, marginBottom: "16px" }}>
-          <Segmented
-            value={placement}
-            onChange={(v) => setPlacement(v as ToastPlacement)}
-            options={[
-              { label: "↖", value: "top-left" },
-              { label: "↑", value: "top" },
-              { label: "↗", value: "top-right" },
-              { label: "↙", value: "bottom-left" },
-              { label: "↓", value: "bottom" },
-              { label: "↘", value: "bottom-right" },
-            ]}
-          />
-          <span style={{ fontSize: "13px", color: "var(--breeze-text-3)" }}>
-            Current: {placement}
-          </span>
-        </div>
-        <p style={{ fontSize: "13px", color: "var(--breeze-text-3)", margin: "0 0 12px" }}>
-          Note: placement is set on the provider. To preview a different
-          corner, select it above and fire a toast — the demo re-mounts the
-          provider with the new placement.
-        </p>
-        <div style={btnRow}>
-          <Button onClick={() => toast.info(`Toast at ${placement}`)}>
-            Fire at {placement}
-          </Button>
-        </div>
-      </Section>
+        <PlacementDemoInner placement={placement} />
+      </ToastProvider>
+    </Section>
+  );
+}
+
+function PlacementDemoInner({ placement }: { placement: ToastPlacement }) {
+  const toast = useToast();
+  return (
+    <div style={btnRow}>
+      <Button onClick={() => toast.info(`Toast at ${placement}`)}>
+        Fire at {placement}
+      </Button>
     </div>
   );
 }
 
 export default function ToastDemo() {
-  const [placement, setPlacement] = useState<ToastPlacement>("top-right");
-
   return (
     <div style={{ padding: "32px 24px", maxWidth: "900px", margin: "0 auto" }}>
       <h1
@@ -232,37 +251,20 @@ export default function ToastDemo() {
         auto-dismiss, pause-on-hover, and six placements.
       </p>
 
-      <div style={{ ...btnRow, marginBottom: "24px" }}>
-        <span style={{ fontSize: "13px", color: "var(--breeze-text-3)" }}>
-          Provider placement:
-        </span>
-        <Segmented
-          value={placement}
-          onChange={(v) => setPlacement(v as ToastPlacement)}
-          options={[
-            { label: "↖", value: "top-left" },
-            { label: "↑", value: "top" },
-            { label: "↗", value: "top-right" },
-            { label: "↙", value: "bottom-left" },
-            { label: "↓", value: "bottom" },
-            { label: "↘", value: "bottom-right" },
-          ]}
-        />
-      </div>
-
-      {/* key forces remount when placement changes so the provider picks
-          up the new value cleanly. */}
+      {/* Fixed top-right provider for the first three sections. */}
       <ToastProvider
-        key={placement}
-        placement={placement}
+        placement="top-right"
         maxCount={5}
         duration={4000}
         showProgress
         gap={12}
         offset={24}
       >
-        <ToastDemoInner />
+        <FixedPlacementDemos />
       </ToastProvider>
+
+      {/* Placement section owns its own provider. */}
+      <PlacementDemo />
     </div>
   );
 }
