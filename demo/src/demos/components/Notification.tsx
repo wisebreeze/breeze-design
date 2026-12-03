@@ -219,17 +219,16 @@ function ActionsDemo() {
   );
 }
 
-function PlacementDemo() {
-  const [placement, setPlacement] = useState<NotificationPlacement>("bottom-right");
+function PlacementDemoInner({
+  placement,
+  setPlacement,
+  placements,
+}: {
+  placement: NotificationPlacement;
+  setPlacement: (p: NotificationPlacement) => void;
+  placements: NotificationPlacement[];
+}) {
   const notify = useNotification();
-  const placements: NotificationPlacement[] = [
-    "top-left",
-    "top",
-    "top-right",
-    "bottom-left",
-    "bottom",
-    "bottom-right",
-  ];
   return (
     <Section title="Placement" hint="Notifications stack from any of the six corners/edges.">
       <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center", marginBottom: "16px" }}>
@@ -255,6 +254,23 @@ function PlacementDemo() {
         Fire at {placement}
       </Button>
     </Section>
+  );
+}
+
+function PlacementDemo() {
+  const [placement, setPlacement] = useState<NotificationPlacement>("bottom-right");
+  const placements: NotificationPlacement[] = [
+    "top-left",
+    "top",
+    "top-right",
+    "bottom-left",
+    "bottom",
+    "bottom-right",
+  ];
+  return (
+    <NotificationProvider placement={placement} maxCount={5} duration={4000} gap={12} offset={24}>
+      <PlacementDemoInner placement={placement} setPlacement={setPlacement} placements={placements} />
+    </NotificationProvider>
   );
 }
 
