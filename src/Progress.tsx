@@ -5,6 +5,9 @@
  *   - type: "line" (default) | "circle" | "dashboard"
  *   - status: "normal" | "active" (barber-pole) | "success" | "exception"
  *     — also derived automatically when percent reaches 100
+ *   - indeterminate: looping animation when the completion is unknown
+ *     (e.g. installing). Line shows a sweeping band; circle / dashboard
+ *     show a short arc that orbits the track.
  *   - strokeColor / trailColor overrides, or a { from, to } gradient
  *   - segments: split a single bar into coloured milestones
  *   - steps: render the track as N gapped cells that fill one by one
@@ -37,11 +40,17 @@ export interface ProgressGradient {
 }
 
 export interface ProgressProps {
-  /** Completion 0–100. Values outside are clamped. */
+  /** Completion 0–100. Values outside are clamped. Ignored when indeterminate. */
   percent?: number;
   type?: ProgressType;
   /** Visual state; "success" is implied at 100%. Default normal. */
   status?: ProgressStatus;
+  /**
+   * Indeterminate mode: the completion is unknown (e.g. an install in
+   * progress). The bar shows a looping sweep; the circle / dashboard
+   * shows a short arc that orbits the track. Overrides percent / status.
+   */
+  indeterminate?: boolean;
   /** Bar/gap thickness in px. Default 8 (circle default 6). */
   strokeWidth?: number;
   /** Circle / dashboard diameter in px. Default 120. */
@@ -150,6 +159,34 @@ const useStyles = makeStyles({
     animationIterationCount: "infinite",
     pointerEvents: "none",
   },
+  // Indeterminate line: a short band sweeps across the track, growing then
+  // shrinking so it reads as "something is happening" without a value.
+  indetBar: {
+    position: "absolute",
+    top: "0",
+    bottom: "0",
+    width: "40%",
+    borderRadius: breeze.radius.full,
+    animationName: {
+      "0%": { left: "-40%", right: "100%" },
+      "50%": { left: "30%", right: "30%" },
+      "100%": { left: "100%", right: "-40%" },
+    },
+    animationDuration: "1.6s",
+    animationTimingFunction: breeze.ease.standard,
+    animationIterationCount: "infinite",
+  },
+  // Indeterminate circle / dashboard: a short arc orbits the track.
+  indetArc: {
+    transformOrigin: "center",
+    animationName: {
+      "0%": { transform: "rotate(0deg)" },
+      "100%": { transform: "rotate(360deg)" },
+    },
+    animationDuration: "1.2s",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  },
   valueInside: {
     position: "absolute",
     top: "0",
@@ -219,6 +256,7 @@ export function Progress({
   percent = 0,
   type = "line",
   status = "normal",
+  indeterminate = false,
   strokeWidth,
   size = 120,
   strokeColor,
@@ -244,6 +282,7 @@ export function Progress({
       <LineProgress
         pct={pct}
         state={state}
+        indeterminate={indeterminate}
         strokeWidth={strokeWidth ?? 8}
         gradient={typeof strokeColor === "string" ? undefined : strokeColor}
         solidColor={typeof strokeColor === "string" ? strokeColor : undefined}
@@ -267,6 +306,7 @@ export function Progress({
     <CircleProgress
       pct={pct}
       state={state}
+      indeterminate={indeterminate}
       dashboard={type === "dashboard"}
       size={size}
       strokeWidth={strokeWidth ?? (type === "dashboard" ? 8 : 6)}
@@ -295,6 +335,7 @@ function stateColorValue(state: ProgressStatus, strokeColor: ProgressProps["stro
 interface BarProps {
   pct: number;
   state: ProgressStatus;
+  indeterminate: boolean;
   strokeWidth: number;
   gradient?: ProgressGradient;
   solidColor?: string;
@@ -326,7 +367,7 @@ function renderValue(pct: number, state: ProgressStatus, format: ProgressProps["
 }
 
 function LineProgress({
-  pct, state, strokeWidth, gradient, solidColor, trail, segments, steps,
+  pct, state, indeterminate, strokeWidth, gradient, solidColor, trail, segments, steps,
   valuePosition, valueGap, showInfo, format, rounded, className, style, styles, color,
 }: BarProps) {
   const fill = solidColor ?? color;
@@ -340,6 +381,28 @@ function LineProgress({
     backgroundColor: c,
     borderRadius: radius,
   });
+
+  // Indeterminate: a short band sweeps across the track. No value label.
+  if (indeterminate) {
+    return (
+      <div
+        className={[styles.root, className].filter(Boolean).join(" ")}
+        style={style}
+      >
+        <div
+          className={styles.track}
+          style={{ height: `${strokeWidth}px`, backgroundColor: trail, borderRadius: radius, overflow: "hidden" }}
+        >
+          <div
+            className={styles.indetBar}
+            style={gradient
+              ? { backgroundImage: `linear-gradient(90deg, ${gradient.from}, ${gradient.to})` }
+              : { backgroundColor: fill }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   // Steps: N gapped cells. Cell k fills fully for k < floor progress and
   // partially for the in-progress cell, so 3/5 reads as three solid cells.
@@ -446,7 +509,7 @@ function LineProgress({
 }
 
 function CircleProgress({
-  pct, state, dashboard, size, strokeWidth, gradient, solidColor, trail, segments, steps,
+  pct, state, indeterminate, dashboard, size, strokeWidth, gradient, solidColor, trail, segments, steps,
   valuePosition, valueGap, showInfo, format, rounded, className, style, styles, color,
 }: CircleProps) {
   const px = size;
@@ -470,6 +533,57 @@ function CircleProgress({
   // has to leave room for it inside each slice's share of the span.
   const minSlice = 0.06;
   const gap = parts > 0 ? Math.min(0.02 + capBleed * 2, Math.max(span / parts - minSlice, 0)) : 0;
+
+  const gid = gradientId(state === "exception" ? "err" : "ok");
+  const stroke = gradient ? `url(#${gid})` : solidColor ?? color;
+
+  // Arc geometry shared by the trail and every slice.
+  const arcProps = {
+    cx, cy, r: radius, fill: "none" as const, strokeWidth,
+    transform: `rotate(${rotate} ${cx} ${cy})`,
+    strokeLinecap: cap,
+  };
+
+  // Indeterminate: a short arc orbits the track. No value label.
+  if (indeterminate) {
+    // Arc length as a fraction of the span (≈25% of the visible track).
+    const arcFrac = 0.25;
+    const arcLen = Math.max(total * span * arcFrac - capBleed * 2 * total, 0);
+    return (
+      <div
+        className={[styles.root, styles.rootVertical, className].filter(Boolean).join(" ")}
+        style={{ width: "auto", ...style }}
+      >
+        <div className={styles.circleWrap} style={{ width: px, height: px }}>
+          <svg width={px} height={px} viewBox={`0 0 ${px} ${px}`} aria-hidden="true">
+            {gradient && (
+              <defs>
+                <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={gradient.from} />
+                  <stop offset="100%" stopColor={gradient.to} />
+                </linearGradient>
+              </defs>
+            )}
+            {/* Trail */}
+            <circle
+              {...arcProps}
+              stroke={trail}
+              strokeDasharray={`${Math.max(total * span - capBleed * 2 * total, 0)} ${total}`}
+              strokeDashoffset={-total * capBleed}
+            />
+            {/* Orbiting arc */}
+            <circle
+              className={styles.indetArc}
+              {...arcProps}
+              stroke={stroke}
+              strokeDasharray={`${arcLen} ${total}`}
+              strokeDashoffset={-total * capBleed}
+            />
+          </svg>
+        </div>
+      </div>
+    );
+  }
 
   let slices: { start: number; length: number; color?: string; fill: number }[];
   if (segments && segments.length > 0) {
@@ -498,18 +612,9 @@ function CircleProgress({
   }
 
   const value = renderValue(pct, state, format, showInfo);
-  const gid = gradientId(state === "exception" ? "err" : "ok");
-  const stroke = gradient ? `url(#${gid})` : solidColor ?? color;
 
   const gapPx = valueGap;
   const inline = valuePosition === "inside" || valuePosition === "above" || valuePosition === "below";
-
-  // Arc geometry shared by the trail and every slice.
-  const arcProps = {
-    cx, cy, r: radius, fill: "none" as const, strokeWidth,
-    transform: `rotate(${rotate} ${cx} ${cy})`,
-    strokeLinecap: cap,
-  };
 
   return (
     <div

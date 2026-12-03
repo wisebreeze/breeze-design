@@ -115,6 +115,20 @@ export default function ProgressDemo() {
         </div>
       </Section>
 
+      <Section title="Indeterminate" hint="Use when the completion is unknown (e.g. an install in progress). Line shows a sweeping band; circle / dashboard show an orbiting arc.">
+        <div style={rowStyle}>
+          <Progress indeterminate />
+          <Progress indeterminate strokeWidth={16} />
+          <Progress indeterminate strokeColor={{ from: "#0a6cff", to: "#a374f0" }} />
+        </div>
+        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start", marginTop: "16px" }}>
+          <Progress type="circle" indeterminate size={120} />
+          <Progress type="circle" indeterminate size={120} strokeWidth={10} />
+          <Progress type="dashboard" indeterminate size={120} />
+          <Progress type="dashboard" indeterminate size={120} strokeWidth={10} strokeColor={{ from: "#0a6cff", to: "#a374f0" }} />
+        </div>
+      </Section>
+
       <Section title="Colour & format" hint="Gradient stroke and a custom label formatter.">
         <div style={rowStyle}>
           <Progress percent={65} strokeColor={{ from: "#0a6cff", to: "#a374f0" }} />
