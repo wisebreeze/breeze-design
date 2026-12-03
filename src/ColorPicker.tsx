@@ -797,10 +797,16 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
     }, [rawValue, activeStop]);
 
     const setActiveColor = useCallback((c: BreezeColor) => {
+      // If the current color is fully transparent (e.g. after clear),
+      // picking a new color on the SV plane / hue bar / presets should
+      // make it opaque — otherwise the preview stays invisible even though
+      // the user just chose a color.
+      const wasCleared = rawValue.type === "solid" && rawValue.color.a === 0;
+      const next = wasCleared ? { ...c, a: c.a === 0 ? 1 : c.a } : c;
       if (rawValue.type === "solid") {
-        commit({ type: "solid", color: c });
+        commit({ type: "solid", color: next });
       } else {
-        const stops = rawValue.stops.map((s, i) => i === activeStop ? { ...s, color: c } : s);
+        const stops = rawValue.stops.map((s, i) => i === activeStop ? { ...s, color: next } : s);
         commit({ ...rawValue, stops });
       }
     }, [rawValue, activeStop, commit]);
