@@ -391,7 +391,12 @@ function DragReorderDemo() {
           field_c: "Gamma",
           field_d: "Delta",
         }}
-        onReorder={(newOrder) => setOrder(newOrder)}
+        onReorder={(newOrder) => {
+          // Only keep the draggable field names; the static submit row
+          // also carries data-form-field and must be excluded.
+          const draggable = ["field_a", "field_b", "field_c", "field_d"];
+          setOrder(newOrder.filter((n) => draggable.includes(n)));
+        }}
         onFinish={(v) => alert("Values:\n" + JSON.stringify(v, null, 2))}
       >
         {order.map((name) => (
