@@ -174,6 +174,20 @@ const useStyles = makeStyles({
 
   dragging: { opacity: "0.4" },
 
+  // Floating ghost that follows the pointer during a drag. Cloned from
+  // the source row's DOM, so it carries the row's exact appearance.
+  dragGhost: {
+    position: "fixed",
+    left: "0",
+    top: "0",
+    pointerEvents: "none",
+    zIndex: "9999",
+    opacity: "0.85",
+    boxShadow: breeze.shadow.lg,
+    borderRadius: breeze.radius.sm,
+    overflow: "hidden",
+  },
+
   loading: {
     position: "absolute",
     display: "flex",
@@ -322,18 +336,39 @@ export function List<T = unknown>(props: ListProps<T>) {
   const measuredRef = useRef<Map<string, number>>(new Map());
   const trackedEls = useRef<Map<string, HTMLElement>>(new Map());
   const loadingMoreRef = useRef(false);
-  const dragKeyRef = useRef<string | null>(null);
 
   const [scrollPos, setScrollPos] = useState(0);
   const [viewport, setViewport] = useState(0);
   const [measuredTick, setMeasuredTick] = useState(0);
+
+  // ── Drag state ──
+  // dragKey: the item currently being dragged (null when idle). Drives
+  //   the 0.4 opacity on the source row and the drop indicator on the
+  //   hovered target.
+  // dropTarget: { key, pos } of the row the pointer is hovering over,
+  //   with pos = "before" | "after" depending on which half of the row.
+  // The floating ghost is managed imperatively via dragStateRef (its
+  // position is updated on every pointermove without a React re-render).
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     key: string;
     pos: "before" | "after";
   } | null>(null);
 
-  dragKeyRef.current = dragKey;
+  // Refs that the global pointer listeners read/write. These avoid
+  // stale closures and let us start/stop the drag without re-binding
+  // the window listeners.
+  const dragStateRef = useRef<{
+    key: string;
+    row: Row<T>;
+    startX: number;
+    startY: number;
+    offsetX: number; // pointer offset within the row
+    offsetY: number;
+    active: boolean; // true once the move threshold is exceeded
+    ghostEl: HTMLElement | null;
+    autoScrollRaf: number;
+  } | null>(null);
 
   // ── Build flat row list (headers + items) ──
   const rows = useMemo(
@@ -527,63 +562,249 @@ export function List<T = unknown>(props: ListProps<T>) {
     [horizontal, onLoadMore, hasMore, loadMoreThreshold],
   );
 
-  // ── Drag & drop ──
-  const handleDragStart = useCallback(
-    (e: React.DragEvent, row: Row<T>) => {
+  // ── Drag & drop (pointer-events based, no H5 DnD) ──
+  //
+  // Flow:
+  //   1. pointerdown on a row → record the candidate (key, row, pointer
+  //      pos, offset within row). Don't start dragging yet.
+  //   2. pointermove (window) → if movement exceeds DRAG_THRESHOLD,
+  //      activate the drag: clone the row into a fixed-position ghost,
+  //      hide the source via opacity. On every move, update ghost
+  //      position, hit-test for the drop target, and auto-scroll near
+  //      the viewport edges.
+  //   3. pointerup (window) → if active, fire onDrop and tear down.
+  //
+  // This mirrors dnd-kit's sensor approach: a small activation threshold
+  // prevents accidental drags on click, and pointer events unify mouse
+  // + touch + pen.
+
+  const DRAG_THRESHOLD = 5; // px of movement before drag activates
+  const AUTO_SCROLL_EDGE = 40; // px from viewport edge that triggers auto-scroll
+  const AUTO_SCROLL_SPEED = 8; // px per frame
+
+  // Clean up ghost element and listeners on unmount.
+  useEffect(() => {
+    return () => {
+      const ds = dragStateRef.current;
+      if (ds?.ghostEl) ds.ghostEl.remove();
+      if (ds?.autoScrollRaf) cancelAnimationFrame(ds.autoScrollRaf);
+    };
+  }, []);
+
+  const cleanupDrag = useCallback(() => {
+    const ds = dragStateRef.current;
+    if (ds?.ghostEl) {
+      ds.ghostEl.remove();
+    }
+    if (ds?.autoScrollRaf) {
+      cancelAnimationFrame(ds.autoScrollRaf);
+    }
+    dragStateRef.current = null;
+    setDragKey(null);
+    setDropTarget(null);
+    document.body.style.userSelect = "";
+  }, []);
+
+  // Auto-scroll loop: runs while the pointer is near a viewport edge.
+  const startAutoScroll = useCallback(
+    (dir: 0 | 1 | -1) => {
+      const ds = dragStateRef.current;
+      if (!ds) return;
+      const el = scrollRef.current;
+      if (!el || dir === 0) {
+        if (ds.autoScrollRaf) cancelAnimationFrame(ds.autoScrollRaf);
+        ds.autoScrollRaf = 0;
+        return;
+      }
+      const step = () => {
+        const d = dragStateRef.current;
+        if (!d || !d.active) return;
+        const e = scrollRef.current;
+        if (!e) return;
+        if (horizontal) {
+          e.scrollLeft += dir * AUTO_SCROLL_SPEED;
+        } else {
+          e.scrollTop += dir * AUTO_SCROLL_SPEED;
+        }
+        d.autoScrollRaf = requestAnimationFrame(step);
+      };
+      if (ds.autoScrollRaf) cancelAnimationFrame(ds.autoScrollRaf);
+      ds.autoScrollRaf = requestAnimationFrame(step);
+    },
+    [horizontal],
+  );
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent, row: Row<T>) => {
       if (!draggable || row.kind !== "item") return;
       if (row.item.draggable === false) return;
-      setDragKey(row.key);
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", row.key);
+      // Only react to primary button (left click / touch / pen contact).
+      if (e.button !== 0) return;
+
+      const el = e.currentTarget as HTMLElement;
+      const rect = el.getBoundingClientRect();
+      dragStateRef.current = {
+        key: row.key,
+        row,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        active: false,
+        ghostEl: null,
+        autoScrollRaf: 0,
+      };
+
+      // Capture the pointer so we keep getting move events even if the
+      // pointer leaves the row.
+      el.setPointerCapture(e.pointerId);
     },
     [draggable],
   );
 
-  const handleDragOver = useCallback(
-    (e: React.DragEvent, row: Row<T>) => {
-      if (!draggable || !dragKeyRef.current || row.kind !== "item") return;
-      if (row.key === dragKeyRef.current) return;
-      if (row.item.droppable === false) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      const rect = e.currentTarget.getBoundingClientRect();
-      let pos: "before" | "after";
-      if (horizontal) {
-        pos = e.clientX - rect.left < rect.width / 2 ? "before" : "after";
+  // Global move handler — bound once, reads from dragStateRef.
+  useEffect(() => {
+    if (!draggable) return;
+
+    const onPointerMove = (e: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds) return;
+
+      const dx = e.clientX - ds.startX;
+      const dy = e.clientY - ds.startY;
+
+      // Activate drag once the threshold is exceeded.
+      if (!ds.active) {
+        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
+          return;
+        }
+        ds.active = true;
+        setDragKey(ds.key);
+        document.body.style.userSelect = "none";
+
+        // Clone the source row into a floating ghost.
+        const sourceEl = trackedEls.current.get(ds.key);
+        if (sourceEl) {
+          const ghost = sourceEl.cloneNode(true) as HTMLElement;
+          ghost.className = styles.dragGhost;
+          const rect = sourceEl.getBoundingClientRect();
+          ghost.style.width = `${rect.width}px`;
+          ghost.style.height = `${rect.height}px`;
+          document.body.appendChild(ghost);
+          ds.ghostEl = ghost;
+        }
+      }
+
+      // Move the ghost.
+      if (ds.ghostEl) {
+        ds.ghostEl.style.transform = `translate(${e.clientX - ds.offsetX}px, ${e.clientY - ds.offsetY}px)`;
+      }
+
+      // Hit-test: find which row the pointer is over.
+      const targetEl = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+      const rowEl = targetEl?.closest("[data-row-key]") as HTMLElement | null;
+      if (rowEl) {
+        const targetKey = rowEl.dataset.rowKey;
+        if (targetKey && targetKey !== ds.key) {
+          // Check the target is an item row (not a header) and droppable.
+          const targetRow = rows.find((r) => r.key === targetKey);
+          if (targetRow && targetRow.kind === "item" && targetRow.item.droppable !== false) {
+            const rect = rowEl.getBoundingClientRect();
+            let pos: "before" | "after";
+            if (horizontal) {
+              pos = e.clientX - rect.left < rect.width / 2 ? "before" : "after";
+            } else {
+              pos = e.clientY - rect.top < rect.height / 2 ? "before" : "after";
+            }
+            setDropTarget((prev) =>
+              prev && prev.key === targetKey && prev.pos === pos
+                ? prev
+                : { key: targetKey, pos },
+            );
+          } else {
+            setDropTarget(null);
+          }
+        } else {
+          setDropTarget(null);
+        }
       } else {
-        pos = e.clientY - rect.top < rect.height / 2 ? "before" : "after";
+        setDropTarget(null);
       }
-      setDropTarget((prev) =>
-        prev && prev.key === row.key && prev.pos === pos
-          ? prev
-          : { key: row.key, pos },
-      );
-    },
-    [draggable, horizontal],
-  );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent, row: Row<T>) => {
-      if (!draggable || !dragKeyRef.current || row.kind !== "item") return;
-      e.preventDefault();
-      const dragRow = rows.find((r) => r.key === dragKeyRef.current);
-      if (dragRow && dragRow.kind === "item" && onDrop) {
-        onDrop({
-          dragItem: dragRow.item,
-          targetItem: row.item,
-          dropPosition: dropTarget?.pos ?? "after",
-        });
+      // Auto-scroll near viewport edges.
+      const el = scrollRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        let dir: 0 | 1 | -1 = 0;
+        if (horizontal) {
+          if (e.clientX < rect.left + AUTO_SCROLL_EDGE) dir = -1;
+          else if (e.clientX > rect.right - AUTO_SCROLL_EDGE) dir = 1;
+        } else {
+          if (e.clientY < rect.top + AUTO_SCROLL_EDGE) dir = -1;
+          else if (e.clientY > rect.bottom - AUTO_SCROLL_EDGE) dir = 1;
+        }
+        startAutoScroll(dir);
       }
-      setDragKey(null);
-      setDropTarget(null);
-    },
-    [draggable, rows, onDrop, dropTarget],
-  );
+    };
 
-  const handleDragEnd = useCallback(() => {
-    setDragKey(null);
-    setDropTarget(null);
-  }, []);
+    const onPointerUp = (e: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds) return;
+
+      if (ds.active) {
+        // Find the drop target row at pointer position.
+        const targetEl = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+        const rowEl = targetEl?.closest("[data-row-key]") as HTMLElement | null;
+        let targetKey: string | null = null;
+        let pos: "before" | "after" = "after";
+        if (rowEl) {
+          targetKey = rowEl.dataset.rowKey ?? null;
+          if (targetKey && targetKey !== ds.key) {
+            const targetRow = rows.find((r) => r.key === targetKey);
+            if (targetRow && targetRow.kind === "item" && targetRow.item.droppable !== false) {
+              const rect = rowEl.getBoundingClientRect();
+              pos = horizontal
+                ? e.clientX - rect.left < rect.width / 2 ? "before" : "after"
+                : e.clientY - rect.top < rect.height / 2 ? "before" : "after";
+            } else {
+              targetKey = null;
+            }
+          } else {
+            targetKey = null;
+          }
+        }
+
+        if (targetKey && onDrop) {
+          const dragRow = ds.row;
+          if (dragRow.kind === "item") {
+            const targetRow = rows.find((r) => r.key === targetKey);
+            if (targetRow && targetRow.kind === "item") {
+              onDrop({
+                dragItem: dragRow.item,
+                targetItem: targetRow.item,
+                dropPosition: pos,
+              });
+            }
+          }
+        }
+      }
+
+      cleanupDrag();
+    };
+
+    const onPointerCancel = () => {
+      cleanupDrag();
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+    };
+  }, [draggable, horizontal, rows, onDrop, startAutoScroll, cleanupDrag, styles.dragGhost]);
 
   // ── Render ──
   const snapType =
@@ -654,6 +875,9 @@ export function List<T = unknown>(props: ListProps<T>) {
                   bottom: "0",
                   ...(fixedSize != null ? { width: fixedSize } : {}),
                   scrollSnapAlign: snap !== "none" ? snap : undefined,
+                  // Prevent the browser from interpreting a drag gesture as
+                  // a horizontal scroll/pan on touch devices.
+                  touchAction: draggable && isItem && row.item.draggable !== false ? "none" : undefined,
                 }
               : {
                   transform: `translateY(${offset}px)`,
@@ -662,6 +886,7 @@ export function List<T = unknown>(props: ListProps<T>) {
                   top: "0",
                   ...(fixedSize != null ? { height: fixedSize } : {}),
                   scrollSnapAlign: snap !== "none" ? snap : undefined,
+                  touchAction: draggable && isItem && row.item.draggable !== false ? "none" : undefined,
                 };
 
             return (
@@ -670,25 +895,11 @@ export function List<T = unknown>(props: ListProps<T>) {
                 data-row-key={row.key}
                 className={rowClasses.join(" ")}
                 style={rowStyle}
-                draggable={
+                onPointerDown={
                   draggable && isItem && row.item.draggable !== false
-                }
-                onDragStart={
-                  draggable && isItem
-                    ? (e) => handleDragStart(e, row)
+                    ? (e) => handlePointerDown(e, row)
                     : undefined
                 }
-                onDragOver={
-                  draggable && isItem
-                    ? (e) => handleDragOver(e, row)
-                    : undefined
-                }
-                onDrop={
-                  draggable && isItem
-                    ? (e) => handleDrop(e, row)
-                    : undefined
-                }
-                onDragEnd={draggable ? handleDragEnd : undefined}
               >
                 {row.kind === "header"
                   ? (renderGroupHeader
