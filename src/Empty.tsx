@@ -53,6 +53,7 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
+    height: "100%",
     textAlign: "center",
     color: breeze.color.text2,
     fontFamily: breeze.font.family,
