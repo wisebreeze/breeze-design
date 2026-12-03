@@ -56,7 +56,19 @@ export default function ColorPickerDemo() {
       </Section>
 
       <Section title="Gradient" hint="Toggle Solid/Gradient. Click the bar to add stops; drag handles to move.">
-        <ColorPicker value={gradient} onChange={setGradient} showGradient />
+        <div style={{ display: "flex", gap: "24px", alignItems: "center", flexWrap: "wrap" }}>
+          <ColorPicker value={gradient} onChange={setGradient} showGradient />
+          <div style={{ display: "grid", gap: "4px", fontSize: "12px", color: "var(--breeze-text-2)" }}>
+            <span>CSS: <code>{createColorValue(gradient).toCss()}</code></span>
+            <div style={{
+              width: "120px",
+              height: "24px",
+              borderRadius: "4px",
+              border: "1px solid var(--breeze-stroke)",
+              background: createColorValue(gradient).toCss(),
+            }} />
+          </div>
+        </div>
       </Section>
 
       <Section title="Disabled" hint="The entire picker is disabled — no interaction, no panel.">

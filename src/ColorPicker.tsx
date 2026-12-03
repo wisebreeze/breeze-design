@@ -818,7 +818,9 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
         if (format === "rgb") return colorToRgbString(rawValue.color);
         return colorToHsbString(rawValue.color);
       }
-      return `gradient(${rawValue.stops.length} stops, ${rawValue.angle}°)`;
+      // Gradient: show the full CSS linear-gradient(...) string so the
+      // trigger text matches what the swatch actually renders.
+      return gradientToCss(rawValue);
     }, [rawValue, format, cleared]);
 
     const hasValue = !cleared;
