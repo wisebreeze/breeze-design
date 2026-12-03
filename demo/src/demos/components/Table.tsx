@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Table, Tag, type TableColumn, type TableRow } from "@breeze-design/react";
+import { Table, Tag, DndProvider, type TableColumn, type TableRow } from "@breeze-design/react";
 
 interface Person extends TableRow {
   id: string;
@@ -43,6 +43,7 @@ export default function TableDemo() {
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
   const [editData, setEditData] = useState<Record<string, any>>({});
+  const [dragData, setDragData] = useState<Person[]>(RAW.slice(0, 5));
 
   const treeData: Person[] = useMemo(() => [
     { id: "t1", name: "Engineering", age: 0, city: "-", role: "Dept", salary: 0, children: [
@@ -184,15 +185,25 @@ export default function TableDemo() {
         />
       </Section>
 
-      <Section title="Drag to reorder" hint="Drag rows by the handle to reorder.">
+      <Section title="Drag to reorder (DndProvider)" hint="Wrapped in <DndProvider> — shared ghost, auto-scroll, and cross-table drag support.">
+        <DndProvider>
+          <Table<Person>
+            data={dragData}
+            columns={baseColumns.slice(0, 4)}
+            rowKey="id"
+            draggable
+            onDragOrderChange={(reordered) => setDragData(reordered)}
+            bordered
+          />
+        </DndProvider>
+      </Section>
+
+      <Section title="Drag to reorder (standalone)" hint="No DndProvider — falls back to self-contained HTML5 drag-and-drop.">
         <Table<Person>
           data={RAW.slice(0, 5)}
           columns={baseColumns.slice(0, 4)}
           rowKey="id"
           draggable
-          onDragEnd={(fromKey, toKey) => {
-            console.log("drag", fromKey, "→", toKey);
-          }}
           bordered
         />
       </Section>

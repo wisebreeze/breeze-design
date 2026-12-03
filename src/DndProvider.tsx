@@ -2,7 +2,7 @@
  * BreezeDndProvider — shared drag-and-drop context for cross-list reordering.
  *
  * Wraps the app (or a subtree) and coordinates pointer-based drag operations
- * across all registered drop zones (currently List components). Inspired by
+ * across all registered drop zones (List and Table components). Inspired by
  * dnd-kit's DndContext: a single source of truth for the active drag, with
  * drop zones registering their DOM roots so the provider can hit-test
  * against all of them on every pointermove.
@@ -269,12 +269,28 @@ export function DndProvider({ children }: DndProviderProps) {
 
         // Clone the source row into a floating ghost.
         const ghost = c.sourceEl.cloneNode(true) as HTMLElement;
-        ghost.className = styles.ghost;
         const rect = c.sourceEl.getBoundingClientRect();
-        ghost.style.width = `${rect.width}px`;
-        ghost.style.height = `${rect.height}px`;
-        document.body.appendChild(ghost);
-        c.ghostEl = ghost;
+
+        // <tr> elements don't render outside a <table>, so wrap the clone
+        // in a table+tbody. This lets the DnD provider work with Table rows
+        // the same way it works with List divs.
+        if (c.sourceEl.tagName === "TR") {
+          const wrapTable = document.createElement("table");
+          const wrapBody = document.createElement("tbody");
+          wrapBody.appendChild(ghost);
+          wrapTable.appendChild(wrapBody);
+          wrapTable.className = styles.ghost;
+          wrapTable.style.width = `${rect.width}px`;
+          wrapTable.style.borderCollapse = "collapse";
+          document.body.appendChild(wrapTable);
+          c.ghostEl = wrapTable;
+        } else {
+          ghost.className = styles.ghost;
+          ghost.style.width = `${rect.width}px`;
+          ghost.style.height = `${rect.height}px`;
+          document.body.appendChild(ghost);
+          c.ghostEl = ghost;
+        }
       }
 
       // Move the ghost.
