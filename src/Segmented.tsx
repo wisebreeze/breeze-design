@@ -194,42 +194,27 @@ export function Segmented({
     const track = scrollRef.current;
     const btn = segRefs.current.get(value);
     if (!track || !btn) { setIndicatorStyle(null); return; }
-    // Measure in the track's content coordinate system: the button's
-    // viewport-relative left minus the track's viewport-relative left,
-    // plus scrollLeft, yields a fixed content-space offset. Because the
-    // indicator is position:absolute inside the scrolling track, it
-    // scrolls naturally with the content — no scroll listener needed
-    // (same approach as Tabs). This keeps the indicator perfectly in
-    // sync with the active button even during fast scrolling.
-    const trackRect = track.getBoundingClientRect();
-    const btnRect = btn.getBoundingClientRect();
+    // Use offsetLeft / offsetWidth (layout coordinates) instead of
+    // getBoundingClientRect (viewport coordinates). Layout coordinates
+    // are not affected by CSS transforms, so even when the host panel is
+    // running a scale/translate enter animation, the indicator is
+    // positioned correctly from the very first measurement — no need for
+    // rAF delays, ResizeObserver polling, or animation-end fallbacks.
     const inset = 1;
     setIndicatorStyle({
-      width: btnRect.width - inset * 2,
-      x: btnRect.left - trackRect.left + track.scrollLeft + inset,
+      width: btn.offsetWidth - inset * 2,
+      x: btn.offsetLeft + inset,
     });
   }, [value]);
 
   useEffect(() => {
-    // The indicator is positioned by measuring the active segment's rect.
-    // When Segmented mounts inside a portalled panel with an enter
-    // animation (e.g. ColorPicker), the panel's size animates over ~150ms,
-    // so a single rAF measurement reads a mid-animation rect and leaves
-    // the indicator offset. We cover this with three strategies:
-    //   1. rAF — catches the next paint after mount.
-    //   2. ResizeObserver — fires on every size change during the animation.
-    //   3. A delayed re-measure after the animation duration — the final
-    //      safety net so the indicator lands in the right place once the
-    //      panel has fully settled.
-    const raf = requestAnimationFrame(() => measureIndicator());
+    measureIndicator();
+    // ResizeObserver still handles genuine size changes (window resize,
+    // container reflow) — but since we now use layout coordinates, it
+    // only needs to fire once the layout is stable, not during animations.
     const ro = new ResizeObserver(() => measureIndicator());
     if (scrollRef.current) ro.observe(scrollRef.current);
-    const fallback = window.setTimeout(() => measureIndicator(), 220);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(fallback);
-      ro.disconnect();
-    };
+    return () => ro.disconnect();
   }, [measureIndicator]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
