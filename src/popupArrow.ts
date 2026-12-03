@@ -4,14 +4,16 @@
  * Ant Design builds these arrows from a small square box with `overflow:
  * hidden`, a half-height pseudo-element in the panel colour clipped to a
  * triangle, and a slightly larger one behind it in the panel border colour.
- * Rotating the box points the same triangle at any side. We use the same
- * construction, with clip-path instead of an SVG path for the tip.
+ * Rotating the box points the same triangle at any side. The tip is clipped
+ * with the same arc-based path antd uses, so it is rounded rather than sharp.
  */
 
 import type { GriffelStyle } from "@griffel/react";
 
-/** Width of the arrow box. Only half of it protrudes past the bubble. */
+/** Width of the arrow box. The rounded tip protrudes about 3px past the bubble. */
 export const ARROW_SIZE = 12;
+/** Bubble-to-trigger gap when the arrow is on: the tip ends ~1px before the trigger. */
+export const ARROW_GAP = 4;
 
 type RectLike = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
 
@@ -55,9 +57,36 @@ export function getArrowPosition(
   }
 }
 
+/**
+ * Ant Design's rounded arrow path, parameterised by the arrow's width and
+ * two corner radii (base corners and tip). `clip-path: path()` uses pixel
+ * coordinates, so it has to be generated per size rather than scaled.
+ */
+function roundedArrowPath(size: number, outerRadius: number, tipRadius: number) {
+  const h = size / 2;
+  const q = Math.SQRT1_2;
+  const bx = outerRadius * q;
+  const by = h - outerRadius * (1 - q);
+  const cx = h - tipRadius * q;
+  const cy = outerRadius * (Math.SQRT2 - 1) + tipRadius * q;
+  const dx = 2 * h - cx;
+  const dy = cy;
+  const ex = 2 * h - bx;
+  const ey = by;
+  const path = [
+    `M 0 ${h}`,
+    `A ${outerRadius} ${outerRadius} 0 0 0 ${bx} ${by}`,
+    `L ${cx} ${cy}`,
+    `A ${tipRadius} ${tipRadius} 0 0 1 ${dx} ${dy}`,
+    `L ${ex} ${ey}`,
+    `A ${outerRadius} ${outerRadius} 0 0 0 ${size} ${h}`,
+    "Z",
+  ].join(" ");
+  return `path('${path}')`;
+}
+
 /** Styles for the arrow box. Pass the same colour twice for a borderless bubble. */
 export function getArrowStyle(bubbleBg: string, borderColor: string): GriffelStyle {
-  const triangle = "polygon(0 100%, 50% 0, 100% 100%)";
   return {
     position: "absolute",
     width: `${ARROW_SIZE}px`,
@@ -73,17 +102,17 @@ export function getArrowStyle(bubbleBg: string, borderColor: string): GriffelSty
       width: `${ARROW_SIZE}px`,
       height: `${ARROW_SIZE / 2}px`,
       backgroundColor: borderColor,
-      clipPath: triangle,
+      clipPath: roundedArrowPath(ARROW_SIZE, 4, 2),
     },
     "::after": {
       content: '""',
       position: "absolute",
       left: "1px",
-      bottom: "0",
+      bottom: "-1px",
       width: `${ARROW_SIZE - 2}px`,
       height: `${ARROW_SIZE / 2 - 1}px`,
       backgroundColor: bubbleBg,
-      clipPath: triangle,
+      clipPath: roundedArrowPath(ARROW_SIZE - 2, 3, 1),
     },
   };
 }

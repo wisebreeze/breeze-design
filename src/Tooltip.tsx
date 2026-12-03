@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import {
-  ARROW_SIZE,
+  ARROW_GAP,
   getArrowPosition,
   getArrowStyle,
   type ArrowPosition,
@@ -187,7 +187,7 @@ export function Tooltip({
     showTimer.current = window.setTimeout(() => {
       const el = triggerRef.current;
       if (!el) return;
-      setPlaced(place(el.getBoundingClientRect(), placement, arrow ? ARROW_SIZE / 2 : GAP_NO_ARROW));
+      setPlaced(place(el.getBoundingClientRect(), placement, arrow ? ARROW_GAP : GAP_NO_ARROW));
       setVisible(true);
     }, showDelay);
   }, [clearHide, visible, placement, showDelay, arrow]);

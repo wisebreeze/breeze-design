@@ -34,7 +34,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import {
-  ARROW_SIZE,
+  ARROW_GAP,
   getArrowPosition,
   getArrowStyle,
   type ArrowPosition,
@@ -253,7 +253,7 @@ export function Popover({
     const bubble = bubbleRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const gap = arrow ? ARROW_SIZE / 2 : GAP_NO_ARROW;
+    const gap = arrow ? ARROW_GAP : GAP_NO_ARROW;
     const next = place(rect, placement, gap);
     const w = bubble?.offsetWidth ?? 0;
     const h = bubble?.offsetHeight ?? 0;
