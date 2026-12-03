@@ -229,22 +229,31 @@ export function checkerboardCss(): string {
  */
 export function createColorValue(value: BreezeColorValue): BreezeColorValueWithMethods {
   if (value.type === "solid") {
-    const solid = value as BreezeSolidValue;
-    // Define methods as non-enumerable so the object stays serialisable
-    // (JSON.stringify, structured clone, etc. only see the data fields).
+    // Create a fresh object so we never mutate the caller's value (which
+    // may be React state). Methods are non-enumerable so the object stays
+    // JSON-serialisable.
+    const solid = {
+      type: "solid" as const,
+      color: { ...value.color },
+    };
     Object.defineProperties(solid, {
-      toHex: { value: () => colorToHex(solid.color), enumerable: false },
-      toRgb: { value: () => hsvToRgb(solid.color.h, solid.color.s, solid.color.v), enumerable: false },
-      toRgbString: { value: () => colorToRgbString(solid.color), enumerable: false },
-      toCss: { value: () => colorToCss(solid.color), enumerable: false },
-      toHsbString: { value: () => colorToHsbString(solid.color), enumerable: false },
+      toHex: { value: () => colorToHex(solid.color), enumerable: false, configurable: true },
+      toRgb: { value: () => hsvToRgb(solid.color.h, solid.color.s, solid.color.v), enumerable: false, configurable: true },
+      toRgbString: { value: () => colorToRgbString(solid.color), enumerable: false, configurable: true },
+      toCss: { value: () => colorToCss(solid.color), enumerable: false, configurable: true },
+      toHsbString: { value: () => colorToHsbString(solid.color), enumerable: false, configurable: true },
     });
-    return solid;
+    return solid as BreezeSolidValue;
   }
-  const grad = value as BreezeGradientValue;
+  const grad = {
+    type: "gradient" as const,
+    angle: value.angle,
+    stops: value.stops.map((s) => ({ ...s, color: { ...s.color } })),
+  };
   Object.defineProperty(grad, "toCss", {
     value: () => gradientToCss(grad),
     enumerable: false,
+    configurable: true,
   });
-  return grad;
+  return grad as BreezeGradientValue;
 }
