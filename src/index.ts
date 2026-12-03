@@ -146,6 +146,8 @@ export type { ResultStatus, ResultAction, ResultProps } from "./Result";
 export { Result } from "./Result";
 export type { EmptyProps } from "./Empty";
 export { Empty } from "./Empty";
+export type { DescriptionsProps, DescriptionItemProps } from "./Descriptions";
+export { Descriptions } from "./Descriptions";
 export type { DrawerPlacement, DrawerProps } from "./Drawer";
 export { Drawer } from "./Drawer";
 export type { FormLayout, FormVariant, FormSize, FormTrigger, FormRule, FormProps, FormItemProps } from "./Form";
