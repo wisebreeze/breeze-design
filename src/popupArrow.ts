@@ -49,9 +49,9 @@ export function getArrowPosition(
     case "bottom":
       return { top: -ARROW_SIZE, left: x };
     case "top":
-      return { top: bubble.height, left: x, transform: "rotate(180deg)" };
+      return { top: bubble.height - 2, left: x, transform: "rotate(180deg)" };
     case "left":
-      return { left: bubble.width, top: y, transform: "rotate(90deg)" };
+      return { left: bubble.width - 2, top: y, transform: "rotate(90deg)" };
     case "right":
       return { left: -ARROW_SIZE, top: y, transform: "rotate(-90deg)" };
   }
