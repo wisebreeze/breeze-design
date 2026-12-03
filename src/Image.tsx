@@ -560,7 +560,9 @@ function PreviewOverlay() {
 
       <div className={styles.toolbar}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
-          <DismissRegular fontSize={14} />
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <rect x="4" y="9" width="12" height="2" rx="1" />
+          </svg>
         </button>
         <button className={styles.toolBtn} onClick={zoomIn} aria-label="Zoom in">
           <AddRegular fontSize={16} />
