@@ -113,22 +113,9 @@ export default function TreeDemo() {
         </div>
       </Section>
 
-      <Section title="Async loading" hint="Expand a lazy node to trigger loadData.">
+      <Section title="Async loading" hint="Click the arrow on a lazy node to trigger loadData.">
         <div style={{ maxWidth: "360px" }}>
-          <Tree
-            treeData={[
-              { key: "root", title: "Remote root" },
-              { key: "static", title: "Static leaf", isLeaf: true },
-            ]}
-            defaultExpandedKeys={["root"]}
-            loadData={async (node) => {
-              await new Promise((r) => setTimeout(r, 600));
-              return [
-                { key: `${node.key}-a`, title: `${node.title} / child A`, isLeaf: true },
-                { key: `${node.key}-b`, title: `${node.title} / child B`, isLeaf: true },
-              ];
-            }}
-          />
+          <AsyncTree />
         </div>
       </Section>
 
@@ -152,6 +139,47 @@ export default function TreeDemo() {
 }
 
 // ── DnD helpers (demo-local) ──────────────────────────────────────────
+
+/** Async-loading tree: manages treeData in state so that loaded children
+ *  trigger a re-render. The Tree component mutates the node in place
+ *  (node.children = ...) inside loadData; we mirror that into state by
+ *  cloning the tree after load completes. */
+function AsyncTree() {
+  const [data, setData] = useState<TreeNode[]>([
+    { key: "root", title: "Remote root" },
+    { key: "static", title: "Static leaf", isLeaf: true },
+  ]);
+
+  return (
+    <Tree
+      treeData={data}
+      loadData={async (node) => {
+        await new Promise((r) => setTimeout(r, 600));
+        const children: TreeNode[] = [
+          { key: `${node.key}-a`, title: `${node.title} / child A`, isLeaf: true },
+          { key: `${node.key}-b`, title: `${node.title} / child B`, isLeaf: true },
+        ];
+        // Patch the node in the state tree so the re-render picks up the
+        // new children. The Tree component also mutates the node object
+        // directly, but without a state update React won't re-render.
+        setData((prev) =>
+          patchChildren(prev, node.key, children),
+        );
+        return children;
+      }}
+    />
+  );
+}
+
+/** Return a shallow-cloned tree where the node with `key` has `children`
+ *  set to the provided array. */
+function patchChildren(tree: TreeNode[], key: string, children: TreeNode[]): TreeNode[] {
+  return tree.map((n) => {
+    if (n.key === key) return { ...n, children };
+    if (n.children) return { ...n, children: patchChildren(n.children, key, children) };
+    return n;
+  });
+}
 
 function removeByKey(tree: TreeNode[], key: string): { tree: TreeNode[]; node: TreeNode | null } {
   let found: TreeNode | null = null;
