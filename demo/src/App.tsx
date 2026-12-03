@@ -60,6 +60,7 @@ import Statistic from "./demos/components/Statistic";
 import Result from "./demos/components/Result";
 import Empty from "./demos/components/Empty";
 import Descriptions from "./demos/components/Descriptions";
+import ImageDemo from "./demos/components/Image";
 import Drawer from "./demos/components/Drawer";
 import FormDemo from "./demos/components/Form";
 import Notification from "./demos/components/Notification";
@@ -126,6 +127,7 @@ const demos: DemoEntry[] = [
   { path: "/result", title: "Result", icon: "✅" },
   { path: "/empty", title: "Empty", icon: "📭" },
   { path: "/descriptions", title: "Descriptions", icon: "📋" },
+  { path: "/image", title: "Image", icon: "🖼️" },
   { path: "/drawer", title: "Drawer", icon: "📥" },
   { path: "/form", title: "Form", icon: "📝" },
   { path: "/notification", title: "Notification", icon: "🔔" },
@@ -247,6 +249,7 @@ export default function App() {
           <Route path="/result" element={<Result />} />
           <Route path="/empty" element={<Empty />} />
           <Route path="/descriptions" element={<Descriptions />} />
+          <Route path="/image" element={<ImageDemo />} />
           <Route path="/drawer" element={<Drawer />} />
           <Route path="/form" element={<FormDemo />} />
           <Route path="/notification" element={<Notification />} />

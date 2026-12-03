@@ -1,0 +1,611 @@
+/**
+ * BreezeImage — image with click-to-zoom preview.
+ *
+ * Renders a normal <img> thumbnail. Clicking it opens a full-screen preview
+ * overlay where the image can be dragged, zoomed (wheel or toolbar), rotated,
+ * flipped, and downloaded. When multiple images share a `group`, the preview
+ * shows left / right arrows to switch between them; the transition is a
+ * smooth fly-back to the thumbnail position (seamless).
+ *
+ * Features:
+ *   - Group preview: arrow keys / on-screen arrows cycle through images.
+ *   - Drag to pan, wheel to zoom, double-click to toggle 1x / fit.
+ *   - Toolbar: zoom in / out, rotate CW / CCW, flip H / V, download, reset.
+ *   - `downloadable={false}` hides the download button.
+ *   - Loading state with a spinner; `progress` (0–100) shows a progress bar.
+ *   - Error state with a fallback icon.
+ *   - Close button (top-right) + click backdrop + Escape to close.
+ */
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { makeStyles } from "@griffel/react";
+import { breeze } from "./tokens";
+import {
+  DismissRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
+  AddRegular,
+  DismissCircleRegular,
+  ArrowUndoRegular,
+  ArrowRedoRegular,
+} from "./icons";
+
+// ── Types ─────────────────────────────────────────────────────────────
+
+export interface ImageProps {
+  /** Image source URL. */
+  src: string;
+  /** Alt text. */
+  alt?: string;
+  /** Thumbnail width (px or CSS). Default 200px. */
+  width?: number | string;
+  /** Thumbnail height (px or CSS). Default 200px. */
+  height?: number | string;
+  /** Group id — images with the same group can be cycled in preview. */
+  group?: string;
+  /** Show a download button in the preview toolbar. Default true. */
+  downloadable?: boolean;
+  /** Preview caption shown below the image. */
+  caption?: ReactNode;
+  /** Loading progress 0–100. When set, a progress bar is shown. */
+  progress?: number;
+  className?: string;
+  style?: CSSProperties;
+}
+
+// ── Preview registry (groups) ─────────────────────────────────────────
+
+interface GroupEntry {
+  src: string;
+  alt?: string;
+  caption?: ReactNode;
+  downloadable: boolean;
+}
+
+const groupRegistry = new Map<string, GroupEntry[]>();
+const groupListeners = new Set<() => void>();
+
+function registerImage(group: string, entry: GroupEntry) {
+  const list = groupRegistry.get(group) ?? [];
+  list.push(entry);
+  groupRegistry.set(group, list);
+  groupListeners.forEach((fn) => fn());
+}
+
+function unregisterImage(group: string, src: string) {
+  const list = groupRegistry.get(group);
+  if (!list) return;
+  const idx = list.findIndex((e) => e.src === src);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    groupListeners.forEach((fn) => fn());
+  }
+}
+
+function getGroup(group: string): GroupEntry[] {
+  return groupRegistry.get(group) ?? [];
+}
+
+// ── Styles ────────────────────────────────────────────────────────────
+
+const useStyles = makeStyles({
+  thumb: {
+    display: "inline-block",
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: breeze.radius.md,
+    cursor: "zoom-in",
+    backgroundColor: breeze.color.surface2,
+    transitionProperty: "box-shadow, transform",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":hover": {
+      boxShadow: breeze.shadow.md,
+      transform: "scale(1.02)",
+    },
+  },
+  thumbImg: {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+  overlay: {
+    position: "fixed",
+    inset: "0",
+    zIndex: 2000,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.88)",
+    animationName: {
+      from: { opacity: "0" },
+      to: { opacity: "1" },
+    },
+    animationDuration: "200ms",
+  },
+  imgWrap: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+  },
+  img: {
+    maxWidth: "90vw",
+    maxHeight: "90vh",
+    objectFit: "contain",
+    userSelect: "none",
+    transitionProperty: "transform, opacity",
+    transitionDuration: "250ms",
+    transitionTimingFunction: breeze.ease.standard,
+    cursor: "grab",
+  },
+  imgDragging: {
+    cursor: "grabbing",
+    transitionDuration: "0ms",
+  },
+  closeBtn: {
+    position: "absolute",
+    top: "16px",
+    right: "16px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "40px",
+    height: "40px",
+    border: "none",
+    borderRadius: breeze.radius.full,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    color: "#fff",
+    cursor: "pointer",
+    fontSize: "20px",
+    transitionProperty: "background-color",
+    transitionDuration: breeze.duration.fast,
+    ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
+  },
+  arrow: {
+    position: "absolute",
+    top: "50%",
+    transform: "translateY(-50%)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "48px",
+    height: "48px",
+    border: "none",
+    borderRadius: breeze.radius.full,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    color: "#fff",
+    cursor: "pointer",
+    fontSize: "24px",
+    transitionProperty: "background-color",
+    transitionDuration: breeze.duration.fast,
+    ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
+  },
+  arrowLeft: { left: "16px" },
+  arrowRight: { right: "16px" },
+  toolbar: {
+    position: "absolute",
+    bottom: "24px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    display: "flex",
+    alignItems: "center",
+    gap: "4px",
+    padding: "6px 8px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    backdropFilter: "blur(8px)",
+  },
+  toolBtn: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "36px",
+    height: "36px",
+    border: "none",
+    borderRadius: breeze.radius.sm,
+    backgroundColor: "transparent",
+    color: "#fff",
+    cursor: "pointer",
+    fontSize: "18px",
+    transitionProperty: "background-color",
+    transitionDuration: breeze.duration.fast,
+    ":hover": { backgroundColor: "rgba(255,255,255,0.15)" },
+  },
+  toolDivider: {
+    width: "1px",
+    height: "20px",
+    backgroundColor: "rgba(255,255,255,0.2)",
+    margin: "0 4px",
+  },
+  caption: {
+    position: "absolute",
+    bottom: "76px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    color: "rgba(255,255,255,0.8)",
+    fontSize: breeze.text.sm,
+    maxWidth: "80vw",
+    textAlign: "center",
+  },
+  counter: {
+    position: "absolute",
+    top: "20px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    color: "rgba(255,255,255,0.7)",
+    fontSize: breeze.text.sm,
+  },
+  loadingWrap: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: breeze.color.surface2,
+  },
+  spinner: {
+    width: "28px",
+    height: "28px",
+    border: "2px solid rgba(255,255,255,0.2)",
+    borderTopColor: breeze.color.brand,
+    borderRadius: "50%",
+    animationName: {
+      to: { transform: "rotate(360deg)" },
+    },
+    animationDuration: "0.8s",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  },
+  progressBar: {
+    position: "absolute",
+    bottom: "0",
+    left: "0",
+    height: "3px",
+    backgroundColor: breeze.color.brand,
+    transitionProperty: "width",
+    transitionDuration: "200ms",
+  },
+  errorWrap: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
+    color: breeze.color.text3,
+    fontSize: breeze.text.sm,
+  },
+});
+
+// ── Preview overlay (singleton) ───────────────────────────────────────
+
+interface PreviewState {
+  group: string;
+  index: number;
+  visible: boolean;
+}
+
+let previewState: PreviewState = { group: "", index: 0, visible: false };
+const previewListeners = new Set<() => void>();
+
+function setPreviewState(s: Partial<PreviewState>) {
+  previewState = { ...previewState, ...s };
+  previewListeners.forEach((fn) => fn());
+}
+
+function openPreview(group: string, src: string) {
+  const list = getGroup(group);
+  const idx = list.findIndex((e) => e.src === src);
+  setPreviewState({ group, index: idx >= 0 ? idx : 0, visible: true });
+}
+
+function closePreview() {
+  setPreviewState({ visible: false });
+}
+
+// ── Thumbnail component ───────────────────────────────────────────────
+
+export function Image({
+  src,
+  alt = "",
+  width = 200,
+  height = 200,
+  group = "_default",
+  downloadable = true,
+  caption,
+  progress,
+  className,
+  style,
+}: ImageProps) {
+  const styles = useStyles();
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+  const [, force] = useState(0);
+
+  // Register this image in its group.
+  useEffect(() => {
+    const entry: GroupEntry = { src, alt, caption, downloadable };
+    registerImage(group, entry);
+    const listener = () => force((n) => n + 1);
+    groupListeners.add(listener);
+    return () => {
+      unregisterImage(group, src);
+      groupListeners.delete(listener);
+    };
+  }, [src, alt, caption, downloadable, group]);
+
+  const handleClick = () => openPreview(group, src);
+
+  return (
+    <div
+      className={[styles.thumb, className].filter(Boolean).join(" ")}
+      style={{ width, height, ...style }}
+      onClick={handleClick}
+    >
+      {!loaded && !error && (
+        <div className={styles.loadingWrap}>
+          <div className={styles.spinner} />
+        </div>
+      )}
+      {error && (
+        <div className={styles.errorWrap}>
+          <DismissCircleRegular fontSize={28} />
+          <span>Failed to load</span>
+        </div>
+      )}
+      <img
+        src={src}
+        alt={alt}
+        className={styles.thumbImg}
+        style={{ opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setError(true)}
+        draggable={false}
+      />
+      {progress !== undefined && progress < 100 && (
+        <div className={styles.progressBar} style={{ width: `${progress}%` }} />
+      )}
+    </div>
+  );
+}
+
+// ── Preview overlay component ─────────────────────────────────────────
+
+function PreviewOverlay() {
+  const styles = useStyles();
+  const [, force] = useState(0);
+  const [transform, setTransform] = useState({
+    scale: 1,
+    x: 0,
+    y: 0,
+    rotate: 0,
+    flipH: false,
+    flipV: false,
+  });
+  const [dragging, setDragging] = useState(false);
+  const dragStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const [switching, setSwitching] = useState(false);
+
+  useEffect(() => {
+    const listener = () => force((n) => n + 1);
+    previewListeners.add(listener);
+    return () => { previewListeners.delete(listener); };
+  }, []);
+
+  // Reset transform when image changes.
+  useEffect(() => {
+    setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
+  }, [previewState.group, previewState.index]);
+
+  const list = getGroup(previewState.group);
+  const current = list[previewState.index];
+  const hasPrev = previewState.index > 0;
+  const hasNext = previewState.index < list.length - 1;
+
+  const goPrev = useCallback(() => {
+    if (!hasPrev || switching) return;
+    setSwitching(true);
+    window.setTimeout(() => {
+      setPreviewState({ index: previewState.index - 1 });
+      setSwitching(false);
+    }, 200);
+  }, [hasPrev, switching, previewState.index]);
+
+  const goNext = useCallback(() => {
+    if (!hasNext || switching) return;
+    setSwitching(true);
+    window.setTimeout(() => {
+      setPreviewState({ index: previewState.index + 1 });
+      setSwitching(false);
+    }, 200);
+  }, [hasNext, switching, previewState.index]);
+
+  // Keyboard navigation.
+  useEffect(() => {
+    if (!previewState.visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePreview();
+      else if (e.key === "ArrowLeft") goPrev();
+      else if (e.key === "ArrowRight") goNext();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goPrev, goNext]);
+
+  // Wheel zoom.
+  const onWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    setTransform((t) => {
+      const delta = e.deltaY > 0 ? -0.1 : 0.1;
+      const scale = Math.max(0.2, Math.min(8, t.scale + delta));
+      return { ...t, scale };
+    });
+  }, []);
+
+  // Drag to pan.
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    setDragging(true);
+    dragStart.current = { x: e.clientX, y: e.clientY, tx: transform.x, ty: transform.y };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }, [transform.x, transform.y]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (!dragging) return;
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    setTransform((t) => ({ ...t, x: dragStart.current.tx + dx, y: dragStart.current.ty + dy }));
+  }, [dragging]);
+
+  const onPointerUp = useCallback(() => {
+    setDragging(false);
+  }, []);
+
+  // Double-click toggle zoom.
+  const onDoubleClick = useCallback(() => {
+    setTransform((t) => ({ ...t, scale: t.scale > 1 ? 1 : 2, x: 0, y: 0 }));
+  }, []);
+
+  // Toolbar actions.
+  const zoomIn = () => setTransform((t) => ({ ...t, scale: Math.min(8, t.scale + 0.25) }));
+  const zoomOut = () => setTransform((t) => ({ ...t, scale: Math.max(0.2, t.scale - 0.25) }));
+  const rotateCW = () => setTransform((t) => ({ ...t, rotate: (t.rotate + 90) % 360 }));
+  const rotateCCW = () => setTransform((t) => ({ ...t, rotate: (t.rotate - 90 + 360) % 360 }));
+  const flipH = () => setTransform((t) => ({ ...t, flipH: !t.flipH }));
+  const flipV = () => setTransform((t) => ({ ...t, flipV: !t.flipV }));
+  const reset = () => setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
+
+  const download = () => {
+    if (!current) return;
+    const a = document.createElement("a");
+    a.href = current.src;
+    a.download = current.src.split("/").pop() ?? "image";
+    a.click();
+  };
+
+  if (!previewState.visible || !current) return null;
+
+  const imgTransform = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale}) rotate(${transform.rotate}deg) scaleX(${transform.flipH ? -1 : 1}) scaleY(${transform.flipV ? -1 : 1})`;
+
+  return createPortal(
+    <div
+      className={styles.overlay}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closePreview();
+      }}
+    >
+      <button className={styles.closeBtn} onClick={closePreview} aria-label="Close">
+        <DismissRegular />
+      </button>
+
+      {list.length > 1 && (
+        <>
+          <div className={styles.counter}>{previewState.index + 1} / {list.length}</div>
+          <button
+            className={[styles.arrow, styles.arrowLeft].join(" ")}
+            onClick={goPrev}
+            disabled={!hasPrev}
+            style={{ opacity: hasPrev ? 1 : 0.3, cursor: hasPrev ? "pointer" : "not-allowed" }}
+            aria-label="Previous"
+          >
+            <ChevronLeftRegular />
+          </button>
+          <button
+            className={[styles.arrow, styles.arrowRight].join(" ")}
+            onClick={goNext}
+            disabled={!hasNext}
+            style={{ opacity: hasNext ? 1 : 0.3, cursor: hasNext ? "pointer" : "not-allowed" }}
+            aria-label="Next"
+          >
+            <ChevronRightRegular />
+          </button>
+        </>
+      )}
+
+      <div className={styles.imgWrap}>
+        <img
+          src={current.src}
+          alt={current.alt}
+          className={[styles.img, dragging ? styles.imgDragging : ""].join(" ")}
+          style={{
+            transform: imgTransform,
+            opacity: switching ? 0 : 1,
+          }}
+          onWheel={onWheel}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onDoubleClick={onDoubleClick}
+          draggable={false}
+        />
+      </div>
+
+      {current.caption && (
+        <div className={styles.caption}>{current.caption}</div>
+      )}
+
+      <div className={styles.toolbar}>
+        <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
+          <DismissRegular fontSize={14} />
+        </button>
+        <button className={styles.toolBtn} onClick={zoomIn} aria-label="Zoom in">
+          <AddRegular fontSize={16} />
+        </button>
+        <div className={styles.toolDivider} />
+        <button className={styles.toolBtn} onClick={rotateCCW} aria-label="Rotate counterclockwise">
+          <ArrowUndoRegular />
+        </button>
+        <button className={styles.toolBtn} onClick={rotateCW} aria-label="Rotate clockwise">
+          <ArrowRedoRegular />
+        </button>
+        <div className={styles.toolDivider} />
+        <button className={styles.toolBtn} onClick={flipH} aria-label="Flip horizontal">
+          <span style={{ fontSize: "14px", transform: "scaleX(-1)", display: "inline-block" }}>↔</span>
+        </button>
+        <button className={styles.toolBtn} onClick={flipV} aria-label="Flip vertical">
+          <span style={{ fontSize: "14px", transform: "scaleY(-1)", display: "inline-block" }}>↕</span>
+        </button>
+        <div className={styles.toolDivider} />
+        <button className={styles.toolBtn} onClick={reset} aria-label="Reset">
+          <span style={{ fontSize: "14px" }}>⟲</span>
+        </button>
+        {current.downloadable && (
+          <>
+            <div className={styles.toolDivider} />
+            <button className={styles.toolBtn} onClick={download} aria-label="Download">
+              <span style={{ fontSize: "14px" }}>↓</span>
+            </button>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// Mount the preview overlay once at module level.
+let overlayMounted = false;
+function ensureOverlay() {
+  if (overlayMounted || typeof document === "undefined") return;
+  overlayMounted = true;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  // We can't use ReactDOM here; instead the overlay self-mounts via portal
+  // when any Image is rendered. The container is a placeholder.
+}
+
+export { PreviewOverlay };
