@@ -20,10 +20,12 @@
  * default (0); pass a positive value to raise it above. `inherit` lets
  * the children receive pointer events while the watermark sits on top.
  *
- * Implementation note: we use canvas (not an inline SVG data URI) to
- * generate the tile image. Canvas gives accurate text metrics, reliable
- * cross-browser rendering, and a clean PNG data URL that works as a
- * background-image without escaping headaches.
+ * Implementation: we use canvas (not an inline SVG data URI) to generate
+ * the tile image — same approach as Ant Design. Canvas gives accurate
+ * text metrics, reliable cross-browser rendering, and a clean PNG data
+ * URL. The background properties are set as individual longhand CSS
+ * properties (NOT the `background` shorthand) so they don't clobber each
+ * other when merged with Griffel's static styles.
  */
 
 import {
@@ -45,7 +47,7 @@ export interface WatermarkProps {
   content?: string;
   /** Image URL. Ignored when `content` is set. */
   image?: string;
-  /** Font family for text. Default inherits from body. */
+  /** Font family for text. Default system sans-serif. */
   fontFamily?: string;
   /** Font size in px for text. Default 16. */
   fontSize?: number;
@@ -96,52 +98,39 @@ const useStyles = makeStyles({
 
 /**
  * Draw a single watermark tile onto an offscreen canvas and return a
- * PNG data URL. The tile is sized to fit the (rotated) content plus the
- * requested gap; the browser repeats this image to fill the overlay.
+ * PNG data URL plus the tile's CSS dimensions. The browser repeats this
+ * image to fill the overlay.
  *
  * We render at 2x device pixel ratio for crisp text on HiDPI screens.
  */
 function drawTile(opts: {
-  content?: string;
-  image?: string;
+  content: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: CSSProperties["fontWeight"];
   fontColor: string;
   textAlign: "left" | "center" | "right";
-  imageWidth: number;
-  imageHeight: number;
-  imageOpacity: number;
   rotate: number;
   gapX: number;
   gapY: number;
-}): string | null {
+}): { url: string; width: number; height: number } | null {
   const {
-    content, image, fontFamily, fontSize, fontWeight, fontColor, textAlign,
-    imageWidth, imageHeight, imageOpacity, rotate, gapX, gapY,
+    content, fontFamily, fontSize, fontWeight, fontColor, textAlign,
+    rotate, gapX, gapY,
   } = opts;
 
-  if (!content && !image) return null;
+  if (typeof document === "undefined") return null;
 
-  // ── Measure tile size ──
-  // For text we need the rendered width; canvas measureText gives it.
-  // For image we use the explicit imageWidth/imageHeight.
-  let contentW: number;
-  let contentH: number;
-  if (content) {
-    const measureCanvas = document.createElement("canvas");
-    const mctx = measureCanvas.getContext("2d");
-    if (!mctx) return null;
-    mctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
-    const metrics = mctx.measureText(content);
-    // metrics.width is the advance width; add a little padding so glyphs
-    // with descenders/overhangs aren't clipped.
-    contentW = Math.ceil(metrics.width) + 4;
-    contentH = Math.ceil(fontSize * 1.4);
-  } else {
-    contentW = imageWidth;
-    contentH = imageHeight;
-  }
+  // ── Measure text ──
+  const measureCanvas = document.createElement("canvas");
+  const mctx = measureCanvas.getContext("2d");
+  if (!mctx) return null;
+  const font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+  mctx.font = font;
+  const metrics = mctx.measureText(content);
+  // Advance width + padding so glyphs with descenders aren't clipped.
+  const contentW = Math.ceil(metrics.width) + 4;
+  const contentH = Math.ceil(fontSize * 1.4);
 
   // Tile = content box + gap on each side.
   const tileW = contentW + gapX;
@@ -162,33 +151,23 @@ function drawTile(opts: {
   ctx.translate(cx, cy);
   ctx.rotate((rotate * Math.PI) / 180);
 
-  if (content) {
-    ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
-    ctx.fillStyle = fontColor;
-    ctx.textBaseline = "middle";
-    let anchorX: number;
-    if (textAlign === "left") {
-      ctx.textAlign = "left";
-      anchorX = -contentW / 2;
-    } else if (textAlign === "right") {
-      ctx.textAlign = "right";
-      anchorX = contentW / 2;
-    } else {
-      ctx.textAlign = "center";
-      anchorX = 0;
-    }
-    ctx.fillText(content, anchorX, 0);
-  } else if (image) {
-    // For images we draw synchronously via an ImageBitmap if possible;
-    // but canvas drawImage needs a loaded HTMLImageElement. Since image
-    // watermarks are less common and async loading complicates the
-    // render path, we fall back to a CSS background-image with the raw
-    // URL for the image case (handled in the component, not here).
-    // This function only handles text tiles.
-    return null;
+  ctx.font = font;
+  ctx.fillStyle = fontColor;
+  ctx.textBaseline = "middle";
+  let anchorX: number;
+  if (textAlign === "left") {
+    ctx.textAlign = "left";
+    anchorX = -contentW / 2;
+  } else if (textAlign === "right") {
+    ctx.textAlign = "right";
+    anchorX = contentW / 2;
+  } else {
+    ctx.textAlign = "center";
+    anchorX = 0;
   }
+  ctx.fillText(content, anchorX, 0);
 
-  return canvas.toDataURL("image/png");
+  return { url: canvas.toDataURL("image/png"), width: tileW, height: tileH };
 }
 
 // ── Component ─────────────────────────────────────────────────────────
@@ -214,56 +193,67 @@ export function Watermark({
   style,
 }: WatermarkProps) {
   const styles = useStyles();
-  const [tileUrl, setTileUrl] = useState<string | null>(null);
+  const [tile, setTile] = useState<{ url: string; width: number; height: number } | null>(null);
 
   const [gapX, gapY] = gap;
   const [offsetLeft, offsetTop] = offset;
 
   // Regenerate the tile canvas whenever any text-related prop changes.
-  // Image watermarks bypass the canvas and use the URL directly (see
-  // the layerStyle computation below).
   useEffect(() => {
     if (!content) {
-      setTileUrl(null);
+      setTile(null);
       return;
     }
-    const url = drawTile({
+    const result = drawTile({
       content, fontFamily, fontSize, fontWeight, fontColor, textAlign,
-      imageWidth, imageHeight, imageOpacity, rotate, gapX, gapY,
+      rotate, gapX, gapY,
     });
-    setTileUrl(url);
+    setTile(result);
   }, [
     content, fontFamily, fontSize, fontWeight, fontColor, textAlign,
-    imageWidth, imageHeight, imageOpacity, rotate, gapX, gapY,
+    rotate, gapX, gapY,
   ]);
 
-  // ── Compute background-image ──
-  // Text: use the canvas-generated PNG tile. The canvas already encodes
-  // the gap into the tile dimensions, so we repeat at the tile's natural
-  // size (no explicit /size needed).
-  // Image: use the raw URL as a centered background-image per tile.
-  const bg = useMemo(() => {
+  // ── Compute layer background ──
+  // IMPORTANT: use individual longhand properties (backgroundImage,
+  // backgroundSize, backgroundPosition), NOT the `background` shorthand.
+  // The shorthand resets every unspecified sub-property and, when merged
+  // with Griffel's static `backgroundRepeat: repeat`, can produce an
+  // invalid cascade that renders nothing. Longhand properties compose
+  // cleanly.
+  const layerStyle: CSSProperties = useMemo(() => {
+    const base: CSSProperties = {
+      zIndex: inherit ? Math.max(zIndex, 1) : zIndex,
+    };
     if (content) {
-      if (!tileUrl) return "none";
-      return `url("${tileUrl}") ${offsetLeft}px ${offsetTop}px repeat`;
-    }
-    if (image) {
+      if (!tile) return base;
+      base.backgroundImage = `url("${tile.url}")`;
+      base.backgroundSize = `${tile.width}px ${tile.height}px`;
+      base.backgroundPosition = `${offsetLeft}px ${offsetTop}px`;
+    } else if (image) {
       const tileW = imageWidth + gapX;
       const tileH = imageHeight + gapY;
-      return `url("${image}") ${offsetLeft}px ${offsetTop}px / ${tileW}px ${tileH}px repeat`;
+      base.backgroundImage = `url("${image}")`;
+      base.backgroundSize = `${tileW}px ${tileH}px`;
+      base.backgroundPosition = `${offsetLeft}px ${offsetTop}px`;
+      if (imageOpacity !== 1) base.opacity = imageOpacity;
     }
-    return "none";
-  }, [content, image, tileUrl, imageWidth, imageHeight, gapX, gapY, offsetLeft, offsetTop]);
-
-  const layerStyle: CSSProperties = {
-    backgroundImage: bg,
-    zIndex: inherit ? Math.max(zIndex, 1) : zIndex,
-  };
+    return base;
+  }, [
+    content, image, tile, imageWidth, imageHeight, imageOpacity,
+    gapX, gapY, offsetLeft, offsetTop, zIndex, inherit,
+  ]);
 
   // When there are no children, the caller wants a bare overlay on the
   // nearest positioned ancestor; render just the layer.
   if (!children) {
-    return <div className={[styles.layer, className].filter(Boolean).join(" ")} style={{ ...layerStyle, ...style }} aria-hidden />;
+    return (
+      <div
+        className={[styles.layer, className].filter(Boolean).join(" ")}
+        style={{ ...layerStyle, ...style }}
+        aria-hidden
+      />
+    );
   }
 
   return (
