@@ -50,6 +50,8 @@ import {
   clamp,
   checkerboardCss,
 } from "./colorMath";
+import { Input } from "./Input";
+import { Select, type SelectOption } from "./Select";
 
 // Re-export the value types so consumers can import everything from the
 // barrel without reaching into colorMath.
@@ -278,18 +280,6 @@ const useStyles = makeStyles({
     marginTop: "12px",
     alignItems: "center",
   },
-  formatSelect: {
-    flexShrink: 0,
-    border: `1px solid ${breeze.color.stroke}`,
-    borderRadius: breeze.radius.sm,
-    backgroundColor: breeze.color.surface2,
-    color: breeze.color.text,
-    fontSize: breeze.text.xs,
-    padding: "3px 6px",
-    cursor: "pointer",
-    fontFamily: breeze.font.family,
-    lineHeight: "1",
-  },
   // Solid/Gradient mode toggle (segmented control)
   modeSwitch: {
     display: "inline-flex",
@@ -311,18 +301,6 @@ const useStyles = makeStyles({
   modeBtnActive: {
     backgroundColor: breeze.color.brand,
     color: breeze.color.textOnBrand,
-  },
-  input: {
-    flex: "1",
-    minWidth: "0",
-    border: `1px solid ${breeze.color.stroke}`,
-    borderRadius: breeze.radius.sm,
-    backgroundColor: breeze.color.surface2,
-    color: breeze.color.text,
-    fontSize: breeze.text.xs,
-    padding: "4px 6px",
-    outline: "none",
-    ":focus": { border: `1px solid ${breeze.color.brand}` },
   },
 
   // Presets
@@ -598,6 +576,12 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, disabled }
 
 // ── Format inputs ────────────────────────────────────────────────────
 
+const FORMAT_OPTIONS: SelectOption[] = [
+  { value: "hex", label: "HEX" },
+  { value: "rgb", label: "RGB" },
+  { value: "hsb", label: "HSB" },
+];
+
 function FormatInputs({ color, format, showAlpha, onChange, onFormatChange, disabled }: {
   color: BreezeColor;
   format: BreezeColorFormat;
@@ -649,24 +633,22 @@ function FormatInputs({ color, format, showAlpha, onChange, onFormatChange, disa
 
   return (
     <div className={styles.formatRow}>
-      <select
-        className={styles.formatSelect}
+      <Select
+        size="small"
+        style={{ width: "84px", flexShrink: 0 }}
         value={format}
         disabled={disabled}
-        onChange={(e) => onFormatChange(e.target.value as BreezeColorFormat)}
-        aria-label="Color format"
-      >
-        <option value="hex">HEX</option>
-        <option value="rgb">RGB</option>
-        <option value="hsb">HSB</option>
-      </select>
-      <input
-        className={styles.input}
+        options={FORMAT_OPTIONS}
+        onChange={(v) => onFormatChange(v as BreezeColorFormat)}
+      />
+      <Input
+        size="small"
+        appearance="filled"
+        style={{ flex: 1, minWidth: 0 }}
         value={text}
         disabled={disabled}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => commit(text)}
-        onKeyDown={(e) => { if (e.key === "Enter") commit(text); }}
+        onInput={setText}
+        onChange={commit}
       />
     </div>
   );
