@@ -25,6 +25,16 @@
  *     them).
  *   - Built-in submit + reset buttons (toggle via `showSubmit` /
  *     `showReset`), with customisable labels.
+ *
+ * Dynamic fields:
+ *   - `useFormContext()` exposes `addField`, `removeField`, `moveField` so
+ *     callers can add / remove / reorder fields at runtime.
+ *   - `draggable` on FormItem enables native HTML5 drag-and-drop reordering
+ *     within the form; the form calls `onReorder` with the new field order.
+ *
+ * Label tooltip:
+ *   - `tooltip` on FormItem renders a question-mark icon next to the label;
+ *     hovering shows a Tooltip with the content, clicking fires `onTooltipClick`.
  */
 
 import {
@@ -42,6 +52,8 @@ import {
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { Button } from "./Button";
+import { Tooltip } from "./Tooltip";
+import { InfoCircleRegular } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -81,6 +93,14 @@ export interface FormItemProps {
   noLabel?: boolean;
   /** Extra node rendered after the control (e.g. a suffix hint). */
   extra?: ReactNode;
+  /** Tooltip content shown on hover of the question-mark icon next to the label. */
+  tooltip?: ReactNode;
+  /** Fired when the question-mark icon is clicked. */
+  onTooltipClick?: () => void;
+  /** Custom icon for the tooltip trigger. Defaults to an info circle. */
+  tooltipIcon?: ReactNode;
+  /** Enable drag-and-drop reordering for this item. */
+  draggable?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -119,6 +139,8 @@ export interface FormProps {
   actions?: ReactNode;
   /** Align the action row: left / center / right. Default "right". */
   actionsAlign?: "left" | "center" | "right";
+  /** Called with the new field order after a drag-and-drop reorder. */
+  onReorder?: (newOrder: string[]) => void;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -139,6 +161,10 @@ interface FormContextValue {
   setValue: (name: string, value: unknown) => void;
   validateField: (name: string, trigger: FormTrigger) => void;
   blurField: (name: string) => void;
+  addField: (name: string, value?: unknown) => void;
+  removeField: (name: string) => void;
+  moveField: (from: number, to: number) => void;
+  onDragStart: (e: React.PointerEvent, fieldName: string) => void;
 }
 
 const FormContext = createContext<FormContextValue | null>(null);
@@ -229,6 +255,44 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: "8px",
   },
+  tooltipIcon: {
+    display: "inline-flex",
+    alignItems: "center",
+    marginLeft: "4px",
+    color: breeze.color.text3,
+    cursor: "help",
+    fontSize: "14px",
+    verticalAlign: "middle",
+    ":hover": {
+      color: breeze.color.text2,
+    },
+  },
+  dragGhost: {
+    position: "fixed",
+    top: "0",
+    left: "0",
+    pointerEvents: "none",
+    zIndex: 9999,
+    opacity: "0.85",
+    transform: "scale(0.98)",
+    boxShadow: breeze.shadow.lg,
+    borderRadius: breeze.radius.md,
+    backgroundColor: breeze.color.card,
+    padding: "8px 12px",
+    fontSize: breeze.text.sm,
+    color: breeze.color.text,
+  },
+  dragIndicator: {
+    height: "2px",
+    backgroundColor: breeze.color.brand,
+    borderRadius: "1px",
+    margin: "2px 0",
+    opacity: "0",
+    transition: "opacity 120ms",
+  },
+  dragIndicatorActive: {
+    opacity: "1",
+  },
 });
 
 // ── FormItem ──────────────────────────────────────────────────────────
@@ -241,6 +305,10 @@ export function FormItem({
   fullSpan,
   noLabel,
   extra,
+  tooltip,
+  onTooltipClick,
+  tooltipIcon,
+  draggable,
   className,
   style,
   children,
@@ -318,10 +386,26 @@ export function FormItem({
   const gridStyle: CSSProperties | undefined =
     fullSpan ? { gridColumn: "1 / -1" } : undefined;
 
+  // Tooltip icon next to the label.
+  const tooltipNode = tooltip !== undefined && (
+    <Tooltip content={tooltip}>
+      <span
+        className={styles.tooltipIcon}
+        onClick={onTooltipClick}
+        role={onTooltipClick ? "button" : undefined}
+        tabIndex={onTooltipClick ? 0 : undefined}
+      >
+        {tooltipIcon ?? <InfoCircleRegular />}
+      </span>
+    </Tooltip>
+  );
+
   return (
     <div
       className={[layoutClass, className].filter(Boolean).join(" ")}
       style={{ ...gridStyle, ...style }}
+      data-form-field={name}
+      onPointerDown={draggable ? (e) => ctx.onDragStart(e, name) : undefined}
     >
       {label !== undefined && !noLabel && (
         <label className={[styles.label, labelClass].join(" ")} style={{ width: ctx.layout === "vertical" ? undefined : ctx.labelWidth }}>
@@ -329,6 +413,7 @@ export function FormItem({
             <span className={styles.required}>{ctx.requiredMark}</span>
           )}
           {label}
+          {tooltipNode}
         </label>
       )}
       {noLabel && ctx.layout !== "vertical" && (
@@ -366,6 +451,7 @@ export function Form({
   resetText = "Reset",
   actions,
   actionsAlign = "right",
+  onReorder,
   className,
   style,
   children,
@@ -450,6 +536,240 @@ export function Form({
     [validateField],
   );
 
+  // ── Dynamic field operations ──
+  const addField = useCallback((name: string, value?: unknown) => {
+    fieldsRef.current.add(name);
+    setValues((prev) => (name in prev ? prev : { ...prev, [name]: value }));
+  }, []);
+
+  const removeField = useCallback((name: string) => {
+    fieldsRef.current.delete(name);
+    rulesMap.current.delete(name);
+    setValues((prev) => {
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  }, []);
+
+  const moveField = useCallback((from: number, to: number) => {
+    // Reorder is handled by the parent via onReorder callback; the form
+    // itself only tracks values/errors, not DOM order. We expose this so
+    // callers can programmatically reorder.
+    onReorderRef.current?.(getFieldOrder());
+  }, []);
+
+  // ── Pointer-based drag-and-drop reordering ──
+  // Uses Pointer Events so it works with mouse, touch, and pen alike.
+  const dragState = useRef<{
+    fieldName: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    ghost: HTMLDivElement | null;
+    active: boolean;
+  } | null>(null);
+
+  const onDragStart = useCallback((e: React.PointerEvent, fieldName: string) => {
+    // Only start on primary button.
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragState.current = {
+      fieldName,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      ghost: null,
+      active: false,
+    };
+    // Capture so we keep getting move events even outside the element.
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }, []);
+
+  // Track onReorder in a ref so the drag handlers don't need to re-bind.
+  const onReorderRef = useRef(onReorder);
+  useEffect(() => {
+    onReorderRef.current = onReorder;
+  }, [onReorder]);
+
+  // Collect the current field order from the DOM (data-form-field attributes).
+  const getFieldOrder = useCallback(() => {
+    const formEl = formRef.current;
+    if (!formEl) return [];
+    const els = formEl.querySelectorAll<HTMLElement>("[data-form-field]");
+    return Array.from(els).map((el) => el.dataset.formField!);
+  }, []);
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds || e.pointerId !== ds.pointerId) return;
+      const dx = e.clientX - ds.startX;
+      const dy = e.clientY - ds.startY;
+      // Activate after a small threshold so a plain click doesn't trigger drag.
+      if (!ds.active && Math.hypot(dx, dy) > 6) {
+        ds.active = true;
+        // Create a ghost element following the pointer.
+        const ghost = document.createElement("div");
+        ghost.className = "breeze-form-drag-ghost";
+        const sourceEl = formRef.current?.querySelector<HTMLElement>(
+          `[data-form-field="${ds.fieldName}"]`,
+        );
+        if (sourceEl) {
+          ghost.textContent = sourceEl.textContent || ds.fieldName;
+        }
+        ghost.style.position = "fixed";
+        ghost.style.top = "0";
+        ghost.style.left = "0";
+        ghost.style.pointerEvents = "none";
+        ghost.style.zIndex = "9999";
+        ghost.style.opacity = "0.9";
+        ghost.style.transform = "translate(-50%, -50%) scale(0.98)";
+        ghost.style.boxShadow = "var(--breeze-shadow-lg)";
+        ghost.style.borderRadius = "var(--breeze-radius-md)";
+        ghost.style.backgroundColor = "var(--breeze-card)";
+        ghost.style.padding = "8px 14px";
+        ghost.style.fontSize = "14px";
+        ghost.style.color = "var(--breeze-text)";
+        ghost.style.maxWidth = "300px";
+        ghost.style.whiteSpace = "nowrap";
+        ghost.style.overflow = "hidden";
+        ghost.style.textOverflow = "ellipsis";
+        document.body.appendChild(ghost);
+        ds.ghost = ghost;
+        // Dim the source.
+        const src = formRef.current?.querySelector<HTMLElement>(
+          `[data-form-field="${ds.fieldName}"]`,
+        );
+        if (src) src.style.opacity = "0.35";
+      }
+      if (ds.active && ds.ghost) {
+        ds.ghost.style.left = `${e.clientX}px`;
+        ds.ghost.style.top = `${e.clientY}px`;
+        // Hit-test: find the field under the pointer.
+        const els = formRef.current?.querySelectorAll<HTMLElement>(
+          "[data-form-field]",
+        );
+        if (els) {
+          let targetName: string | null = null;
+          let insertBefore = false;
+          for (const el of els) {
+            const rect = el.getBoundingClientRect();
+            if (
+              e.clientY >= rect.top &&
+              e.clientY <= rect.bottom
+            ) {
+              targetName = el.dataset.formField!;
+              insertBefore = e.clientY < rect.top + rect.height / 2;
+              break;
+            }
+          }
+          // Visual feedback: show an insertion indicator.
+          els.forEach((el) => {
+            el.style.borderTop = "";
+            el.style.borderBottom = "";
+          });
+          if (targetName && targetName !== ds.fieldName) {
+            const targetEl = formRef.current?.querySelector<HTMLElement>(
+              `[data-form-field="${targetName}"]`,
+            );
+            if (targetEl) {
+              targetEl.style.borderTop = insertBefore
+                ? "2px solid var(--breeze-brand)"
+                : "";
+              targetEl.style.borderBottom = !insertBefore
+                ? "2px solid var(--breeze-brand)"
+                : "";
+            }
+          }
+        }
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds || e.pointerId !== ds.pointerId) return;
+      if (ds.active) {
+        // Determine the target field and position.
+        const els = formRef.current?.querySelectorAll<HTMLElement>(
+          "[data-form-field]",
+        );
+        if (els) {
+          const order = Array.from(els).map((el) => el.dataset.formField!);
+          const fromIdx = order.indexOf(ds.fieldName);
+          let toIdx = order.length - 1;
+          let insertBefore = false;
+          for (let i = 0; i < els.length; i++) {
+            const rect = els[i].getBoundingClientRect();
+            if (
+              e.clientY >= rect.top &&
+              e.clientY <= rect.bottom
+            ) {
+              toIdx = i;
+              insertBefore = e.clientY < rect.top + rect.height / 2;
+              break;
+            }
+          }
+          // Compute the new order.
+          const newOrder = order.filter((n) => n !== ds.fieldName);
+          let insertAt = toIdx;
+          if (fromIdx < toIdx) insertAt = toIdx - 1;
+          if (!insertBefore) insertAt = insertAt + 1;
+          insertAt = Math.max(0, Math.min(insertAt, newOrder.length));
+          newOrder.splice(insertAt, 0, ds.fieldName);
+          // Clean up visual styles.
+          els.forEach((el) => {
+            el.style.borderTop = "";
+            el.style.borderBottom = "";
+            el.style.opacity = "";
+          });
+          if (fromIdx !== toIdx || !insertBefore) {
+            onReorderRef.current?.(newOrder);
+          }
+        }
+      }
+      // Clean up ghost.
+      if (ds.ghost) {
+        ds.ghost.remove();
+      }
+      const src = formRef.current?.querySelector<HTMLElement>(
+        `[data-form-field="${ds.fieldName}"]`,
+      );
+      if (src) src.style.opacity = "";
+      dragState.current = null;
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      const ds = dragState.current;
+      if (!ds || e.pointerId !== ds.pointerId) return;
+      if (ds.ghost) ds.ghost.remove();
+      const els = formRef.current?.querySelectorAll<HTMLElement>(
+        "[data-form-field]",
+      );
+      els?.forEach((el) => {
+        el.style.borderTop = "";
+        el.style.borderBottom = "";
+        el.style.opacity = "";
+      });
+      dragState.current = null;
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+    };
+  }, []);
+
   const ctxValue = useMemo<FormContextValue>(
     () => ({
       values,
@@ -464,8 +784,12 @@ export function Form({
       setValue,
       validateField,
       blurField,
+      addField,
+      removeField,
+      moveField,
+      onDragStart,
     }),
-    [values, errors, layout, labelWidth, disabled, variant, size, requiredMark, registerField, setValue, validateField, blurField],
+    [values, errors, layout, labelWidth, disabled, variant, size, requiredMark, registerField, setValue, validateField, blurField, addField, removeField, moveField, onDragStart],
   );
 
   const handleSubmit = useCallback(
@@ -513,6 +837,7 @@ export function Form({
   return (
     <FormContext.Provider value={ctxValue}>
       <form
+        ref={formRef}
         className={[styles.root, className].filter(Boolean).join(" ")}
         style={style}
         onSubmit={handleSubmit}

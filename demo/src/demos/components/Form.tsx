@@ -8,6 +8,7 @@ import {
   Radio,
   Button,
   Tag,
+  useFormContext,
   type FormLayout,
   type FormVariant,
 } from "@breeze-design/react";
@@ -237,6 +238,135 @@ export default function FormDemo() {
           </FormItem>
         </Form>
       </Section>
+
+      <Section title="Label tooltip" hint="The tooltip prop adds a question-mark icon next to the label. Hover for a tooltip, click for a custom event.">
+        <Form
+          layout="horizontal"
+          variant="filled"
+          initialValues={{ username: "", port: 25565 }}
+          onFinish={(v) => alert("Saved:\n" + JSON.stringify(v, null, 2))}
+        >
+          <FormItem
+            name="username"
+            label="Username"
+            tooltip="3–16 characters, letters and numbers only."
+            onTooltipClick={() => alert("Opening username help docs…")}
+          >
+            <Input placeholder="Player name" />
+          </FormItem>
+          <FormItem
+            name="port"
+            label="Port"
+            tooltip="The port your server listens on. Default 25565."
+          >
+            <Input type="number" />
+          </FormItem>
+          <FormItem name="save" label=" " noLabel>
+            <Button type="submit" variant="primary">Save</Button>
+          </FormItem>
+        </Form>
+      </Section>
+
+      <Section title="Dynamic fields" hint="Add and remove fields at runtime via useFormContext(). Each field is tracked by name.">
+        <DynamicFieldsDemo />
+      </Section>
+
+      <Section title="Drag-and-drop reorder" hint="Each field is draggable (pointer-based: works with mouse, touch, and pen). Drag to reorder; the new order is reported via onReorder.">
+        <DragReorderDemo />
+      </Section>
     </div>
+  );
+}
+
+// ── Dynamic fields demo ───────────────────────────────────────────────
+
+function DynamicFieldsDemo() {
+  const [fields, setFields] = useState<string[]>(["alias_1", "alias_2"]);
+  const [counter, setCounter] = useState(3);
+
+  const add = () => {
+    const name = `alias_${counter}`;
+    setFields((f) => [...f, name]);
+    setCounter((c) => c + 1);
+  };
+
+  const remove = (name: string) => {
+    setFields((f) => f.filter((n) => n !== name));
+  };
+
+  return (
+    <Form
+      layout="horizontal"
+      variant="filled"
+      initialValues={{ alias_1: "", alias_2: "" }}
+      onFinish={(v) => alert("Aliases:\n" + JSON.stringify(v, null, 2))}
+    >
+      {fields.map((name) => (
+        <FormItem
+          key={name}
+          name={name}
+          label={`Alias ${name.split("_")[1]}`}
+          rules={[{ required: true, message: "Required" }]}
+          extra={
+            <Button
+              size="small"
+              variant="default"
+              onClick={() => remove(name)}
+              style={{ marginLeft: "8px" }}
+            >
+              Remove
+            </Button>
+          }
+        >
+          <Input placeholder={`Value for ${name}`} />
+        </FormItem>
+      ))}
+      <FormItem name="addBtn" label=" " noLabel>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <Button type="button" variant="default" onClick={add}>+ Add alias</Button>
+          <Button type="submit" variant="primary">Save</Button>
+        </div>
+      </FormItem>
+    </Form>
+  );
+}
+
+// ── Drag-and-drop reorder demo ────────────────────────────────────────
+
+function DragReorderDemo() {
+  const [order, setOrder] = useState<string[]>(["field_a", "field_b", "field_c", "field_d"]);
+
+  return (
+    <>
+      <div style={{ marginBottom: "16px", fontSize: "13px", color: "var(--breeze-text-2)" }}>
+        Current order: <Tag>{order.join(" → ")}</Tag>
+      </div>
+      <Form
+        layout="horizontal"
+        variant="filled"
+        initialValues={{
+          field_a: "Alpha",
+          field_b: "Beta",
+          field_c: "Gamma",
+          field_d: "Delta",
+        }}
+        onReorder={(newOrder) => setOrder(newOrder)}
+        onFinish={(v) => alert("Values:\n" + JSON.stringify(v, null, 2))}
+      >
+        {order.map((name) => (
+          <FormItem
+            key={name}
+            name={name}
+            label={name.replace("field_", "Field ")}
+            draggable
+          >
+            <Input />
+          </FormItem>
+        ))}
+        <FormItem name="save" label=" " noLabel>
+          <Button type="submit" variant="primary">Submit</Button>
+        </FormItem>
+      </Form>
+    </>
   );
 }
