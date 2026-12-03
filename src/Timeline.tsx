@@ -82,7 +82,10 @@ export interface TimelineProps {
 const AXIS_X = 28; // distance from the container edge to the axis center
 const DOT_SIZE = 10;
 const DOT_WRAP = 20; // dot container size (must match dotWrap width/height)
-const DOT_TOP = 4;   // dot container offset from item top
+const DOT_TOP = 8;   // dot container offset from item top — chosen so the
+                     // dot center (DOT_TOP + DOT_WRAP/2 = 18px) aligns with
+                     // the first text line center of the card (padding-top
+                     // 8px + half line-height 10px = 18px).
 
 const useStyles = makeStyles({
   root: {
@@ -103,11 +106,14 @@ const useStyles = makeStyles({
   },
 
   // ── Axis (vertical line) ──
-  // top aligns with the dot container center so the line starts exactly
-  // at the dot's vertical middle.
+  // The line connects consecutive dots: it starts at the current dot's
+  // bottom edge and stretches to the item's bottom (which meets the next
+  // item's dot top). This way the line never crosses a dot, so it reads
+  // as a continuous connector between nodes rather than being broken by
+  // the dot's opaque background.
   axis: {
     position: "absolute",
-    top: `${DOT_TOP + DOT_WRAP / 2}px`,
+    top: `${DOT_TOP + DOT_WRAP}px`,
     bottom: "0",
     width: "2px",
     backgroundColor: breeze.color.stroke,
@@ -154,14 +160,14 @@ const useStyles = makeStyles({
   },
 
   // ── Content card ──
-  // marginTop aligns the first line of content with the dot's vertical
-  // center: dot center = DOT_TOP + DOT_WRAP/2; card text line-height ~20px,
-  // so offset = dot center - half line height.
+  // No marginTop needed: with DOT_TOP=8 the dot center sits at 18px,
+  // which equals the card's first-line center (padding-top 8px + half
+  // line-height 10px = 18px), so the card starts at the item top and
+  // its first line naturally aligns with the dot.
   card: {
     display: "flex",
     flexDirection: "column",
     gap: "2px",
-    marginTop: `${DOT_TOP + (DOT_WRAP - 20) / 2}px`,
     padding: "8px 12px",
     borderRadius: breeze.radius.sm,
     backgroundColor: breeze.color.surface2,
@@ -236,13 +242,12 @@ const useStyles = makeStyles({
     marginTop: "2px",
   },
 
-  // Both-mode side wrapper (holds leftContent above/below the axis line)
-  // marginTop aligns the row with the dot, same as the card.
+  // Both-mode side wrapper (holds leftContent above/below the axis line).
+  // No marginTop — same alignment rationale as the card.
   bothRow: {
     display: "flex",
     flexDirection: "row",
     alignItems: "stretch",
-    marginTop: `${DOT_TOP + (DOT_WRAP - 20) / 2}px`,
     minHeight: "40px",
   },
   bothSide: {
