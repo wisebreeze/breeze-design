@@ -132,6 +132,14 @@ const useStyles = makeStyles({
     },
     animationDuration: "200ms",
   },
+  overlayClosing: {
+    animationName: {
+      from: { opacity: "1" },
+      to: { opacity: "0" },
+    },
+    animationDuration: "200ms",
+    animationFillMode: "forwards",
+  },
   imgWrap: {
     position: "relative",
     display: "flex",
@@ -418,6 +426,15 @@ function PreviewOverlay() {
   const dragStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const [switching, setSwitching] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+
+  // Clean up close timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current !== undefined) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     const listener = () => force((n) => n + 1);
@@ -454,11 +471,27 @@ function PreviewOverlay() {
     }, 200);
   }, [hasNext, switching, previewState.index]);
 
+  // Fade out then unmount.
+  const requestClose = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      closePreview();
+      setClosing(false);
+    }, 200);
+  }, [closing]);
+
+  // Keep latest requestClose in a ref so the keyboard effect doesn't re-bind.
+  const requestCloseRef = useRef(requestClose);
+  useEffect(() => {
+    requestCloseRef.current = requestClose;
+  }, [requestClose]);
+
   // Keyboard navigation.
   useEffect(() => {
     if (!previewState.visible) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePreview();
+      if (e.key === "Escape") requestCloseRef.current();
       else if (e.key === "ArrowLeft") goPrev();
       else if (e.key === "ArrowRight") goNext();
     };
@@ -523,16 +556,16 @@ function PreviewOverlay() {
 
   return createPortal(
     <div
-      className={styles.overlay}
+      className={[styles.overlay, closing ? styles.overlayClosing : ""].join(" ")}
       onClick={(e) => {
-        if (e.target === e.currentTarget) closePreview();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <button
         className={styles.closeBtn}
         onClick={(e) => {
           e.stopPropagation();
-          closePreview();
+          requestClose();
         }}
         aria-label="Close"
       >
