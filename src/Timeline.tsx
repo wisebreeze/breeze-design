@@ -330,7 +330,16 @@ export function Timeline({
       // accent.
       dotStyle.border = "none";
       dotStyle.backgroundColor = DOT_MASK;
-      inner = <Spinner size="tiny" color="var(--breeze-brand)" />;
+      // Tiny is a 14px SVG with a thick 2.8px stroke, so its ring is about
+      // 1px larger than the 16px check/dismiss glyphs (r=7.25 in a 20px
+      // viewBox). Scale the wrapper — not the Spinner itself, whose root
+      // owns the rotation — so all status dots leave the same clearance
+      // above them where the axis stops.
+      inner = (
+        <span style={{ display: "inline-flex", transform: "scale(0.9)" }}>
+          <Spinner size="tiny" color="var(--breeze-brand)" />
+        </span>
+      );
     } else if (status === "finish") {
       // Circle-check icon replaces the dot frame; tint it brand color.
       dotStyle.border = "none";
