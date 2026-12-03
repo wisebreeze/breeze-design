@@ -58,6 +58,7 @@ import Timeline from "./demos/components/Timeline";
 import Skeleton from "./demos/components/Skeleton";
 import Statistic from "./demos/components/Statistic";
 import Result from "./demos/components/Result";
+import Empty from "./demos/components/Empty";
 import Drawer from "./demos/components/Drawer";
 import FormDemo from "./demos/components/Form";
 import Notification from "./demos/components/Notification";
@@ -122,6 +123,7 @@ const demos: DemoEntry[] = [
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
   { path: "/statistic", title: "Statistic", icon: "🔢" },
   { path: "/result", title: "Result", icon: "✅" },
+  { path: "/empty", title: "Empty", icon: "📭" },
   { path: "/drawer", title: "Drawer", icon: "📥" },
   { path: "/form", title: "Form", icon: "📝" },
   { path: "/notification", title: "Notification", icon: "🔔" },
@@ -241,6 +243,7 @@ export default function App() {
           <Route path="/skeleton" element={<Skeleton />} />
           <Route path="/statistic" element={<Statistic />} />
           <Route path="/result" element={<Result />} />
+          <Route path="/empty" element={<Empty />} />
           <Route path="/drawer" element={<Drawer />} />
           <Route path="/form" element={<FormDemo />} />
           <Route path="/notification" element={<Notification />} />
