@@ -437,9 +437,7 @@ export function ToastProvider({
   // ── Show ──
   const show = useCallback(
     (content: ReactNode | ToastOptions, forcedType?: ToastType) => {
-      const opts = forcedType
-        ? normalize(content, forcedType)
-        : (content as ToastOptions);
+      const opts = normalize(content, forcedType ?? "default");
       const type = opts.type ?? "default";
       const isLoading = type === "loading";
       const dur = opts.duration ?? (isLoading ? LOADING_DURATION : duration);
