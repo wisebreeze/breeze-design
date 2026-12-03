@@ -3,12 +3,16 @@
  *
  * A self-contained table component covering the common data-display needs:
  *
+ *   - size: "small" | "medium" (default) | "large" — cell padding + font
  *   - Column definitions with title / width / align / fixed / render
  *   - Row selection: single (radio) or multiple (checkbox), with a
  *     select-all header checkbox and selected-row highlighting
  *   - Cell merging via per-row `rowSpan` / `colSpan` on column render
- *   - Per-column sorting (asc / desc / off) and filtering (dropdown of
- *     distinct values, multi-select)
+ *   - Per-column sorting (asc / desc / off) and filtering. The filter
+ *     dropdown uses Breeze Input / Checkbox / Button, with an optional
+ *     search box (`filterSearch`), Reset + OK buttons, and a close
+ *     button. A fully custom dropdown can be provided via
+ *     `column.filterDropdown`.
  *   - Tree-shaped data: `children` on a row renders an expand toggle;
  *     expanded rows indent under their parent
  *   - Sticky header and/or footer, and sticky left/right columns
@@ -42,10 +46,13 @@ import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { Checkbox } from "./Checkbox";
 import { Empty } from "./Empty";
+import { Input } from "./Input";
+import { Button } from "./Button";
 import { useDndContext, type DndDropInfo } from "./DndProvider";
 import {
   ChevronRightRegular,
   ChevronDownRegular,
+  DismissRegular,
 } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -54,6 +61,7 @@ export type TableColumnAlign = "left" | "center" | "right";
 export type TableColumnFixed = "left" | "right" | undefined;
 export type TableSortOrder = "asc" | "desc" | null;
 export type TableSelectionMode = "checkbox" | "radio" | undefined;
+export type TableSize = "small" | "medium" | "large";
 
 export interface TableFilterOption {
   value: string;
@@ -81,6 +89,24 @@ export interface TableColumn<Row> {
   filters?: TableFilterOption[];
   /** Custom filter predicate; defaults to membership in selected values. */
   onFilter?: (value: string, row: Row) => boolean;
+  /**
+   * Show a search box at the top of the filter dropdown to narrow the
+   * option list by label. Default false.
+   */
+  filterSearch?: boolean;
+  /**
+   * Custom filter dropdown render. Receives the current selected values
+   * + a setter; the table still owns positioning + outside-click close.
+   * When omitted, the built-in dropdown (search + checkbox list +
+   * Reset / OK buttons) is used.
+   */
+  filterDropdown?: (props: {
+    selected: string[];
+    setSelected: (vals: string[]) => void;
+    confirm: () => void;
+    clear: () => void;
+    close: () => void;
+  }) => ReactNode;
   /** Allow inline editing. `onCell` returns editable cell config. */
   editable?: boolean;
   /** Ellipsize overflow text with a title tooltip. */
@@ -119,6 +145,8 @@ export interface TableProps<Row extends TableRow<Row>> {
   data: Row[];
   /** Row key extractor; defaults to `row.key ?? index`. */
   rowKey?: (row: Row, index: number) => string | number;
+  /** Table size preset. Default "medium". */
+  size?: TableSize;
   /** Selection mode. */
   selection?: TableSelectionMode;
   /** Controlled selected row keys. */
@@ -151,6 +179,12 @@ export interface TableProps<Row extends TableRow<Row>> {
   bordered?: boolean;
   /** Zebra-stripe alternate rows. */
   striped?: boolean;
+  /**
+   * Keep the header row visible while the body scrolls. Default true.
+   * The sticky header has no shadow (clean flat look); set false to
+   * let the header scroll with the body.
+   */
+  stickyHeader?: boolean;
   /** Loading overlay. */
   loading?: boolean;
   /** Empty state node when data is empty. */
@@ -206,9 +240,6 @@ const useStyles = makeStyles({
   tfoot: {},
 
   th: {
-    position: "sticky",
-    top: "0",
-    zIndex: "3",
     backgroundColor: breeze.color.surface2,
     color: breeze.color.text2,
     fontWeight: breeze.weight.semibold,
@@ -219,6 +250,15 @@ const useStyles = makeStyles({
     whiteSpace: "nowrap",
     userSelect: "none",
   },
+  thSticky: {
+    position: "sticky",
+    top: "0",
+    zIndex: "3",
+  },
+  // Size variants — applied to th / td via class composition.
+  thSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
+  thMedium: { padding: "10px 12px", fontSize: breeze.text.xs },
+  thLarge: { padding: "14px 16px", fontSize: breeze.text.sm },
   thFixedLeft: { position: "sticky", zIndex: "4", left: "0" },
   thFixedRight: { position: "sticky", zIndex: "4", right: "0" },
   thSortable: { cursor: "pointer" },
@@ -244,14 +284,42 @@ const useStyles = makeStyles({
   filterDropdown: {
     position: "absolute",
     zIndex: "10",
-    minWidth: "160px",
-    maxHeight: "240px",
-    overflowY: "auto",
+    minWidth: "200px",
     backgroundColor: breeze.color.elevated,
     border: `1px solid ${breeze.color.stroke}`,
     borderRadius: breeze.radius.sm,
     boxShadow: breeze.shadow.lg,
     padding: "8px",
+  },
+  filterHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: "8px",
+    fontSize: breeze.text.xs,
+    color: breeze.color.text2,
+    fontWeight: breeze.weight.semibold,
+  },
+  filterCloseBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "20px",
+    height: "20px",
+    border: "none",
+    backgroundColor: "transparent",
+    color: breeze.color.text3,
+    cursor: "pointer",
+    borderRadius: breeze.radius.sm,
+    ":hover": { backgroundColor: breeze.color.surface2, color: breeze.color.text },
+  },
+  filterSearchWrap: { marginBottom: "8px" },
+  filterList: {
+    maxHeight: "180px",
+    overflowY: "auto",
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
   },
   filterItem: {
     display: "flex",
@@ -292,6 +360,9 @@ const useStyles = makeStyles({
     verticalAlign: "middle",
     wordBreak: "break-word",
   },
+  tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
+  tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
+  tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
   tdFixedLeft: { position: "sticky", zIndex: "2", left: "0", backgroundColor: breeze.color.surface },
   tdFixedRight: { position: "sticky", zIndex: "2", right: "0", backgroundColor: breeze.color.surface },
   tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
@@ -463,6 +534,7 @@ function FilterDropdown<Row>({
 }) {
   const styles = useStyles();
   const [local, setLocal] = useState<string[]>(selected);
+  const [search, setSearch] = useState("");
   const popRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
 
@@ -470,7 +542,7 @@ function FilterDropdown<Row>({
     const cell = anchorRef.current;
     if (!cell) return;
     const r = cell.getBoundingClientRect();
-    const popW = 180;
+    const popW = 220;
     const left = Math.min(r.left, window.innerWidth - popW - 8);
     setPos({ left, top: r.bottom + 4 });
   }, [anchorRef]);
@@ -486,30 +558,81 @@ function FilterDropdown<Row>({
     return () => document.removeEventListener("mousedown", onDown);
   }, [onClose, anchorRef]);
 
-  const opts = col.filters ?? [];
+  const allOpts = col.filters ?? [];
+  const opts = col.filterSearch && search
+    ? allOpts.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()))
+    : allOpts;
+
+  // Custom dropdown render — the table still owns positioning + close.
+  if (col.filterDropdown) {
+    return (
+      <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
+        {col.filterDropdown({
+          selected: local,
+          setSelected: setLocal,
+          confirm: () => { onApply(local); onClose(); },
+          clear: () => { setLocal([]); onApply([]); onClose(); },
+          close: onClose,
+        })}
+      </div>
+    );
+  }
+
   return (
     <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
-      {opts.map((o) => (
-        <label key={o.value} className={styles.filterItem}>
-          <Checkbox
-            checked={local.includes(o.value)}
-            onChange={(e) => {
-              setLocal((prev) => e.target.checked ? [...prev, o.value] : prev.filter((v) => v !== o.value));
-            }}
+      <div className={styles.filterHeader}>
+        <span>筛选</span>
+        <button className={styles.filterCloseBtn} onClick={onClose} aria-label="关闭">
+          <DismissRegular fontSize={12} />
+        </button>
+      </div>
+      {col.filterSearch && (
+        <div className={styles.filterSearchWrap}>
+          <Input
+            size="small"
+            placeholder="搜索选项..."
+            value={search}
+            onChange={setSearch}
+            clearable
+            style={{ width: "100%" }}
           />
-          <span>{o.label}</span>
-        </label>
-      ))}
+        </div>
+      )}
+      <div className={styles.filterList}>
+        {opts.length === 0 ? (
+          <div style={{ padding: "8px", color: breeze.color.text3, fontSize: breeze.text.xs, textAlign: "center" }}>
+            无匹配项
+          </div>
+        ) : opts.map((o) => (
+          <label key={o.value} className={styles.filterItem}>
+            <Checkbox
+              size="sm"
+              checked={local.includes(o.value)}
+              onChange={(e) => {
+                setLocal((prev) => e.target.checked ? [...prev, o.value] : prev.filter((v) => v !== o.value));
+              }}
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
       <div className={styles.filterActions}>
-        <button className={styles.filterActionBtn} onClick={() => { onApply([]); onClose(); }}>
-          Reset
-        </button>
-        <button
-          className={[styles.filterActionBtn, styles.filterActionPrimary].join(" ")}
-          onClick={() => { onApply(local); onClose(); }}
+        <Button
+          size="sm"
+          variant="default"
+          onClick={() => { setLocal([]); onApply([]); onClose(); }}
+          style={{ flex: 1 }}
         >
-          OK
-        </button>
+          重置
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => { onApply(local); onClose(); }}
+          style={{ flex: 1 }}
+        >
+          确定
+        </Button>
       </div>
     </div>
   );
@@ -553,6 +676,7 @@ export function Table<Row extends TableRow<Row>>({
   columns,
   data,
   rowKey,
+  size = "medium",
   selection,
   selectedKeys,
   onSelectionChange,
@@ -569,6 +693,7 @@ export function Table<Row extends TableRow<Row>>({
   header,
   bordered = false,
   striped = false,
+  stickyHeader = true,
   loading = false,
   empty,
   draggable = false,
@@ -584,6 +709,10 @@ export function Table<Row extends TableRow<Row>>({
   style,
 }: TableProps<Row>) {
   const styles = useStyles();
+
+  // Size class lookup — applied to th / td via class composition.
+  const thSizeClass = size === "small" ? styles.thSmall : size === "large" ? styles.thLarge : styles.thMedium;
+  const tdSizeClass = size === "small" ? styles.tdSmall : size === "large" ? styles.tdLarge : styles.tdMedium;
 
   // ── Internal state (uncontrolled defaults) ──
   const [innerSelected, setInnerSelected] = useState<Array<string | number>>([]);
@@ -893,7 +1022,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -910,7 +1039,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -924,7 +1053,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -941,6 +1070,7 @@ export function Table<Row extends TableRow<Row>>({
       if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
       const cellClasses = [
         styles.td,
+        tdSizeClass,
         bordered && styles.tdBordered,
         isFixedLeft && styles.tdFixedLeft,
         isFixedRight && styles.tdFixedRight,
@@ -1029,15 +1159,15 @@ export function Table<Row extends TableRow<Row>>({
 
           <thead className={styles.thead}>
             <tr>
-              {draggable && <th className={styles.th} style={{ width: "32px" }} />}
+              {draggable && <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "32px" }} />}
               {selection && (
-                <th className={styles.th} style={{ width: "40px", textAlign: "center" }}>
+                <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
                   {selection === "checkbox" ? (
                     <Checkbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
                   ) : null}
                 </th>
               )}
-              {expandable && <th className={styles.th} style={{ width: "40px" }} />}
+              {expandable && <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "40px" }} />}
               {columns.map((col) => {
                 const isFixedLeft = col.fixed === "left";
                 const isFixedRight = col.fixed === "right";
@@ -1046,6 +1176,8 @@ export function Table<Row extends TableRow<Row>>({
                 if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
                 const thClasses = [
                   styles.th,
+                  stickyHeader && styles.thSticky,
+                  thSizeClass,
                   isFixedLeft && styles.thFixedLeft,
                   isFixedRight && styles.thFixedRight,
                   col.sorter && styles.thSortable,

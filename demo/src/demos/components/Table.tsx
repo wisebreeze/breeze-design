@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Table, Tag, DndProvider, type TableColumn, type TableRow } from "@breeze-design/react";
+import { Table, Tag, DndProvider, Input, Button, Checkbox, type TableColumn, type TableRow } from "@breeze-design/react";
 
-interface Person extends TableRow {
+interface Person extends TableRow<Person> {
   id: string;
   name: string;
   age: number;
@@ -37,13 +37,12 @@ function Section({ title, hint, children }: {
 }
 
 export default function TableDemo() {
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc" | null>(null);
+  const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([]);
+  const [sort, setSort] = useState<{ key: string; order: "asc" | "desc" | null }>({ key: "", order: null });
   const [filters, setFilters] = useState<Record<string, string[]>>({});
-  const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
-  const [editData, setEditData] = useState<Record<string, any>>({});
+  const [expandedKeys, setExpandedKeys] = useState<Array<string | number>>([]);
   const [dragData, setDragData] = useState<Person[]>(RAW.slice(0, 5));
+  const [size, setSize] = useState<"small" | "medium" | "large">("medium");
 
   const treeData: Person[] = useMemo(() => [
     { id: "t1", name: "Engineering", age: 0, city: "-", role: "Dept", salary: 0, children: [
@@ -55,132 +54,150 @@ export default function TableDemo() {
     ]},
   ], []);
 
+  const cityOptions = useMemo(() => {
+    const set = new Set(RAW.map((r) => r.city));
+    return Array.from(set).map((v) => ({ value: v, label: v }));
+  }, []);
+  const roleOptions = useMemo(() => {
+    const set = new Set(RAW.map((r) => r.role));
+    return Array.from(set).map((v) => ({ value: v, label: v }));
+  }, []);
+
   const baseColumns: TableColumn<Person>[] = [
     { key: "name", title: "Name", width: 140, fixed: "left", editable: true },
-    { key: "age", title: "Age", width: 80, align: "right", sortable: true },
-    { key: "city", title: "City", width: 120, filterable: true },
-    { key: "role", title: "Role", width: 120, filterable: true,
+    { key: "age", title: "Age", width: 80, align: "right", sorter: (a, b) => a.age - b.age },
+    { key: "city", title: "City", width: 120, filters: cityOptions, filterSearch: true },
+    { key: "role", title: "Role", width: 120, filters: roleOptions,
       render: (v) => <Tag variant="brand">{v as string}</Tag> },
-    { key: "salary", title: "Salary", width: 120, align: "right", sortable: true,
+    { key: "salary", title: "Salary", width: 120, align: "right", sorter: (a, b) => a.salary - b.salary,
       render: (v) => `¥${(v as number).toLocaleString()}` },
     { key: "actions", title: "", width: 80, fixed: "right",
       render: () => <a style={{ color: "var(--breeze-brand)", cursor: "pointer", fontSize: "13px" }}>Edit</a> },
   ];
-
-  const handleSort = (key: string, order: "asc" | "desc" | null) => {
-    setSortKey(order ? key : null);
-    setSortOrder(order);
-  };
-
-  const handleFilter = (key: string, values: string[]) => {
-    setFilters((prev) => {
-      const next = { ...prev };
-      if (values.length === 0) delete next[key];
-      else next[key] = values;
-      return next;
-    });
-  };
-
-  const sortedData = useMemo(() => {
-    let data = [...RAW];
-    Object.entries(filters).forEach(([key, values]) => {
-      data = data.filter((row) => values.includes(String((row as any)[key])));
-    });
-    if (sortKey && sortOrder) {
-      data.sort((a: any, b: any) => {
-        const av = a[sortKey];
-        const bv = b[sortKey];
-        if (typeof av === "number" && typeof bv === "number") {
-          return sortOrder === "asc" ? av - bv : bv - av;
-        }
-        return sortOrder === "asc"
-          ? String(av).localeCompare(String(bv))
-          : String(bv).localeCompare(String(av));
-      });
-    }
-    return data;
-  }, [filters, sortKey, sortOrder]);
 
   return (
     <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
       <header style={{ marginBottom: "32px" }}>
         <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--breeze-text)" }}>Table</h1>
         <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text-2)" }}>
-          Feature-rich data table: selection, sort, filter, tree, fixed header/columns, editable cells, nested, drag, summary, virtual.
+          Feature-rich data table: size, selection, sort, filter, tree, fixed header/columns, editable, nested, drag, summary, virtual.
         </p>
       </header>
 
-      <Section title="Selection + Sort + Filter + Fixed header/columns" hint="Checkbox multi-select with row highlight. Click column titles to sort. Use the filter dropdown on City / Role. Header and first/last columns are sticky.">
-        <Table<Person>
-          data={sortedData}
-          columns={baseColumns}
-          rowKey="id"
-          selection={{ mode: "multiple", selectedKeys, onChange: setSelectedKeys }}
-          sort={{ key: sortKey, order: sortOrder, onSort: handleSort }}
-          filters={filters}
-          onFilter={handleFilter}
-          stickyHeader
-          bordered
-          style={{ height: "320px" }}
-          summary={(data) => (
-            <tr>
-              <td colSpan={4} style={{ textAlign: "right", fontWeight: 600 }}>Total:</td>
-              <td style={{ textAlign: "right", fontWeight: 600 }}>
-                ¥{data.reduce((s, r) => s + r.salary, 0).toLocaleString()}
-              </td>
-              <td />
-            </tr>
-          )}
-        />
-        <div style={{ marginTop: "12px", fontSize: "13px", color: "var(--breeze-text-2)" }}>
-          Selected: {selectedKeys.length ? selectedKeys.join(", ") : "none"}
+      <Section title="Size + Selection + Sort + Filter + Fixed header/columns" hint="Checkbox multi-select with row highlight. Click column titles to sort. Use the filter dropdown on City (with search) / Role. Header and first/last columns are sticky (no shadow).">
+        <div style={{ marginBottom: "12px", display: "flex", gap: "8px", alignItems: "center" }}>
+          <span style={{ fontSize: "13px", color: "var(--breeze-text-2)" }}>Size:</span>
+          {(["small", "medium", "large"] as const).map((s) => (
+            <Button key={s} size="sm" variant={size === s ? "primary" : "default"} onClick={() => setSize(s)}>
+              {s}
+            </Button>
+          ))}
         </div>
+        <Table<Person>
+          data={RAW}
+          columns={baseColumns}
+          rowKey={(r) => r.id}
+          size={size}
+          selection="checkbox"
+          selectedKeys={selectedKeys}
+          onSelectionChange={setSelectedKeys}
+          sort={sort}
+          onSortChange={setSort}
+          filters={filters}
+          onFiltersChange={setFilters}
+          bordered
+        />
+      </Section>
+
+      <Section title="Custom filter dropdown" hint="The Role column uses a fully custom filter dropdown (Input + Checkbox list + Reset/OK buttons).">
+        <Table<Person>
+          data={RAW}
+          columns={[
+            { key: "name", title: "Name", width: 140 },
+            { key: "role", title: "Role", width: 160,
+              filters: roleOptions,
+              filterDropdown: ({ selected, setSelected, confirm, clear, close }) => (
+                <div style={{ minWidth: "180px" }}>
+                  <div style={{ marginBottom: "8px" }}>
+                    <Input size="small" placeholder="自定义搜索..." style={{ width: "100%" }} clearable
+                      onChange={() => {}} />
+                  </div>
+                  <div style={{ maxHeight: "120px", overflowY: "auto" }}>
+                    {roleOptions.map((o) => (
+                      <label key={o.value} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 0" }}>
+                        <Checkbox size="sm" checked={selected.includes(o.value)}
+                          onChange={(e) => {
+                            setSelected(e.target.checked ? [...selected, o.value] : selected.filter((v) => v !== o.value));
+                          }} />
+                        <span>{o.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", marginTop: "8px", paddingTop: "8px", borderTop: "1px solid var(--breeze-stroke)" }}>
+                    <Button size="sm" variant="default" style={{ flex: 1 }} onClick={clear}>重置</Button>
+                    <Button size="sm" variant="primary" style={{ flex: 1 }} onClick={confirm}>确定</Button>
+                  </div>
+                  <div style={{ textAlign: "right", marginTop: "4px" }}>
+                    <Button size="sm" variant="text" onClick={close}>关闭</Button>
+                  </div>
+                </div>
+              ),
+            },
+            { key: "city", title: "City", width: 120 },
+          ]}
+          rowKey={(r) => r.id}
+          bordered
+        />
       </Section>
 
       <Section title="Tree data" hint="Rows with children render an expand toggle. Click to expand/collapse.">
         <Table<Person>
           data={treeData}
-          columns={baseColumns.filter((c) => c.key !== "actions")}
-          rowKey="id"
-          tree={{ expandedKeys, onExpand: setExpandedKeys }}
+          columns={baseColumns.slice(0, 5)}
+          rowKey={(r) => r.id}
+          expandedKeys={expandedKeys}
+          onExpandedChange={setExpandedKeys}
+          defaultExpandAll
           bordered
         />
       </Section>
 
-      <Section title="Editable cells" hint="Double-click a Name cell to edit. Enter commits, Escape cancels.">
+      <Section title="Size presets" hint="small / medium (default) / large — adjusts cell padding and font size.">
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          <Table<Person> data={RAW.slice(0, 3)} columns={baseColumns.slice(0, 4)} rowKey={(r) => r.id} size="small" bordered />
+          <Table<Person> data={RAW.slice(0, 3)} columns={baseColumns.slice(0, 4)} rowKey={(r) => r.id} size="medium" bordered />
+          <Table<Person> data={RAW.slice(0, 3)} columns={baseColumns.slice(0, 4)} rowKey={(r) => r.id} size="large" bordered />
+        </div>
+      </Section>
+
+      <Section title="Editable cells" hint="Double-click a Name cell to edit. Enter or blur commits; Escape cancels.">
+        <Table<Person>
+          data={RAW.slice(0, 4)}
+          columns={[
+            { key: "name", title: "Name", width: 160, editable: true },
+            { key: "age", title: "Age", width: 100 },
+            { key: "city", title: "City", width: 120 },
+          ]}
+          rowKey={(r) => r.id}
+          bordered
+        />
+      </Section>
+
+      <Section title="Nested table" hint="Click the expand icon to reveal a nested table filtered by the same city.">
         <Table<Person>
           data={RAW.slice(0, 4)}
           columns={baseColumns.slice(0, 4)}
-          rowKey="id"
-          bordered
-          onCellChange={(rowKey, colKey, value) => {
-            setEditData((prev) => ({ ...prev, [`${rowKey}.${colKey}`]: value }));
-          }}
-        />
-        {Object.keys(editData).length > 0 && (
-          <div style={{ marginTop: "12px", fontSize: "13px", color: "var(--breeze-text-2)" }}>
-            Edits: {JSON.stringify(editData)}
-          </div>
-        )}
-      </Section>
-
-      <Section title="Nested table" hint="Click the expand icon to reveal a sub-table.">
-        <Table<Person>
-          data={RAW.slice(0, 3)}
-          columns={baseColumns.slice(0, 5)}
-          rowKey="id"
-          expandable={{
-            expandedKeys,
-            onExpand: setExpandedKeys,
-            render: (row) => (
-              <Table<Person>
-                data={RAW.filter((r) => r.city === row.city && r.id !== row.id)}
-                columns={baseColumns.slice(0, 4)}
-                rowKey="id"
-                bordered
-              />
-            ),
-          }}
+          rowKey={(r) => r.id}
+          expandedKeys={expandedKeys}
+          onExpandedChange={setExpandedKeys}
+          expandable={(row) => (
+            <Table<Person>
+              data={RAW.filter((r) => r.city === row.city && r.id !== row.id)}
+              columns={baseColumns.slice(0, 4)}
+              rowKey={(r) => r.id}
+              bordered
+            />
+          )}
           bordered
         />
       </Section>
@@ -190,7 +207,7 @@ export default function TableDemo() {
           <Table<Person>
             data={dragData}
             columns={baseColumns.slice(0, 4)}
-            rowKey="id"
+            rowKey={(r) => r.id}
             draggable
             onDragOrderChange={(reordered) => setDragData(reordered)}
             bordered
@@ -202,8 +219,19 @@ export default function TableDemo() {
         <Table<Person>
           data={RAW.slice(0, 5)}
           columns={baseColumns.slice(0, 4)}
-          rowKey="id"
+          rowKey={(r) => r.id}
           draggable
+          bordered
+        />
+      </Section>
+
+      <Section title="Summary footer" hint="A pinned summary row below the body.">
+        <Table<Person>
+          data={RAW}
+          columns={baseColumns.slice(0, 5)}
+          rowKey={(r) => r.id}
+          summary={(data) => `共 ${data.length} 人 · 合计 ¥${data.reduce((s, r) => s + r.salary, 0).toLocaleString()}`}
+          stickyFooter
           bordered
         />
       </Section>
@@ -219,9 +247,9 @@ export default function TableDemo() {
             salary: 10000 + (i % 30) * 1000,
           }))}
           columns={baseColumns.slice(0, 5)}
-          rowKey="id"
+          rowKey={(r) => r.id}
           virtual
-          style={{ height: "360px" }}
+          height={360}
           bordered
         />
       </Section>

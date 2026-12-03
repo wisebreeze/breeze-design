@@ -164,6 +164,7 @@ export type {
   TableColumnFixed,
   TableSortOrder,
   TableSelectionMode,
+  TableSize,
   TableRow,
   TableSortState,
   TableFilterState,
