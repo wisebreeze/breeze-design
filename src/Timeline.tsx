@@ -104,21 +104,25 @@ const useStyles = makeStyles({
   itemLast: {
     paddingBottom: "0",
   },
+  // Positioned wrapper: the line and the dot are both laid out inside it,
+  // so no parent flex rule can slide either one sideways.
+  lineWrap: {
+    position: "absolute",
+    inset: "0",
+    pointerEvents: "none",
+  },
 
   // ── Axis (vertical line) ──
-  // The line starts at the dot's vertical center and runs to the item
-  // bottom. The dot (opaque background) sits on top (zIndex 1) and
-  // masks the line where they overlap, so visually the line emerges
-  // flush from the dot's bottom edge — no gap. Starting at the center
-  // (rather than the dot bottom) guarantees the line touches the dot
-  // regardless of the dot's rendered size (10px frame vs 16px icon).
-  // `alignSelf: auto` keeps the absolutely positioned axis/dot out of the
-  // card's flex alignment; without it `align-items: flex-end` on the card
-  // squeezes the zero-width line and shifts the dot off the axis.
+  // One line spans the whole item and the wrappers below stop it short:
+  // item / lineWrap both run top -> bottom, so the 2px line needs no offset
+  // and always lines up with the dot column. The dot (opaque background,
+  // zIndex 1) masks the line where they overlap, so the line reads flush
+  // from the dot's bottom edge. `alignSelf: auto` keeps the absolutely
+  // positioned box out of any flex alignment imposed by the parent.
   axis: {
     position: "absolute",
     alignSelf: "auto",
-    top: `${DOT_TOP + DOT_WRAP / 2}px`,
+    top: `${DOT_TOP}px`,
     bottom: "0",
     width: "2px",
     backgroundColor: breeze.color.stroke,
@@ -128,20 +132,21 @@ const useStyles = makeStyles({
   axisCenter: { left: "50%", transform: "translateX(-50%)" },
 
   // ── Dot ──
+  // Stays in normal flow (no absolute positioning): the flow position is
+  // the item top, so the wrapper can never be nudged off the axis column.
   dotWrap: {
-    position: "absolute",
-    alignSelf: "auto",
-    top: `${DOT_TOP}px`,
+    position: "relative",
     width: `${DOT_WRAP}px`,
     height: `${DOT_WRAP}px`,
+    marginTop: `${DOT_TOP}px`,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
-  dotLeft: { left: `${AXIS_X - DOT_WRAP / 2}px` },
-  dotRight: { right: `${AXIS_X - DOT_WRAP / 2}px` },
-  dotCenter: { left: "50%", transform: "translateX(-50%)" },
+  dotLeft: { marginLeft: `${AXIS_X - DOT_WRAP / 2}px` },
+  dotRight: { marginLeft: "auto", marginRight: `${AXIS_X - DOT_WRAP / 2}px` },
+  dotCenter: { marginLeft: "auto", marginRight: "auto" },
 
   dot: {
     // 16px to match the icon size used by finish/error/process states,
@@ -425,12 +430,12 @@ export function Timeline({
             key={item.key ?? index}
             className={[styles.item, isLast && !pending ? styles.itemLast : undefined, item.className].filter(Boolean).join(" ")}
           >
-            {/* Axis line (hidden on last item when not pending) */}
-            {!(isLast && !pending) && <div className={axisClass} />}
-
-            {/* Dot */}
-            <div className={dotPosClass}>
-              {renderDot(item, index, status, isPendingItem)}
+            {/* Axis line + dot column (line hidden on the last item). */}
+            <div className={styles.lineWrap}>
+              {!(isLast && !pending) && <div className={axisClass} />}
+              <div className={dotPosClass}>
+                {renderDot(item, index, status, isPendingItem)}
+              </div>
             </div>
 
             {/* Content */}
