@@ -4,7 +4,9 @@
  * A self-contained table component covering the common data-display needs:
  *
  *   - size: "small" | "medium" (default) | "large" — cell padding + font
- *   - Column definitions with title / width / align / fixed / render
+ *   - Column definitions with title / width / align / fixed / render.
+ *     Columns may nest `children` for grouped (multi-level) headers;
+ *     `fixed` on a group propagates to all descendants.
  *   - Row selection: single (radio) or multiple (checkbox), with a
  *     select-all header checkbox and selected-row highlighting
  *   - Cell merging via per-row `rowSpan` / `colSpan` on column render
@@ -81,6 +83,13 @@ export interface TableColumn<Row> {
   align?: TableColumnAlign;
   /** Fix this column to the left / right edge. */
   fixed?: TableColumnFixed;
+  /**
+   * Child columns for grouped (multi-level) headers. When present, this
+   * column is a header group — it renders no body cells; its children
+   * are the leaf columns that map to row data. `fixed` on a group
+   * propagates to all descendants.
+   */
+  children?: TableColumn<Row>[];
   /** Custom cell renderer. Receives the row, its index, and the column. */
   render?: (value: unknown, row: Row, index: number) => ReactNode;
   /** Enable sorting on this column. `sorter` compares two rows. */
@@ -252,15 +261,14 @@ const useStyles = makeStyles({
   },
   thSticky: {
     position: "sticky",
-    top: "0",
     zIndex: "3",
   },
   // Size variants — applied to th / td via class composition.
   thSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   thMedium: { padding: "10px 12px", fontSize: breeze.text.xs },
   thLarge: { padding: "14px 16px", fontSize: breeze.text.sm },
-  thFixedLeft: { position: "sticky", zIndex: "4", left: "0" },
-  thFixedRight: { position: "sticky", zIndex: "4", right: "0" },
+  thFixedLeft: { position: "sticky", zIndex: "4" },
+  thFixedRight: { position: "sticky", zIndex: "4" },
   thSortable: { cursor: "pointer" },
   thContent: {
     display: "inline-flex",
@@ -363,8 +371,8 @@ const useStyles = makeStyles({
   tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
-  tdFixedLeft: { position: "sticky", zIndex: "2", left: "0", backgroundColor: breeze.color.surface },
-  tdFixedRight: { position: "sticky", zIndex: "2", right: "0", backgroundColor: breeze.color.surface },
+  tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
+  tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
   tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
   tdStriped: { backgroundColor: breeze.color.surface2 },
   tdSelected: { backgroundColor: breeze.color.brandSoft },
@@ -462,6 +470,93 @@ function fieldValue<Row>(row: Row, col: TableColumn<Row>): unknown {
   const field = col.dataIndex ?? col.key;
   return (row as Record<string, unknown>)[field];
 }
+
+// ── Column grouping helpers ───────────────────────────────────────────
+
+/** A leaf column (no children) that maps to a body cell. */
+interface LeafCol<Row> extends TableColumn<Row> {
+  /** Inherited fixed from ancestor groups (propagated down). */
+  _fixed?: TableColumnFixed;
+}
+
+/** A node in the header tree, either a group or a leaf. */
+interface HeaderNode<Row> {
+  col: TableColumn<Row>;
+  /** Number of leaf descendants (colSpan for groups, 1 for leaves). */
+  colSpan: number;
+  /** Number of header rows this node spans (rowSpan for leaves). */
+  rowSpan: number;
+  /** Depth of this node (0 = top level). */
+  depth: number;
+  /** Children (empty for leaves). */
+  children: HeaderNode<Row>[];
+  /** Inherited fixed from ancestors. */
+  fixed?: TableColumnFixed;
+}
+
+/** Extract leaf columns (depth-first), propagating `fixed` from ancestors. */
+function leafColumns<Row>(cols: TableColumn<Row>[], inheritedFixed?: TableColumnFixed): LeafCol<Row>[] {
+  const out: LeafCol<Row>[] = [];
+  for (const c of cols) {
+    const fixed = c.fixed ?? inheritedFixed;
+    if (c.children && c.children.length > 0) {
+      out.push(...leafColumns(c.children, fixed));
+    } else {
+      out.push({ ...c, _fixed: fixed });
+    }
+  }
+  return out;
+}
+
+/** Build the header tree with colSpan / rowSpan / depth metadata. */
+function buildHeaderTree<Row>(cols: TableColumn<Row>[], inheritedFixed?: TableColumnFixed, depth = 0): HeaderNode<Row>[] {
+  return cols.map((col) => {
+    const fixed = col.fixed ?? inheritedFixed;
+    if (col.children && col.children.length > 0) {
+      const children = buildHeaderTree(col.children, fixed, depth + 1);
+      const colSpan = children.reduce((s, c) => s + c.colSpan, 0);
+      return { col, colSpan, rowSpan: 1, depth, children, fixed };
+    }
+    return { col, colSpan: 1, rowSpan: 1, depth, children: [], fixed };
+  });
+}
+
+/** Max depth of the header tree (= number of header rows - 1). */
+function headerDepth<Row>(nodes: HeaderNode<Row>[]): number {
+  let max = 0;
+  for (const n of nodes) {
+    if (n.children.length > 0) {
+      max = Math.max(max, 1 + headerDepth(n.children));
+    }
+  }
+  return max;
+}
+
+/** Flatten header nodes into rows: each row is an array of nodes at that depth. */
+function headerRows<Row>(nodes: HeaderNode<Row>[], maxDepth: number): HeaderNode<Row>[][] {
+  const rows: HeaderNode<Row>[][] = [];
+  for (let d = 0; d <= maxDepth; d++) rows.push([]);
+  const walk = (node: HeaderNode<Row>) => {
+    rows[node.depth].push(node);
+    if (node.children.length > 0) {
+      node.children.forEach(walk);
+    } else {
+      // Leaf: spans remaining rows so it reaches the bottom.
+      node.rowSpan = maxDepth - node.depth + 1;
+    }
+  };
+  nodes.forEach(walk);
+  return rows;
+}
+
+/** First leaf descendant's key — used to look up fixed offsets for group headers. */
+function leafKeyOf<Row>(node: HeaderNode<Row>): string {
+  if (node.children.length > 0) return leafKeyOf(node.children[0]);
+  return node.col.key;
+}
+
+/** Approximate header row height (px) for sticky top stacking. */
+const HEADER_ROW_H = 36;
 
 // Flatten tree data into a list of visible rows with depth info.
 interface FlatRow<Row> {
@@ -714,6 +809,12 @@ export function Table<Row extends TableRow<Row>>({
   const thSizeClass = size === "small" ? styles.thSmall : size === "large" ? styles.thLarge : styles.thMedium;
   const tdSizeClass = size === "small" ? styles.tdSmall : size === "large" ? styles.tdLarge : styles.tdMedium;
 
+  // ── Column grouping: leaf columns + header tree ──
+  const leafCols = useMemo(() => leafColumns(columns), [columns]);
+  const headerTree = useMemo(() => buildHeaderTree(columns), [columns]);
+  const maxHeaderDepth = useMemo(() => headerDepth(headerTree), [headerTree]);
+  const hRows = useMemo(() => headerRows(headerTree, maxHeaderDepth), [headerTree, maxHeaderDepth]);
+
   // ── Internal state (uncontrolled defaults) ──
   const [innerSelected, setInnerSelected] = useState<Array<string | number>>([]);
   const selected = selectedKeys ?? innerSelected;
@@ -786,7 +887,7 @@ export function Table<Row extends TableRow<Row>>({
     if (activeFilterKeys.length > 0) {
       result = result.filter((row) => {
         return activeFilterKeys.every((k) => {
-          const col = columns.find((c) => c.key === k);
+          const col = leafCols.find((c) => c.key === k);
           if (!col) return true;
           const vals = filterState[k];
           if (col.onFilter) return vals.some((v) => col.onFilter!(v, row));
@@ -797,13 +898,13 @@ export function Table<Row extends TableRow<Row>>({
     }
     // Sorting (top-level only)
     if (sortState.order && sortState.key) {
-      const col = columns.find((c) => c.key === sortState.key);
+      const col = leafCols.find((c) => c.key === sortState.key);
       if (col?.sorter) {
         result = [...result].sort((a, b) => sortState.order === "asc" ? col.sorter!(a, b) : -col.sorter!(a, b));
       }
     }
     return result;
-  }, [data, filterState, sortState, columns]);
+  }, [data, filterState, sortState, leafCols]);
 
   // ── Flatten for tree rendering ──
   const flatRows = useMemo(() => {
@@ -850,30 +951,32 @@ export function Table<Row extends TableRow<Row>>({
     else setExpanded([...expanded, key]);
   };
 
-  // ── Fixed column offset computation ──
+  // ── Fixed column offset computation (leaf columns only) ──
   const leftOffsets = useMemo(() => {
     const offsets: Record<string, number> = {};
     let acc = 0;
-    for (const c of columns) {
-      if (c.fixed === "left") {
+    for (const c of leafCols) {
+      const fixed = c._fixed ?? c.fixed;
+      if (fixed === "left") {
         offsets[c.key] = acc;
         acc += typeof c.width === "number" ? c.width : 0;
       }
     }
     return offsets;
-  }, [columns]);
+  }, [leafCols]);
   const rightOffsets = useMemo(() => {
     const offsets: Record<string, number> = {};
     let acc = 0;
-    for (let i = columns.length - 1; i >= 0; i--) {
-      const c = columns[i];
-      if (c.fixed === "right") {
+    for (let i = leafCols.length - 1; i >= 0; i--) {
+      const c = leafCols[i];
+      const fixed = c._fixed ?? c.fixed;
+      if (fixed === "right") {
         offsets[c.key] = acc;
         acc += typeof c.width === "number" ? c.width : 0;
       }
     }
     return offsets;
-  }, [columns]);
+  }, [leafCols]);
 
   // ── Virtual scrolling ──
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1061,10 +1164,10 @@ export function Table<Row extends TableRow<Row>>({
       );
     }
 
-    // Data columns
-    columns.forEach((col) => {
-      const isFixedLeft = col.fixed === "left";
-      const isFixedRight = col.fixed === "right";
+    // Data columns (leaf columns — group headers render no body cells)
+    leafCols.forEach((col, colIdx) => {
+      const isFixedLeft = (col._fixed ?? col.fixed) === "left";
+      const isFixedRight = (col._fixed ?? col.fixed) === "right";
       const fixedStyle: CSSProperties = {};
       if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
       if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
@@ -1079,8 +1182,8 @@ export function Table<Row extends TableRow<Row>>({
       ].filter(Boolean).join(" ");
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
-      // Tree indent + expand toggle on first column
-      if (depth > 0 && col === columns[0]) {
+      // Tree indent + expand toggle on first leaf column
+      if (depth > 0 && colIdx === 0) {
         content = (
           <>
             <span className={styles.treeIndent} style={{ width: `${depth * 20}px` }} />
@@ -1127,7 +1230,7 @@ export function Table<Row extends TableRow<Row>>({
     // Expandable sub-row
     const subRowEl = expandable && expanded.includes(key) ? (
       <tr key={`${key}__sub`} className={styles.row}>
-        <td className={styles.subRowTd} colSpan={selectionCol + expandCol + dragCol + columns.length}>
+        <td className={styles.subRowTd} colSpan={selectionCol + expandCol + dragCol + leafCols.length}>
           <div className={styles.subRowContent}>{expandable(row)}</div>
         </td>
       </tr>
@@ -1152,88 +1255,116 @@ export function Table<Row extends TableRow<Row>>({
             {draggable && <col style={{ width: "32px" }} />}
             {selection && <col style={{ width: "40px" }} />}
             {expandable && <col style={{ width: "40px" }} />}
-            {columns.map((c) => (
+            {leafCols.map((c) => (
               <col key={c.key} style={{ width: c.width }} />
             ))}
           </colgroup>
 
           <thead className={styles.thead}>
-            <tr>
-              {draggable && <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "32px" }} />}
-              {selection && (
-                <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
-                  {selection === "checkbox" ? (
-                    <Checkbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
-                  ) : null}
-                </th>
-              )}
-              {expandable && <th className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")} style={{ width: "40px" }} />}
-              {columns.map((col) => {
-                const isFixedLeft = col.fixed === "left";
-                const isFixedRight = col.fixed === "right";
-                const fixedStyle: CSSProperties = {};
-                if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
-                if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
-                const thClasses = [
-                  styles.th,
-                  stickyHeader && styles.thSticky,
-                  thSizeClass,
-                  isFixedLeft && styles.thFixedLeft,
-                  isFixedRight && styles.thFixedRight,
-                  col.sorter && styles.thSortable,
-                ].filter(Boolean).join(" ");
-                const hasFilter = col.filters && col.filters.length > 0;
-                const filterActive = !!(filterState[col.key] && filterState[col.key].length > 0);
-                return (
+            {hRows.map((rowNodes, rowIdx) => (
+              <tr key={rowIdx}>
+                {/* Leading cells (drag / selection / expand) only on the first header row, rowSpan = full height */}
+                {rowIdx === 0 && draggable && (
                   <th
-                    key={col.key}
-                    ref={openFilter === col.key ? filterAnchorRef : undefined}
-                    className={thClasses}
-                    style={{ textAlign: col.align, width: col.width, ...fixedStyle }}
-                    onClick={() => col.sorter && toggleSort(col)}
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    style={{ width: "32px" }}
+                    rowSpan={maxHeaderDepth + 1}
+                  />
+                )}
+                {rowIdx === 0 && selection && (
+                  <th
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    style={{ width: "40px", textAlign: "center" }}
+                    rowSpan={maxHeaderDepth + 1}
                   >
-                    <span className={styles.thContent}>
-                      {col.title}
-                      {col.sorter && <SortIcon order={sortState.key === col.key ? sortState.order : null} />}
-                      {hasFilter && (
-                        <span
-                          onClick={(e) => { e.stopPropagation(); setOpenFilter(openFilter === col.key ? null : col.key); }}
-                        >
-                          <FilterIcon active={filterActive} />
-                        </span>
-                      )}
-                    </span>
-                    {openFilter === col.key && (
-                      <FilterDropdown
-                        col={col}
-                        selected={filterState[col.key] ?? []}
-                        onApply={(vals) => setFilterState({ ...filterState, [col.key]: vals })}
-                        onClose={() => setOpenFilter(null)}
-                        anchorRef={filterAnchorRef}
-                      />
-                    )}
+                    {selection === "checkbox" ? (
+                      <Checkbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
+                    ) : null}
                   </th>
-                );
-              })}
-            </tr>
+                )}
+                {rowIdx === 0 && expandable && (
+                  <th
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    style={{ width: "40px" }}
+                    rowSpan={maxHeaderDepth + 1}
+                  />
+                )}
+                {/* Column header nodes */}
+                {rowNodes.map((node) => {
+                  const col = node.col;
+                  const isLeaf = node.children.length === 0;
+                  const isFixedLeft = node.fixed === "left";
+                  const isFixedRight = node.fixed === "right";
+                  const fixedStyle: CSSProperties = {};
+                  if (isFixedLeft) { fixedStyle.left = `${leftOffsets[leafKeyOf(node)] ?? 0}px`; }
+                  if (isFixedRight) { fixedStyle.right = `${rightOffsets[leafKeyOf(node)] ?? 0}px`; }
+                  // Sticky top offset: each header row stacks at its own offset.
+                  if (stickyHeader) {
+                    fixedStyle.top = `${rowIdx * HEADER_ROW_H}px`;
+                  }
+                  const thClasses = [
+                    styles.th,
+                    stickyHeader && styles.thSticky,
+                    thSizeClass,
+                    isFixedLeft && styles.thFixedLeft,
+                    isFixedRight && styles.thFixedRight,
+                    isLeaf && col.sorter && styles.thSortable,
+                  ].filter(Boolean).join(" ");
+                  const hasFilter = isLeaf && col.filters && col.filters.length > 0;
+                  const filterActive = !!(filterState[col.key] && filterState[col.key].length > 0);
+                  return (
+                    <th
+                      key={col.key}
+                      ref={openFilter === col.key ? filterAnchorRef : undefined}
+                      className={thClasses}
+                      style={{ textAlign: col.align, width: col.width, ...fixedStyle }}
+                      colSpan={node.colSpan}
+                      rowSpan={node.rowSpan}
+                      onClick={() => isLeaf && col.sorter && toggleSort(col)}
+                    >
+                      <span className={styles.thContent}>
+                        {col.title}
+                        {isLeaf && col.sorter && <SortIcon order={sortState.key === col.key ? sortState.order : null} />}
+                        {hasFilter && (
+                          <span
+                            onClick={(e) => { e.stopPropagation(); setOpenFilter(openFilter === col.key ? null : col.key); }}
+                          >
+                            <FilterIcon active={filterActive} />
+                          </span>
+                        )}
+                      </span>
+                      {openFilter === col.key && (
+                        <FilterDropdown
+                          col={col}
+                          selected={filterState[col.key] ?? []}
+                          onApply={(vals) => setFilterState({ ...filterState, [col.key]: vals })}
+                          onClose={() => setOpenFilter(null)}
+                          anchorRef={filterAnchorRef}
+                        />
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
           </thead>
 
           <tbody className={styles.tbody}>
             {virtual && (
               <tr style={{ height: `${offsetY}px` }} aria-hidden="true">
-                <td colSpan={selectionCol + expandCol + dragCol + columns.length} />
+                <td colSpan={selectionCol + expandCol + dragCol + leafCols.length} />
               </tr>
             )}
             {hasData ? virtualRows.map((fr, i) => renderRow(fr, startIdx + i)) : (
               <tr>
-                <td colSpan={selectionCol + expandCol + dragCol + columns.length} className={styles.emptyWrap}>
+                <td colSpan={selectionCol + expandCol + dragCol + leafCols.length} className={styles.emptyWrap}>
                   {empty ?? <Empty title="暂无数据" size="sm" />}
                 </td>
               </tr>
             )}
             {virtual && (
               <tr style={{ height: `${Math.max(0, totalHeight - offsetY - (endIdx - startIdx) * ROW_HEIGHT)}px` }} aria-hidden="true">
-                <td colSpan={selectionCol + expandCol + dragCol + columns.length} />
+                <td colSpan={selectionCol + expandCol + dragCol + leafCols.length} />
               </tr>
             )}
           </tbody>
@@ -1244,9 +1375,9 @@ export function Table<Row extends TableRow<Row>>({
                 {draggable && <th className={styles.summaryTd} />}
                 {selection && <th className={styles.summaryTd} />}
                 {expandable && <th className={styles.summaryTd} />}
-                {columns.map((col) => {
-                  const isFixedLeft = col.fixed === "left";
-                  const isFixedRight = col.fixed === "right";
+                {leafCols.map((col) => {
+                  const isFixedLeft = (col._fixed ?? col.fixed) === "left";
+                  const isFixedRight = (col._fixed ?? col.fixed) === "right";
                   const fixedStyle: CSSProperties = {};
                   if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
                   if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
@@ -1267,7 +1398,7 @@ export function Table<Row extends TableRow<Row>>({
           {footer && (
             <tfoot>
               <tr>
-                <td className={styles.footerTd} colSpan={selectionCol + expandCol + dragCol + columns.length}>
+                <td className={styles.footerTd} colSpan={selectionCol + expandCol + dragCol + leafCols.length}>
                   {footer}
                 </td>
               </tr>

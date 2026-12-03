@@ -170,6 +170,28 @@ export default function TableDemo() {
         </div>
       </Section>
 
+      <Section title="Grouped headers + fixed columns" hint="Columns with children render multi-level headers. The first group is fixed left; the last column is fixed right. Scroll horizontally to see fixed columns stack over the header.">
+        <Table<Person>
+          data={RAW.slice(0, 6)}
+          columns={[
+            { key: "name", title: "Name", width: 120, fixed: "left" },
+            { key: "info", title: "Personal Info", children: [
+              { key: "age", title: "Age", width: 80, align: "right", sorter: (a, b) => a.age - b.age },
+              { key: "city", title: "City", width: 100 },
+            ]},
+            { key: "job", title: "Job", children: [
+              { key: "role", title: "Role", width: 100 },
+              { key: "salary", title: "Salary", width: 100, align: "right", sorter: (a, b) => a.salary - b.salary,
+                render: (v) => `¥${(v as number).toLocaleString()}` },
+            ]},
+            { key: "actions", title: "", width: 80, fixed: "right",
+              render: () => <a style={{ color: "var(--breeze-brand)", cursor: "pointer", fontSize: "13px" }}>Edit</a> },
+          ]}
+          rowKey={(r) => r.id}
+          bordered
+        />
+      </Section>
+
       <Section title="Editable cells" hint="Double-click a Name cell to edit. Enter or blur commits; Escape cancels.">
         <Table<Person>
           data={RAW.slice(0, 4)}
