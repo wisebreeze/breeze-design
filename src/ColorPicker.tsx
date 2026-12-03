@@ -509,8 +509,23 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, disabled }
   const styles = useStyles();
   const css = gradientToCss(value);
 
+  // Track the index of the stop created by the current drag so that
+  // subsequent pointermove events move that stop instead of spawning
+  // new ones on every move.
+  const dragNewIdx = useRef<number | null>(null);
+  const stopCountRef = useRef(value.stops.length);
+  stopCountRef.current = value.stops.length;
+
   const { ref, onPointerDown } = useDrag((x) => {
-    onAdd(x * 100);
+    if (dragNewIdx.current !== null) {
+      // Already created a stop on pointerdown — move it.
+      onMoveStop(dragNewIdx.current, x * 100);
+    } else {
+      // First move after pointerdown: create the stop and remember its
+      // index (it's appended at the end, so index = previous length).
+      dragNewIdx.current = stopCountRef.current;
+      onAdd(x * 100);
+    }
   });
 
   return (
@@ -520,7 +535,17 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, disabled }
       onPointerDown={disabled ? undefined : (e) => {
         // Click on empty area adds a stop; stop handles stop propagation.
         if ((e.target as HTMLElement).dataset.stop !== undefined) return;
+        dragNewIdx.current = null;
         onPointerDown(e);
+        // Select the newly created stop once the drag ends.
+        const up = () => {
+          if (dragNewIdx.current !== null) {
+            onSelect(dragNewIdx.current);
+          }
+          dragNewIdx.current = null;
+          window.removeEventListener("pointerup", up);
+        };
+        window.addEventListener("pointerup", up);
       }}
     >
       <div className={styles.gradientOverlay} style={{ background: css }} />
