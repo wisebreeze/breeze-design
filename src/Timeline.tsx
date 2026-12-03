@@ -81,6 +81,8 @@ export interface TimelineProps {
 
 const AXIS_X = 28; // distance from the container edge to the axis center
 const DOT_SIZE = 10;
+const DOT_WRAP = 20; // dot container size (must match dotWrap width/height)
+const DOT_TOP = 4;   // dot container offset from item top
 
 const useStyles = makeStyles({
   root: {
@@ -101,9 +103,11 @@ const useStyles = makeStyles({
   },
 
   // ── Axis (vertical line) ──
+  // top aligns with the dot container center so the line starts exactly
+  // at the dot's vertical middle.
   axis: {
     position: "absolute",
-    top: "6px",
+    top: `${DOT_TOP + DOT_WRAP / 2}px`,
     bottom: "0",
     width: "2px",
     backgroundColor: breeze.color.stroke,
@@ -115,16 +119,16 @@ const useStyles = makeStyles({
   // ── Dot ──
   dotWrap: {
     position: "absolute",
-    top: "4px",
-    width: "20px",
-    height: "20px",
+    top: `${DOT_TOP}px`,
+    width: `${DOT_WRAP}px`,
+    height: `${DOT_WRAP}px`,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
-  dotLeft: { left: `${AXIS_X - 10}px` },
-  dotRight: { right: `${AXIS_X - 10}px` },
+  dotLeft: { left: `${AXIS_X - DOT_WRAP / 2}px` },
+  dotRight: { right: `${AXIS_X - DOT_WRAP / 2}px` },
   dotCenter: { left: "50%", transform: "translateX(-50%)" },
 
   dot: {
@@ -150,10 +154,14 @@ const useStyles = makeStyles({
   },
 
   // ── Content card ──
+  // marginTop aligns the first line of content with the dot's vertical
+  // center: dot center = DOT_TOP + DOT_WRAP/2; card text line-height ~20px,
+  // so offset = dot center - half line height.
   card: {
     display: "flex",
     flexDirection: "column",
     gap: "2px",
+    marginTop: `${DOT_TOP + (DOT_WRAP - 20) / 2}px`,
     padding: "8px 12px",
     borderRadius: breeze.radius.sm,
     backgroundColor: breeze.color.surface2,
@@ -229,10 +237,12 @@ const useStyles = makeStyles({
   },
 
   // Both-mode side wrapper (holds leftContent above/below the axis line)
+  // marginTop aligns the row with the dot, same as the card.
   bothRow: {
     display: "flex",
     flexDirection: "row",
     alignItems: "stretch",
+    marginTop: `${DOT_TOP + (DOT_WRAP - 20) / 2}px`,
     minHeight: "40px",
   },
   bothSide: {
