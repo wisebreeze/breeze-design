@@ -536,10 +536,12 @@ function NotificationCard({
       <div className={styles.accent} style={{ backgroundColor: accentColor }} />
 
       <div className={styles.header}>
-        {icon !== null && (
+        {icon !== null && icon !== undefined ? (
           <span className={styles.iconWrap} style={{ color: accentColor }}>
             {icon}
           </span>
+        ) : (
+          <span className={styles.iconWrap} aria-hidden="true" />
         )}
         <div className={styles.titleWrap}>
           {item.title !== undefined && <div className={styles.title}>{item.title}</div>}
