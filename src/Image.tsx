@@ -141,6 +141,7 @@ const useStyles = makeStyles({
     height: "100%",
     overflow: "hidden",
     pointerEvents: "none",
+    zIndex: 1,
   },
   img: {
     maxWidth: "90vw",
@@ -172,6 +173,7 @@ const useStyles = makeStyles({
     color: "#fff",
     cursor: "pointer",
     fontSize: "20px",
+    zIndex: 10,
     transitionProperty: "background-color",
     transitionDuration: breeze.duration.fast,
     ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
@@ -191,6 +193,7 @@ const useStyles = makeStyles({
     color: "#fff",
     cursor: "pointer",
     fontSize: "24px",
+    zIndex: 10,
     transitionProperty: "background-color",
     transitionDuration: breeze.duration.fast,
     ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
@@ -209,6 +212,7 @@ const useStyles = makeStyles({
     borderRadius: breeze.radius.full,
     backgroundColor: "rgba(0,0,0,0.6)",
     backdropFilter: "blur(8px)",
+    zIndex: 10,
   },
   toolBtn: {
     display: "flex",
@@ -241,6 +245,7 @@ const useStyles = makeStyles({
     fontSize: breeze.text.sm,
     maxWidth: "80vw",
     textAlign: "center",
+    zIndex: 10,
   },
   counter: {
     position: "absolute",
@@ -249,6 +254,7 @@ const useStyles = makeStyles({
     transform: "translateX(-50%)",
     color: "rgba(255,255,255,0.7)",
     fontSize: breeze.text.sm,
+    zIndex: 10,
   },
   loadingWrap: {
     position: "absolute",
@@ -290,6 +296,16 @@ const useStyles = makeStyles({
     gap: "8px",
     color: breeze.color.text3,
     fontSize: breeze.text.sm,
+  },
+  previewErrorWrap: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "12px",
+    color: "rgba(255,255,255,0.5)",
+    fontSize: breeze.text.base,
+    pointerEvents: "none",
   },
 });
 
@@ -401,6 +417,7 @@ function PreviewOverlay() {
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const [switching, setSwitching] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     const listener = () => force((n) => n + 1);
@@ -408,9 +425,10 @@ function PreviewOverlay() {
     return () => { previewListeners.delete(listener); };
   }, []);
 
-  // Reset transform when image changes.
+  // Reset transform + error state when image changes.
   useEffect(() => {
     setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
+    setImgError(false);
   }, [previewState.group, previewState.index]);
 
   const list = getGroup(previewState.group);
@@ -552,21 +570,29 @@ function PreviewOverlay() {
       )}
 
       <div className={styles.imgWrap}>
-        <img
-          src={current.src}
-          alt={current.alt}
-          className={[styles.img, dragging ? styles.imgDragging : ""].join(" ")}
-          style={{
-            transform: imgTransform,
-            opacity: switching ? 0 : 1,
-          }}
-          onWheel={onWheel}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onDoubleClick={onDoubleClick}
-          draggable={false}
-        />
+        {imgError ? (
+          <div className={styles.previewErrorWrap}>
+            <DismissCircleRegular fontSize={48} />
+            <span>Failed to load image</span>
+          </div>
+        ) : (
+          <img
+            src={current.src}
+            alt={current.alt}
+            className={[styles.img, dragging ? styles.imgDragging : ""].join(" ")}
+            style={{
+              transform: imgTransform,
+              opacity: switching ? 0 : 1,
+            }}
+            onWheel={onWheel}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onDoubleClick={onDoubleClick}
+            onError={() => setImgError(true)}
+            draggable={false}
+          />
+        )}
       </div>
 
       {current.caption && (
