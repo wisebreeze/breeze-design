@@ -49,6 +49,7 @@ import {
   gradientToCss,
   clamp,
   checkerboardCss,
+  sampleGradient,
 } from "./colorMath";
 import { Input } from "./Input";
 import { Select, type SelectOption } from "./Select";
@@ -947,9 +948,13 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
                   activeIdx={activeStop}
                   onSelect={setActiveStop}
                   onAdd={(pos) => {
-                    // Insert a stop at pos, sampling the current gradient.
+                    // Insert a stop at pos, sampling the gradient's color
+                    // at that position so the new stop matches what the
+                    // user sees under the cursor (not the active stop's
+                    // color, which could be anywhere on the bar).
+                    const sampled = sampleGradient(rawValue.stops, pos);
                     const stops = rawValue.stops.slice();
-                    stops.push({ color: activeColor, position: pos });
+                    stops.push({ color: sampled, position: pos });
                     stops.sort((a, b) => a.position - b.position);
                     const idx = stops.findIndex((s) => s.position === pos);
                     commit({ ...rawValue, stops });

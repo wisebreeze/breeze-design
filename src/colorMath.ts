@@ -210,6 +210,40 @@ export function checkerboardCss(): string {
   return "repeating-conic-gradient(#d9d9d9 0% 25%, #ffffff 0% 50%) 50% / 10px 10px";
 }
 
+// ── Gradient sampling ────────────────────────────────────────────────
+
+/**
+ * Sample the color of a gradient at a given position (0–100).
+ *
+ * Finds the two stops bracketing `position`, converts both to RGB,
+ * linearly interpolates, and converts back to HSV. Interpolating in RGB
+ * (not HSV) avoids hue-band jumps when the endpoints have different hues.
+ * If `position` is before the first / after the last stop, that edge
+ * stop's color is returned (CSS gradient clamps to the nearest stop).
+ */
+export function sampleGradient(stops: BreezeGradientStop[], position: number): BreezeColor {
+  if (stops.length === 0) return { h: 0, s: 0, v: 1, a: 1 };
+  const sorted = stops.slice().sort((a, b) => a.position - b.position);
+  if (position <= sorted[0].position) return { ...sorted[0].color };
+  if (position >= sorted[sorted.length - 1].position) return { ...sorted[sorted.length - 1].color };
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i];
+    const b = sorted[i + 1];
+    if (position >= a.position && position <= b.position) {
+      const t = (position - a.position) / (b.position - a.position);
+      const ra = hsvToRgb(a.color.h, a.color.s, a.color.v);
+      const rb = hsvToRgb(b.color.h, b.color.s, b.color.v);
+      const r = Math.round(ra.r + (rb.r - ra.r) * t);
+      const g = Math.round(ra.g + (rb.g - ra.g) * t);
+      const bl = Math.round(ra.b + (rb.b - ra.b) * t);
+      const al = a.color.a + (b.color.a - a.color.a) * t;
+      const hsv = rgbToHsv(r, g, bl);
+      return { h: hsv.h, s: hsv.s, v: hsv.v, a: al };
+    }
+  }
+  return { ...sorted[sorted.length - 1].color };
+}
+
 // ── Factory: color value with methods ─────────────────────────────────
 
 /**
