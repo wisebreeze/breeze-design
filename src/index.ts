@@ -128,6 +128,8 @@ export type { BreezeColor, BreezeColorFormat, BreezeColorValue, BreezeGradientSt
 export { ColorPicker } from "./ColorPicker";
 export type { TimelineStatus, TimelineMode, TimelineItem, TimelineProps } from "./Timeline";
 export { Timeline } from "./Timeline";
+export type { SkeletonShape, SkeletonProps } from "./Skeleton";
+export { Skeleton, SkeletonCard, SkeletonList, SkeletonImage } from "./Skeleton";
 export {
   ChevronRightRegular,
   ChevronDownRegular,
