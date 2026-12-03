@@ -26,6 +26,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { DismissRegular } from "./icons";
+import { Skeleton } from "./Skeleton";
 
 /** Exit animation length; keep in sync with the keyframe durations. */
 const ANIM_MS = 260;
@@ -72,6 +73,8 @@ export interface DialogProps {
   centered?: boolean;
   /** Freeze page scroll while open. Default true. */
   lockScroll?: boolean;
+  /** Show a Skeleton in the body instead of `children`. Default false. */
+  loading?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -210,6 +213,7 @@ export function Dialog({
   closeOnEscape = true,
   centered = true,
   lockScroll = true,
+  loading = false,
   className,
   style,
 }: DialogProps) {
@@ -323,7 +327,7 @@ export function Dialog({
             )}
           </div>
         )}
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body}>{loading ? <Skeleton rows={6} /> : children}</div>
         {footer !== undefined && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>,
