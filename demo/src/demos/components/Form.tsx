@@ -84,22 +84,34 @@ export default function FormDemo() {
 
       <Section title="Controls" hint="Switch the layout, variant, and disabled state for the form below.">
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
             Layout:
-            <select value={layout} onChange={(e) => setLayout(e.target.value as FormLayout)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--breeze-stroke)", background: "var(--breeze-card)", color: "var(--breeze-text)" }}>
-              <option value="horizontal">horizontal</option>
-              <option value="vertical">vertical</option>
-              <option value="inline">inline</option>
-            </select>
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
+            <Select
+              size="small"
+              style={{ width: "140px" }}
+              value={layout}
+              onChange={(v) => setLayout(v as FormLayout)}
+              options={[
+                { value: "horizontal", label: "horizontal" },
+                { value: "vertical", label: "vertical" },
+                { value: "inline", label: "inline" },
+              ]}
+            />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--breeze-text)" }}>
             Variant:
-            <select value={variant} onChange={(e) => setVariant(e.target.value as FormVariant)} style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--breeze-stroke)", background: "var(--breeze-card)", color: "var(--breeze-text)" }}>
-              <option value="filled">filled</option>
-              <option value="outline">outline</option>
-              <option value="underline">underline</option>
-            </select>
-          </label>
+            <Select
+              size="small"
+              style={{ width: "140px" }}
+              value={variant}
+              onChange={(v) => setVariant(v as FormVariant)}
+              options={[
+                { value: "filled", label: "filled" },
+                { value: "outline", label: "outline" },
+                { value: "underline", label: "underline" },
+              ]}
+            />
+          </div>
           <Checkbox checked={disabled} onChange={(e) => setDisabled(e.target.checked)}>
             Disabled
           </Checkbox>

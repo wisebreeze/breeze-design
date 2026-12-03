@@ -841,7 +841,7 @@ export function Form({
   const gridStyle: CSSProperties =
     columns > 1
       ? { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: "16px" }
-      : {};
+      : { display: "flex", flexDirection: "column", gap: "16px" };
 
   // Wrap children to collect rules from FormItem.
   const collectRules = (node: ReactNode): ReactNode => {
