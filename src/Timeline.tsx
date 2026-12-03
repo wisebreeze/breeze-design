@@ -112,8 +112,12 @@ const useStyles = makeStyles({
   // flush from the dot's bottom edge — no gap. Starting at the center
   // (rather than the dot bottom) guarantees the line touches the dot
   // regardless of the dot's rendered size (10px frame vs 16px icon).
+  // `alignSelf: auto` keeps the absolutely positioned axis/dot out of the
+  // card's flex alignment; without it `align-items: flex-end` on the card
+  // squeezes the zero-width line and shifts the dot off the axis.
   axis: {
     position: "absolute",
+    alignSelf: "auto",
     top: `${DOT_TOP + DOT_WRAP / 2}px`,
     bottom: "0",
     width: "2px",
@@ -126,6 +130,7 @@ const useStyles = makeStyles({
   // ── Dot ──
   dotWrap: {
     position: "absolute",
+    alignSelf: "auto",
     top: `${DOT_TOP}px`,
     width: `${DOT_WRAP}px`,
     height: `${DOT_WRAP}px`,
