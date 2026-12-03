@@ -185,8 +185,11 @@ const useStyles = makeStyles({
   },
 
   // Content placement (relative to axis)
+  // contentLeft: used by mode="right" — content sits on the left of the
+  // axis. marginRight reserves the axis column (AXIS_X * 2) so the content
+  // fills the remaining width instead of being squeezed to that width.
   contentLeft: {
-    marginRight: `calc(100% - ${AXIS_X * 2}px)`,
+    marginRight: `${AXIS_X * 2}px`,
     marginLeft: "0",
     textAlign: "right",
     alignItems: "flex-end",
