@@ -244,14 +244,6 @@ const useStyles = makeStyles({
   },
   dotActive: { width: "14px", borderRadius: "3px", backgroundColor: "currentColor" },
   actions: { display: "inline-flex", alignItems: "center", gap: "8px" },
-  prevOnPrimary: {
-    "&&:hover": {
-      backgroundColor: "color-mix(in srgb, var(--breeze-text-on-brand) 18%, transparent)",
-    },
-    "&&:active": {
-      backgroundColor: "color-mix(in srgb, var(--breeze-text-on-brand) 28%, transparent)",
-    },
-  },
   arrow: getArrowStyle("var(--tour-bg)", "var(--tour-border)"),
 });
 
@@ -275,6 +267,7 @@ export function Tour({
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [closing, setClosing] = useState(false);
+  const [prevHover, setPrevHover] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
 
   const open = openProp ?? innerOpen;
@@ -333,6 +326,10 @@ export function Tour({
     if (!open || !placed || !bubbleRef.current) return;
     measure();
   }, [open, !!placed, measure]);
+
+  useEffect(() => {
+    setPrevHover(false);
+  }, [current]);
 
   useEffect(() => {
     if (!open) return;
@@ -422,8 +419,16 @@ export function Tour({
               <Button
                 size="sm"
                 variant="text"
-                className={stepType === "primary" ? styles.prevOnPrimary : undefined}
-                style={{ color: palette.color }}
+                style={{
+                  color: palette.color,
+                  // Inline style wins over the shared text-button hover chip,
+                  // which is neutral and looks wrong on a brand-coloured card.
+                  backgroundColor: stepType === "primary" && prevHover
+                    ? "color-mix(in srgb, var(--breeze-text-on-brand) 18%, transparent)"
+                    : undefined,
+                }}
+                onMouseEnter={() => setPrevHover(true)}
+                onMouseLeave={() => setPrevHover(false)}
                 onClick={() => goTo(current - 1)}
               >
                 Previous
