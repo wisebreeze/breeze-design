@@ -50,7 +50,7 @@ import {
   clamp,
   checkerboardCss,
   sampleGradient,
-} from "./colorMath";
+} from "./utils/colorMath";
 import { Input } from "./Input";
 import { Select, type SelectOption } from "./Select";
 import { Segmented } from "./Segmented";

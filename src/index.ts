@@ -13,8 +13,8 @@
  */
 
 export { breeze } from "./tokens";
-export { generateBrandRamp } from "./colorUtils";
-export type { BrandRamp } from "./colorUtils";
+export { generateBrandRamp } from "./utils/colorUtils";
+export type { BrandRamp } from "./utils/colorUtils";
 export type { BreezeThemeMode, BreezeResolvedTheme, BreezeWindowSize } from "./Provider";
 export {
   BreezeProvider,
@@ -134,8 +134,8 @@ export type { WatermarkProps } from "./Watermark";
 export { Watermark } from "./Watermark";
 export type { BreezeColor, BreezeColorFormat, BreezeColorValue, BreezeGradientStop, ColorPickerSize, ColorPickerAppearance, ColorPickerProps } from "./ColorPicker";
 export { ColorPicker } from "./ColorPicker";
-export { valueToCss, colorToCss, colorToHex, colorToRgbString, colorToHsbString, createColorValue, sampleGradient } from "./colorMath";
-export type { BreezeRgb, BreezeSolidValue, BreezeGradientValue, BreezeColorValueWithMethods } from "./colorMath";
+export { valueToCss, colorToCss, colorToHex, colorToRgbString, colorToHsbString, createColorValue, sampleGradient } from "./utils/colorMath";
+export type { BreezeRgb, BreezeSolidValue, BreezeGradientValue, BreezeColorValueWithMethods } from "./utils/colorMath";
 export type { TimelineStatus, TimelineMode, TimelineItem, TimelineProps } from "./Timeline";
 export { Timeline } from "./Timeline";
 export type { SkeletonShape, SkeletonProps } from "./Skeleton";

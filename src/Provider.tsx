@@ -41,7 +41,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { generateBrandRamp } from "./colorUtils";
+import { generateBrandRamp } from "./utils/colorUtils";
 
 export type BreezeThemeMode = "light" | "dark" | "system";
 export type BreezeResolvedTheme = "light" | "dark";
