@@ -42,6 +42,10 @@ function Section({ title, hint, children }: {
   );
 }
 
+// Sample images from Lorem Picsum (https://picsum.photos).
+// Source: Unsplash photos served via Lorem Picsum.
+// License: Unsplash License — free for commercial and non-commercial use,
+// no attribution required (https://unsplash.com/license).
 const SAMPLE = [
   "https://picsum.photos/seed/breeze1/800/600",
   "https://picsum.photos/seed/breeze2/800/600",
