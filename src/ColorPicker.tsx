@@ -54,6 +54,7 @@ import {
 import { Input } from "./Input";
 import { Select, type SelectOption } from "./Select";
 import { Segmented } from "./Segmented";
+import { Slider } from "./Slider";
 
 // Re-export the value types so consumers can import everything from the
 // barrel without reaching into colorMath.
@@ -994,17 +995,18 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
                     setActiveStop((prev) => Math.max(0, Math.min(prev, stops.length - 1)));
                   }}
                 />
-                <div className={styles.angleRow}>
-                  <span className={styles.angleLabel}>Angle</span>
-                  <input
-                    type="range"
+                <div style={{ marginTop: "10px", marginBottom: "12px" }}>
+                  <Slider
                     min={0}
                     max={360}
                     value={rawValue.angle}
-                    onChange={(e) => commit({ ...rawValue, angle: Number(e.target.value) })}
-                    style={{ flex: 1 }}
+                    onChange={(v) => commit({ ...rawValue, angle: v })}
+                    variant="thin"
+                    size="sm"
+                    label="Angle"
+                    showValue
+                    formatValue={(v) => `${v}°`}
                   />
-                  <span className={styles.angleLabel} style={{ minWidth: "32px", textAlign: "right" }}>{rawValue.angle}°</span>
                 </div>
               </>
             )}
