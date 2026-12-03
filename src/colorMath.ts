@@ -140,11 +140,26 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } | nul
   };
 }
 
-export function hexToColor(hex: string, alpha = 1): BreezeColor | null {
-  const rgb = hexToRgb(hex);
+/** Parse a hex string (#rgb, #rrggbb, or #rrggbbaa) into a BreezeColor.
+ *  When an explicit `alpha` argument is provided it overrides any alpha
+ *  encoded in the hex; otherwise the hex's aa suffix is used (default 1). */
+export function hexToColor(hex: string, alpha?: number): BreezeColor | null {
+  let c = hex.trim().replace(/^#/, "");
+  if (c.length === 3) c = c.split("").map((x) => x + x).join("");
+  // Extract alpha from 8-digit hex (#rrggbbaa) when no explicit alpha
+  // argument was passed.
+  let hexAlpha: number | undefined;
+  if (c.length === 8) {
+    hexAlpha = parseInt(c.slice(6, 8), 16) / 255;
+    c = c.slice(0, 6);
+  }
+  const rgb = hexToRgb(`#${c}`);
   if (!rgb) return null;
   const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
-  return { h: hsv.h, s: hsv.s, v: hsv.v, a: alpha };
+  // Explicit alpha argument overrides hex-encoded alpha; otherwise use
+  // the hex's aa suffix, defaulting to 1 for 6-digit hex.
+  const finalAlpha = alpha !== undefined ? alpha : (hexAlpha ?? 1);
+  return { h: hsv.h, s: hsv.s, v: hsv.v, a: finalAlpha };
 }
 
 // ── CSS output ───────────────────────────────────────────────────────
@@ -157,7 +172,12 @@ export function colorToCss(c: BreezeColor): string {
 
 export function colorToHex(c: BreezeColor): string {
   const { r, g, b } = hsvToRgb(c.h, c.s, c.v);
-  return rgbToHex(r, g, b);
+  const base = rgbToHex(r, g, b);
+  // Append 2-digit alpha hex when the color is not fully opaque, so the
+  // hex string round-trips with the alpha slider (#rrggbbaa format).
+  if (c.a >= 1) return base;
+  const aHex = Math.round(c.a * 255).toString(16).padStart(2, "0");
+  return `${base}${aHex}`;
 }
 
 export function colorToRgbString(c: BreezeColor): string {
