@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ColorPicker, type BreezeColorValue } from "@breeze-design/react";
-import { valueToCss } from "@breeze-design/react/colorMath";
+import { ColorPicker, valueToCss, type BreezeColorValue } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
   title: string;
