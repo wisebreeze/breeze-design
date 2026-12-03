@@ -400,14 +400,24 @@ export function NotificationProvider({
 
       setItems((prev) => {
         const next = [...prev, item];
-        if (next.length > maxCount) {
-          // drop the oldest non-closing item
-          const dropId = next.find((it) => !it.closing)?.id;
+        // Enforce maxCount against active (non-closing) items only, so that
+        // items playing their exit animation don't keep occupying a slot
+        // while new ones are pushed in rapidly.
+        const active = next.filter((it) => !it.closing);
+        if (active.length > maxCount) {
+          const dropId = active[0]?.id;
           if (dropId) {
             clearTimer(dropId);
-            return next.map((it) =>
+            // Mark the oldest active item as closing; it is removed from the
+            // DOM after the exit animation finishes.
+            const mapped = next.map((it) =>
               it.id === dropId ? { ...it, closing: true } : it,
             );
+            // Schedule the actual unmount.
+            window.setTimeout(() => {
+              setItems((p) => p.filter((it) => it.id !== dropId));
+            }, 220);
+            return mapped;
           }
         }
         return next;
