@@ -30,6 +30,7 @@ import Fab from "./demos/components/Fab";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
+import OTPInput from "./demos/components/OTPInput";
 import LinkDemo from "./demos/components/Link";
 import Mentions from "./demos/components/Mentions";
 import Pagination from "./demos/components/Pagination";
@@ -97,6 +98,7 @@ const demos: DemoEntry[] = [
   { path: "/input", title: "Input", icon: "📝" },
   { path: "/input-ai", title: "InputAI", icon: "🤖" },
   { path: "/input-number", title: "InputNumber", icon: "🔢" },
+  { path: "/otp-input", title: "OTPInput", icon: "🔐" },
   { path: "/link", title: "Link", icon: "🔗" },
   { path: "/mentions", title: "Mentions", icon: "💬" },
   { path: "/pagination", title: "Pagination", icon: "📄" },
@@ -219,6 +221,7 @@ export default function App() {
           <Route path="/input" element={<Input />} />
           <Route path="/input-ai" element={<InputAI />} />
           <Route path="/input-number" element={<InputNumber />} />
+          <Route path="/otp-input" element={<OTPInput />} />
           <Route path="/link" element={<LinkDemo />} />
           <Route path="/mentions" element={<Mentions />} />
           <Route path="/pagination" element={<Pagination />} />

@@ -106,6 +106,8 @@ export type { MentionsOption, MentionsProps } from "./Mentions";
 export { Mentions } from "./Mentions";
 export type { InputNumberControls, InputNumberProps } from "./InputNumber";
 export { InputNumber } from "./InputNumber";
+export type { OTPInputProps, OTPSize, OTPStatus, OTPType, OTPChangeInfo, OTPInputRef } from "./OTPInput";
+export { OTPInput } from "./OTPInput";
 export type { SelectOption, SelectOptionGroup, SelectProps, SelectMode } from "./Select";
 export { Select } from "./Select";
 export type { TreeSelectNode, TreeSelectProps, TreeSelectSize, TreeSelectAppearance, TreeSelectStatus, ShowCheckedStrategy, LabelInValue } from "./TreeSelect";
