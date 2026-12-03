@@ -127,11 +127,11 @@ export interface FormProps {
   size?: FormSize;
   /** Required mark string. Default "*". Set false to hide. */
   requiredMark?: ReactNode | false;
-  /** Show the built-in submit button. Default true. */
+  /** Show the built-in submit button. Default false — render your own Button with type="submit" instead. */
   showSubmit?: boolean;
   /** Submit button label. Default "Submit". */
   submitText?: ReactNode;
-  /** Show the built-in reset button. Default true. */
+  /** Show the built-in reset button. Default false — render your own Button with type="reset" instead. */
   showReset?: boolean;
   /** Reset button label. Default "Reset". */
   resetText?: ReactNode;
@@ -447,9 +447,9 @@ export function Form({
   variant,
   size,
   requiredMark = "*",
-  showSubmit = true,
+  showSubmit = false,
   submitText = "Submit",
-  showReset = true,
+  showReset = false,
   resetText = "Reset",
   actions,
   actionsAlign = "right",
