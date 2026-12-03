@@ -82,11 +82,10 @@ export interface TimelineProps {
 
 const AXIS_X = 28; // distance from the container edge to the axis center
 const DOT_WRAP = 20; // dot container size (must match dotWrap width/height)
-const DOT_TOP = 0;   // dot container offset from item top. The dot center
-                     // (DOT_TOP + DOT_WRAP/2 = 10px) aligns with the card's
-                     // top edge region rather than the first text line, so
-                     // the dot sits at the top of the card instead of
-                     // dropping to the timestamp's vertical middle.
+const DOT_TOP = 8;   // dot container offset from item top — chosen so the
+                     // dot center (DOT_TOP + DOT_WRAP/2 = 18px) aligns with
+                     // the first text line center of the card (padding-top
+                     // 8px + half line-height 10px = 18px).
 
 const useStyles = makeStyles({
   root: {
