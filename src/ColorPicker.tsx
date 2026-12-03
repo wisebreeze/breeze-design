@@ -772,6 +772,11 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
         if (!target) return;
         if (panelRef.current?.contains(target)) return;
         if (triggerRef.current?.contains(target)) return;
+        // Ignore clicks inside a nested portal (e.g. the Select dropdown
+        // used by the format switcher). That menu is portalled to body, so
+        // it's not a child of the panel — without this check, picking a
+        // format option would close the whole color picker.
+        if ((target as HTMLElement).closest?.("[data-breeze-menu]")) return;
         handleDismiss();
       };
       const timer = window.setTimeout(() => {
