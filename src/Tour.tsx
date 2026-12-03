@@ -175,6 +175,23 @@ const useStyles = makeStyles({
     position: "fixed",
     pointerEvents: "auto",
   },
+  // Step changes glide; scroll/resize drop the transition so the overlay
+  // keeps up with the page instead of trailing behind it.
+  smoothMask: {
+    transitionProperty: "left, top, width, height",
+    transitionDuration: "260ms",
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  smoothBubble: {
+    transitionProperty: "left, top",
+    transitionDuration: "260ms",
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  smoothArrow: {
+    transitionProperty: "left, top",
+    transitionDuration: "260ms",
+    transitionTimingFunction: breeze.ease.standard,
+  },
   bubble: {
     position: "fixed",
     boxSizing: "border-box",
@@ -272,6 +289,10 @@ export function Tour({
 
   const open = openProp ?? innerOpen;
   const current = currentProp ?? innerCurrent;
+  // True for the render that first shows a new step, so the CSS transitions
+  // are already present when the new mask geometry is committed.
+  const prevStepRef = useRef(current);
+  const smooth = prevStepRef.current !== current;
   const step = steps[Math.min(Math.max(current, 0), steps.length - 1)];
   const stepType = step?.type ?? type;
   const palette = PALETTE[stepType];
@@ -328,6 +349,7 @@ export function Tour({
   }, [open, !!placed, measure]);
 
   useEffect(() => {
+    prevStepRef.current = current;
     setPrevHover(false);
   }, [current]);
 
@@ -381,7 +403,11 @@ export function Tour({
   return createPortal(
     <div className={styles.layer} style={{ zIndex }}>
       {masked && pieces.map((piece, i) => piece.width > 0 && piece.height > 0 && (
-        <div key={i} className={styles.maskPiece} style={{ ...piece, backgroundColor: maskColor }} />
+        <div
+          key={i}
+          className={[styles.maskPiece, smooth ? styles.smoothMask : undefined].filter(Boolean).join(" ")}
+          style={{ ...piece, backgroundColor: maskColor }}
+        />
       ))}
       <div
         ref={bubbleRef}
@@ -389,6 +415,7 @@ export function Tour({
         aria-label={typeof step.title === "string" ? step.title : "Tour"}
         className={[
           styles.bubble,
+          smooth ? styles.smoothBubble : undefined,
           closing ? styles.bubbleClosing : undefined,
           className,
         ].filter(Boolean).join(" ")}
@@ -440,7 +467,10 @@ export function Tour({
           </span>
         </div>
         {showArrow && placed.arrow && (
-          <span className={styles.arrow} style={placed.arrow} />
+          <span
+            className={[styles.arrow, smooth ? styles.smoothArrow : undefined].filter(Boolean).join(" ")}
+            style={placed.arrow}
+          />
         )}
         <button type="button" className={styles.close} aria-label="Close" onClick={close}>
           <DismissRegular />
