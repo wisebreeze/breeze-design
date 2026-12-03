@@ -42,7 +42,7 @@ import {
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
-import { BreezeDate, breezeDate } from "./dateUtils";
+import { BreezeDate, breezeDate } from "./utils/dateUtils";
 import { Button } from "./Button";
 import { TimePanel } from "./TimePicker";
 import { useAnchoredPanel } from "./useAnchoredPanel";

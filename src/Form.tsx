@@ -141,6 +141,8 @@ export interface FormProps {
   actionsAlign?: "left" | "center" | "right";
   /** Called with the new field order after a drag-and-drop reorder. */
   onReorder?: (newOrder: string[]) => void;
+  /** Auto-scroll to the first field with an error after a failed submit. Default false. */
+  scrollToError?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -452,6 +454,7 @@ export function Form({
   actions,
   actionsAlign = "right",
   onReorder,
+  scrollToError = false,
   className,
   style,
   children,
@@ -811,12 +814,23 @@ export function Form({
       );
       setErrors(allErrors);
       if (Object.keys(allErrors).length > 0) {
+        // Auto-scroll to the first error field in DOM order.
+        if (scrollToError && formRef.current) {
+          const els = formRef.current.querySelectorAll<HTMLElement>("[data-form-field]");
+          for (const el of els) {
+            const fieldName = el.dataset.formField!;
+            if (allErrors[fieldName]) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+              break;
+            }
+          }
+        }
         onFinishFailed?.(allErrors);
       } else {
         onFinish?.(values);
       }
     },
-    [values, runRule, onFinish, onFinishFailed],
+    [values, runRule, onFinish, onFinishFailed, scrollToError],
   );
 
   const handleReset = useCallback(() => {

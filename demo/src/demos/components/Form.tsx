@@ -274,6 +274,35 @@ export default function FormDemo() {
       <Section title="Drag-and-drop reorder" hint="Each field is draggable (pointer-based: works with mouse, touch, and pen). Drag to reorder; the new order is reported via onReorder.">
         <DragReorderDemo />
       </Section>
+
+      <Section title="Auto-scroll to error" hint="Set scrollToError so that after a failed submit the form scrolls the first invalid field into view.">
+        <Form
+          layout="vertical"
+          variant="filled"
+          scrollToError
+          initialValues={{ f1: "", f2: "", f3: "", f4: "", f5: "" }}
+          onFinish={(v) => alert("All valid:\n" + JSON.stringify(v, null, 2))}
+        >
+          <FormItem name="f1" label="Field 1" rules={[{ required: true }]}>
+            <Input placeholder="Leave empty to trigger an error" />
+          </FormItem>
+          <FormItem name="f2" label="Field 2" rules={[{ required: true }]}>
+            <Input placeholder="Leave empty to trigger an error" />
+          </FormItem>
+          <FormItem name="f3" label="Field 3" rules={[{ required: true }]}>
+            <Input placeholder="Leave empty to trigger an error" />
+          </FormItem>
+          <FormItem name="f4" label="Field 4" rules={[{ required: true }]}>
+            <Input placeholder="Leave empty to trigger an error" />
+          </FormItem>
+          <FormItem name="f5" label="Field 5" rules={[{ required: true }]}>
+            <Input placeholder="Leave empty to trigger an error" />
+          </FormItem>
+          <FormItem name="submit" label=" " noLabel>
+            <Button type="submit" variant="primary">Submit</Button>
+          </FormItem>
+        </Form>
+      </Section>
     </div>
   );
 }

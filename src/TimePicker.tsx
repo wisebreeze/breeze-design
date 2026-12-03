@@ -28,7 +28,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
-import { BreezeDate, breezeDate } from "./dateUtils";
+import { BreezeDate, breezeDate } from "./utils/dateUtils";
 import { breeze } from "./tokens";
 import { Button } from "./Button";
 import { useAnchoredPanel } from "./useAnchoredPanel";
