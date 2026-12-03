@@ -174,15 +174,6 @@ const useStyles = makeStyles({
       border: `1px solid ${breeze.color.strokeStrong}`,
     },
   },
-  actionPrimary: {
-    backgroundColor: breeze.color.brand,
-    border: `1px solid ${breeze.color.brand}`,
-    color: breeze.color.textOnBrand,
-    ":hover": {
-      backgroundColor: breeze.color.brandHover,
-      border: `1px solid ${breeze.color.brandHover}`,
-    },
-  },
   extra: {
     marginTop: "28px",
     width: "100%",
@@ -219,19 +210,40 @@ export function Result({
       {subTitle !== undefined && <div className={styles.subTitle}>{subTitle}</div>}
       {actions && actions.length > 0 && (
         <div className={styles.actions}>
-          {actions.map((action, i) => (
-            <button
-              key={i}
-              type="button"
-              className={[
-                styles.actionBtn,
-                action.type === "primary" ? styles.actionPrimary : "",
-              ].join(" ")}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </button>
-          ))}
+          {actions.map((action, i) => {
+            const isPrimary = action.type === "primary";
+            return (
+              <button
+                key={i}
+                type="button"
+                className={styles.actionBtn}
+                style={
+                  isPrimary
+                    ? {
+                        backgroundColor: breeze.color.brand,
+                        border: `1px solid ${breeze.color.brand}`,
+                        color: breeze.color.textOnBrand,
+                      }
+                    : undefined
+                }
+                onClick={action.onClick}
+                onMouseEnter={(e) => {
+                  if (isPrimary) {
+                    e.currentTarget.style.backgroundColor = breeze.color.brandHover;
+                    e.currentTarget.style.borderColor = breeze.color.brandHover;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (isPrimary) {
+                    e.currentTarget.style.backgroundColor = breeze.color.brand;
+                    e.currentTarget.style.borderColor = breeze.color.brand;
+                  }
+                }}
+              >
+                {action.label}
+              </button>
+            );
+          })}
         </div>
       )}
       {extra !== undefined && <div className={styles.extra}>{extra}</div>}
