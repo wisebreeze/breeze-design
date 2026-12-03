@@ -858,7 +858,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
           aria-disabled={disabled}
         >
           <div className={[styles.selection, size === "small" ? styles.selectionSmall : size === "large" ? styles.selectionLarge : undefined].filter(Boolean).join(" ")}>
-            <div className={[styles.swatch, swatchSizeClass].filter(Boolean).join(" ")} style={{ backgroundColor: displayCss }} />
+            <div className={[styles.swatch, swatchSizeClass].filter(Boolean).join(" ")} style={{ background: displayCss }} />
             <span className={[styles.label, size === "large" ? styles.labelLarge : undefined].filter(Boolean).join(" ")}>
               {hasValue ? displayText : placeholder}
             </span>
@@ -969,7 +969,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
 
             {/* Preview */}
             <div className={styles.previewRow}>
-              <div className={styles.previewSwatch} style={{ backgroundColor: displayCss }} />
+              <div className={styles.previewSwatch} style={{ background: displayCss }} />
               <span className={styles.previewText}>{displayText}</span>
             </div>
 
