@@ -65,11 +65,11 @@ export default function WatermarkDemo() {
           <div style={{ display: "grid", gap: "14px" }}>
             <label style={{ display: "grid", gap: "4px", fontSize: "12px", color: "var(--breeze-text-2)" }}>
               Text
-              <Input size="small" value={text} onChange={(e) => setText(e.target.value)} />
+              <Input size="small" value={text} onChange={setText} />
             </label>
             <label style={{ display: "grid", gap: "4px", fontSize: "12px", color: "var(--breeze-text-2)" }}>
               Color
-              <Input size="small" value={color} onChange={(e) => setColor(e.target.value)} />
+              <Input size="small" value={color} onChange={setColor} />
             </label>
             <label style={{ display: "grid", gap: "4px", fontSize: "12px", color: "var(--breeze-text-2)" }}>
               Font size: {fontSize}px

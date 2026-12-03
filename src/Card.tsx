@@ -6,7 +6,7 @@
  * like mod cards, version cards, settings sections.
  */
 
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
@@ -45,6 +45,7 @@ export interface CardProps {
   /** Inner padding scale. Default md. */
   padding?: "none" | "sm" | "md" | "lg";
   className?: string;
+  style?: CSSProperties;
   onClick?: () => void;
 }
 
@@ -54,6 +55,7 @@ export function Card({
   bordered = false,
   padding = "md",
   className,
+  style,
   onClick,
 }: CardProps) {
   const styles = useStyles();
@@ -65,6 +67,7 @@ export function Card({
   return (
     <div
       className={`${styles.root} ${interactive ? styles.interactive : ""} ${bordered ? styles.bordered : ""} ${padClass} ${className ?? ""}`}
+      style={style}
       onClick={onClick}
     >
       {children}
