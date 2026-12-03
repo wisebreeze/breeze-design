@@ -158,6 +158,20 @@ export type { FormLayout, FormVariant, FormSize, FormTrigger, FormRule, FormProp
 export { Form, FormItem, useFormContext } from "./Form";
 export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
 export { Tree } from "./Tree";
+export type {
+  TableColumn,
+  TableColumnAlign,
+  TableColumnFixed,
+  TableSortOrder,
+  TableSelectionMode,
+  TableRow,
+  TableSortState,
+  TableFilterState,
+  TableFilterOption,
+  TableEditableCellConfig,
+  TableProps,
+} from "./Table";
+export { Table } from "./Table";
 export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
 export { List } from "./List";
 export type { ToastType, ToastPlacement, ToastOptions, ToastApi, ToastProviderProps } from "./Toast";

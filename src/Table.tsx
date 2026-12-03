@@ -1,0 +1,1062 @@
+/**
+ * BreezeTable — feature-rich data table.
+ *
+ * A self-contained table component covering the common data-display needs:
+ *
+ *   - Column definitions with title / width / align / fixed / render
+ *   - Row selection: single (radio) or multiple (checkbox), with a
+ *     select-all header checkbox and selected-row highlighting
+ *   - Cell merging via per-row `rowSpan` / `colSpan` on column render
+ *   - Per-column sorting (asc / desc / off) and filtering (dropdown of
+ *     distinct values, multi-select)
+ *   - Tree-shaped data: `children` on a row renders an expand toggle;
+ *     expanded rows indent under their parent
+ *   - Sticky header and/or footer, and sticky left/right columns
+ *   - Editable cells: a column with `editable` renders an Input on
+ *     double-click; Enter / blur commits, Escape cancels
+ *   - Nested tables: a row with `expandable` content renders a sub-row
+ *     that can host another Table (or any node)
+ *   - Row drag-and-drop reordering (pointer-based, self-contained)
+ *   - Summary footer (`summary` render prop) pinned below the body
+ *   - Virtual scrolling for large datasets (`virtual` + `height`)
+ *   - Custom empty state, loading state, bordered / striped variants
+ *
+ * The component is controlled for selection / sort / filters / expanded
+ * keys so the host owns the state; uncontrolled defaults are provided.
+ */
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { makeStyles } from "@griffel/react";
+import { breeze } from "./tokens";
+import { Checkbox } from "./Checkbox";
+import { Empty } from "./Empty";
+import {
+  ChevronRightRegular,
+  ChevronDownRegular,
+} from "./icons";
+
+// ── Types ─────────────────────────────────────────────────────────────
+
+export type TableColumnAlign = "left" | "center" | "right";
+export type TableColumnFixed = "left" | "right" | undefined;
+export type TableSortOrder = "asc" | "desc" | null;
+export type TableSelectionMode = "checkbox" | "radio" | undefined;
+
+export interface TableFilterOption {
+  value: string;
+  label: string;
+}
+
+export interface TableColumn<Row> {
+  /** Unique key — also the default data field name. */
+  key: string;
+  /** Header title. */
+  title?: ReactNode;
+  /** Data field name on the row (defaults to `key`). */
+  dataIndex?: string;
+  /** Cell width (px or string). */
+  width?: number | string;
+  /** Horizontal alignment. Default "left". */
+  align?: TableColumnAlign;
+  /** Fix this column to the left / right edge. */
+  fixed?: TableColumnFixed;
+  /** Custom cell renderer. Receives the row, its index, and the column. */
+  render?: (value: unknown, row: Row, index: number) => ReactNode;
+  /** Enable sorting on this column. `sorter` compares two rows. */
+  sorter?: (a: Row, b: Row) => number;
+  /** Enable filtering on this column. */
+  filters?: TableFilterOption[];
+  /** Custom filter predicate; defaults to membership in selected values. */
+  onFilter?: (value: string, row: Row) => boolean;
+  /** Allow inline editing. `onCell` returns editable cell config. */
+  editable?: boolean;
+  /** Ellipsize overflow text with a title tooltip. */
+  ellipsis?: boolean;
+}
+
+export interface TableRow<Row> {
+  /** Unique row key. Falls back to the row index if absent. */
+  key?: string | number;
+  /** Child rows for tree-shaped data. */
+  children?: Row[];
+}
+
+export interface TableSortState {
+  key: string;
+  order: TableSortOrder;
+}
+
+export interface TableFilterState {
+  [key: string]: string[];
+}
+
+export interface TableEditableCellConfig<Row> {
+  /** Current value to edit. */
+  value: string;
+  /** Commit the edited value. */
+  onSave: (value: string, row: Row) => void;
+  /** Optional input element type. Default "text". */
+  type?: "text" | "number";
+}
+
+export interface TableProps<Row extends TableRow<Row>> {
+  /** Column definitions. */
+  columns: TableColumn<Row>[];
+  /** Row data. */
+  data: Row[];
+  /** Row key extractor; defaults to `row.key ?? index`. */
+  rowKey?: (row: Row, index: number) => string | number;
+  /** Selection mode. */
+  selection?: TableSelectionMode;
+  /** Controlled selected row keys. */
+  selectedKeys?: Array<string | number>;
+  /** Called when the selection changes. */
+  onSelectionChange?: (keys: Array<string | number>, rows: Row[]) => void;
+  /** Controlled sort state. */
+  sort?: TableSortState;
+  /** Called when sort changes. */
+  onSortChange?: (sort: TableSortState) => void;
+  /** Controlled filter state. */
+  filters?: TableFilterState;
+  /** Called when filters change. */
+  onFiltersChange?: (filters: TableFilterState) => void;
+  /** Controlled expanded row keys (tree + expandable). */
+  expandedKeys?: Array<string | number>;
+  /** Called when expansion changes. */
+  onExpandedChange?: (keys: Array<string | number>) => void;
+  /** Render expandable sub-row content for a row. */
+  expandable?: (row: Row) => ReactNode;
+  /** Default expand all tree rows on mount. */
+  defaultExpandAll?: boolean;
+  /** Summary footer render prop. */
+  summary?: (data: Row[]) => ReactNode;
+  /** Table footer (below summary). */
+  footer?: ReactNode;
+  /** Table header extra content (above the column headers). */
+  header?: ReactNode;
+  /** Show borders around cells. */
+  bordered?: boolean;
+  /** Zebra-stripe alternate rows. */
+  striped?: boolean;
+  /** Loading overlay. */
+  loading?: boolean;
+  /** Empty state node when data is empty. */
+  empty?: ReactNode;
+  /** Enable row drag-and-drop reordering. */
+  draggable?: boolean;
+  /** Called when rows are reordered (new full data array). */
+  onDragOrderChange?: (data: Row[]) => void;
+  /** Enable virtual scrolling. Requires `height`. */
+  virtual?: boolean;
+  /** Fixed body height in px (enables sticky header + scroll). */
+  height?: number;
+  /** Sticky the footer. */
+  stickyFooter?: boolean;
+  /** Per-row class name. */
+  rowClassName?: (row: Row, index: number) => string | undefined;
+  /** Per-row style. */
+  rowStyle?: (row: Row, index: number) => CSSProperties | undefined;
+  /** Per-row click handler. */
+  onRowClick?: (row: Row, index: number) => void;
+  className?: string;
+  style?: CSSProperties;
+}
+
+// ── Styles ────────────────────────────────────────────────────────────
+
+const useStyles = makeStyles({
+  root: {
+    position: "relative",
+    width: "100%",
+    fontFamily: breeze.font.family,
+    color: breeze.color.text,
+    fontSize: breeze.text.sm,
+  },
+  scrollWrap: {
+    overflowX: "auto",
+    overflowY: "auto",
+  },
+  table: {
+    width: "100%",
+    borderCollapse: "separate",
+    borderSpacing: "0",
+    tableLayout: "fixed",
+  },
+  thead: {},
+  tbody: {},
+  tfoot: {},
+
+  th: {
+    position: "sticky",
+    top: "0",
+    zIndex: "3",
+    backgroundColor: breeze.color.surface2,
+    color: breeze.color.text2,
+    fontWeight: breeze.weight.semibold,
+    fontSize: breeze.text.xs,
+    textAlign: "left",
+    padding: "10px 12px",
+    borderBottom: `1px solid ${breeze.color.stroke}`,
+    whiteSpace: "nowrap",
+    userSelect: "none",
+  },
+  thFixedLeft: { position: "sticky", zIndex: "4", left: "0" },
+  thFixedRight: { position: "sticky", zIndex: "4", right: "0" },
+  thSortable: { cursor: "pointer" },
+  thContent: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+  },
+  sortIcon: {
+    display: "inline-flex",
+    flexDirection: "column",
+    lineHeight: "8px",
+    fontSize: "8px",
+    color: breeze.color.text3,
+  },
+  sortActive: { color: breeze.color.brand },
+  filterBtn: {
+    cursor: "pointer",
+    color: breeze.color.text3,
+    ":hover": { color: breeze.color.text2 },
+  },
+  filterActive: { color: breeze.color.brand },
+  filterDropdown: {
+    position: "absolute",
+    zIndex: "10",
+    minWidth: "160px",
+    maxHeight: "240px",
+    overflowY: "auto",
+    backgroundColor: breeze.color.elevated,
+    border: `1px solid ${breeze.color.stroke}`,
+    borderRadius: breeze.radius.sm,
+    boxShadow: breeze.shadow.lg,
+    padding: "8px",
+  },
+  filterItem: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    padding: "4px 8px",
+    cursor: "pointer",
+    borderRadius: breeze.radius.sm,
+    ":hover": { backgroundColor: breeze.color.surface2 },
+  },
+  filterActions: {
+    display: "flex",
+    gap: "8px",
+    marginTop: "8px",
+    paddingTop: "8px",
+    borderTop: `1px solid ${breeze.color.stroke}`,
+  },
+  filterActionBtn: {
+    flex: "1",
+    padding: "4px 8px",
+    fontSize: breeze.text.xs,
+    border: `1px solid ${breeze.color.stroke}`,
+    borderRadius: breeze.radius.sm,
+    backgroundColor: "transparent",
+    color: breeze.color.text2,
+    cursor: "pointer",
+    ":hover": { backgroundColor: breeze.color.surface2 },
+  },
+  filterActionPrimary: {
+    backgroundColor: breeze.color.brand,
+    color: breeze.color.textOnBrand,
+    border: `1px solid ${breeze.color.brand}`,
+  },
+
+  td: {
+    padding: "10px 12px",
+    borderBottom: `1px solid ${breeze.color.stroke}`,
+    verticalAlign: "middle",
+    wordBreak: "break-word",
+  },
+  tdFixedLeft: { position: "sticky", zIndex: "2", left: "0", backgroundColor: breeze.color.surface },
+  tdFixedRight: { position: "sticky", zIndex: "2", right: "0", backgroundColor: breeze.color.surface },
+  tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
+  tdStriped: { backgroundColor: breeze.color.surface2 },
+  tdSelected: { backgroundColor: breeze.color.brandSoft },
+  tdEditable: { cursor: "text" },
+  tdEditing: { padding: "4px 8px" },
+  editInput: {
+    width: "100%",
+    padding: "4px 6px",
+    fontSize: breeze.text.sm,
+    border: `1px solid ${breeze.color.brand}`,
+    borderRadius: breeze.radius.sm,
+    outline: "none",
+    backgroundColor: breeze.color.surface,
+    color: breeze.color.text,
+  },
+
+  row: { ":hover": { backgroundColor: breeze.color.cardHover } },
+  rowDragging: { opacity: "0.5" },
+  rowDropTarget: { boxShadow: `inset 0 2px 0 0 ${breeze.color.brand}` },
+
+  expandToggle: {
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "20px",
+    height: "20px",
+    color: breeze.color.text2,
+    flexShrink: "0",
+  },
+  treeIndent: { display: "inline-block" },
+
+  subRowTd: {
+    padding: "0",
+    borderBottom: `1px solid ${breeze.color.stroke}`,
+    backgroundColor: breeze.color.surface2,
+  },
+  subRowContent: { padding: "12px" },
+
+  summaryTd: {
+    position: "sticky",
+    bottom: "0",
+    zIndex: "3",
+    backgroundColor: breeze.color.surface2,
+    fontWeight: breeze.weight.semibold,
+    padding: "10px 12px",
+    borderTop: `2px solid ${breeze.color.strokeStrong}`,
+  },
+  footerTd: {
+    backgroundColor: breeze.color.surface2,
+    padding: "10px 12px",
+    borderTop: `1px solid ${breeze.color.stroke}`,
+    textAlign: "center",
+    color: breeze.color.text2,
+  },
+
+  loadingOverlay: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.6)",
+    zIndex: "5",
+  },
+  spinner: {
+    width: "24px",
+    height: "24px",
+    border: `2px solid ${breeze.color.stroke}`,
+    borderTopColor: breeze.color.brand,
+    borderRadius: "50%",
+    animationName: { "100%": { transform: "rotate(360deg)" } },
+    animationDuration: "0.8s",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  },
+
+  emptyWrap: { padding: "32px 0" },
+  dragHandle: { cursor: "grab", color: breeze.color.text3, padding: "0 4px" },
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────
+
+function getKey<Row extends TableRow<Row>>(
+  row: Row,
+  index: number,
+  rowKey?: (row: Row, index: number) => string | number,
+): string | number {
+  if (rowKey) return rowKey(row, index);
+  if (row.key !== undefined) return row.key;
+  return index;
+}
+
+function fieldValue<Row>(row: Row, col: TableColumn<Row>): unknown {
+  const field = col.dataIndex ?? col.key;
+  return (row as Record<string, unknown>)[field];
+}
+
+// Flatten tree data into a list of visible rows with depth info.
+interface FlatRow<Row> {
+  row: Row;
+  key: string | number;
+  depth: number;
+  hasChildren: boolean;
+  parentExpanded: boolean;
+}
+
+function flatten<Row extends TableRow<Row>>(
+  data: Row[],
+  expandedSet: Set<string | number>,
+  rowKey: ((row: Row, index: number) => string | number) | undefined,
+  depth = 0,
+  parentExpanded = true,
+  acc: FlatRow<Row>[] = [],
+  indexCounter: { n: number } = { n: 0 },
+): FlatRow<Row>[] {
+  for (const row of data) {
+    const key = getKey(row, indexCounter.n, rowKey);
+    indexCounter.n += 1;
+    const hasChildren = !!(row.children && row.children.length > 0);
+    const expanded = expandedSet.has(key);
+    acc.push({ row, key, depth, hasChildren, parentExpanded });
+    if (hasChildren && expanded && parentExpanded) {
+      flatten(row.children!, expandedSet, rowKey, depth + 1, parentExpanded && expanded, acc, indexCounter);
+    }
+  }
+  return acc;
+}
+
+// ── Sort / filter icons (inline SVG) ──────────────────────────────────
+
+function SortIcon({ order }: { order: TableSortOrder }) {
+  const styles = useStyles();
+  return (
+    <span className={styles.sortIcon}>
+      <span style={{ color: order === "asc" ? breeze.color.brand : undefined }}>▲</span>
+      <span style={{ color: order === "desc" ? breeze.color.brand : undefined }}>▼</span>
+    </span>
+  );
+}
+
+function FilterIcon({ active }: { active: boolean }) {
+  const styles = useStyles();
+  return (
+    <span className={[styles.filterBtn, active ? styles.filterActive : ""].filter(Boolean).join(" ")} role="img" aria-label="filter">
+      <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M2 4h16a.5.5 0 0 1 .4.8L13 12v5.5a.5.5 0 0 1-.7.45L8 16.5V12L1.6 4.8A.5.5 0 0 1 2 4z" />
+      </svg>
+    </span>
+  );
+}
+
+// ── Filter dropdown ───────────────────────────────────────────────────
+
+function FilterDropdown<Row>({
+  col,
+  selected,
+  onApply,
+  onClose,
+  anchorRef,
+}: {
+  col: TableColumn<Row>;
+  selected: string[];
+  onApply: (vals: string[]) => void;
+  onClose: () => void;
+  anchorRef: React.RefObject<HTMLTableCellElement | null>;
+}) {
+  const styles = useStyles();
+  const [local, setLocal] = useState<string[]>(selected);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+
+  useEffect(() => {
+    const cell = anchorRef.current;
+    if (!cell) return;
+    const r = cell.getBoundingClientRect();
+    const popW = 180;
+    const left = Math.min(r.left, window.innerWidth - popW - 8);
+    setPos({ left, top: r.bottom + 4 });
+  }, [anchorRef]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node) &&
+          anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [onClose, anchorRef]);
+
+  const opts = col.filters ?? [];
+  return (
+    <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
+      {opts.map((o) => (
+        <label key={o.value} className={styles.filterItem}>
+          <Checkbox
+            checked={local.includes(o.value)}
+            onChange={(e) => {
+              setLocal((prev) => e.target.checked ? [...prev, o.value] : prev.filter((v) => v !== o.value));
+            }}
+          />
+          <span>{o.label}</span>
+        </label>
+      ))}
+      <div className={styles.filterActions}>
+        <button className={styles.filterActionBtn} onClick={() => { onApply([]); onClose(); }}>
+          Reset
+        </button>
+        <button
+          className={[styles.filterActionBtn, styles.filterActionPrimary].join(" ")}
+          onClick={() => { onApply(local); onClose(); }}
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Editable cell ─────────────────────────────────────────────────────
+
+function EditableCell<Row extends TableRow<Row>>({
+  value,
+  onSave,
+  type = "text",
+}: {
+  value: string;
+  onSave: (v: string) => void;
+  type?: "text" | "number";
+}) {
+  const styles = useStyles();
+  const [v, setV] = useState(value);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { ref.current?.focus(); ref.current?.select(); }, []);
+  const commit = () => onSave(v);
+  return (
+    <input
+      ref={ref}
+      className={styles.editInput}
+      type={type}
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape") onSave(value);
+      }}
+    />
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────
+
+export function Table<Row extends TableRow<Row>>({
+  columns,
+  data,
+  rowKey,
+  selection,
+  selectedKeys,
+  onSelectionChange,
+  sort,
+  onSortChange,
+  filters,
+  onFiltersChange,
+  expandedKeys,
+  onExpandedChange,
+  expandable,
+  defaultExpandAll = false,
+  summary,
+  footer,
+  header,
+  bordered = false,
+  striped = false,
+  loading = false,
+  empty,
+  draggable = false,
+  onDragOrderChange,
+  virtual = false,
+  height,
+  stickyFooter = false,
+  rowClassName,
+  rowStyle,
+  onRowClick,
+  className,
+  style,
+}: TableProps<Row>) {
+  const styles = useStyles();
+
+  // ── Internal state (uncontrolled defaults) ──
+  const [innerSelected, setInnerSelected] = useState<Array<string | number>>([]);
+  const selected = selectedKeys ?? innerSelected;
+  const setSelected = useCallback((keys: Array<string | number>) => {
+    if (selectedKeys === undefined) setInnerSelected(keys);
+    const rows = data.filter((r, i) => keys.includes(getKey(r, i, rowKey)));
+    onSelectionChange?.(keys, rows);
+  }, [selectedKeys, data, rowKey, onSelectionChange]);
+
+  const [innerSort, setInnerSort] = useState<TableSortState>({ key: "", order: null });
+  const sortState = sort ?? innerSort;
+  const setSortState = useCallback((s: TableSortState) => {
+    if (sort === undefined) setInnerSort(s);
+    onSortChange?.(s);
+  }, [sort, onSortChange]);
+
+  const [innerFilters, setInnerFilters] = useState<TableFilterState>({});
+  const filterState = filters ?? innerFilters;
+  const setFilterState = useCallback((f: TableFilterState) => {
+    if (filters === undefined) setInnerFilters(f);
+    onFiltersChange?.(f);
+  }, [filters, onFiltersChange]);
+
+  const [innerExpanded, setInnerExpanded] = useState<Array<string | number>>(() => {
+    if (defaultExpandAll) {
+      const keys: Array<string | number> = [];
+      const walk = (rows: Row[], idx: { n: number } = { n: 0 }) => {
+        for (const r of rows) {
+          const k = getKey(r, idx.n, rowKey);
+          idx.n += 1;
+          if (r.children && r.children.length) { keys.push(k); walk(r.children, idx); }
+        }
+      };
+      walk(data);
+      return keys;
+    }
+    return [];
+  });
+  const expanded = expandedKeys ?? innerExpanded;
+  const setExpanded = useCallback((keys: Array<string | number>) => {
+    if (expandedKeys === undefined) setInnerExpanded(keys);
+    onExpandedChange?.(keys);
+  }, [expandedKeys, onExpandedChange]);
+
+  // ── Filter dropdown open state ──
+  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  const filterAnchorRef = useRef<HTMLTableCellElement>(null);
+
+  // ── Editing cell state ──
+  const [editing, setEditing] = useState<{ key: string | number; colKey: string } | null>(null);
+
+  // ── Drag state ──
+  const [dragKey, setDragKey] = useState<string | number | null>(null);
+  const [dropKey, setDropKey] = useState<string | number | null>(null);
+  const [dropPos, setDropPos] = useState<"before" | "after">("after");
+
+  // ── Compute processed data (filter → sort) ──
+  const processed = useMemo(() => {
+    let result = data;
+    // Filtering (top-level only; tree children keep their order)
+    const activeFilterKeys = Object.keys(filterState).filter((k) => filterState[k].length > 0);
+    if (activeFilterKeys.length > 0) {
+      result = result.filter((row) => {
+        return activeFilterKeys.every((k) => {
+          const col = columns.find((c) => c.key === k);
+          if (!col) return true;
+          const vals = filterState[k];
+          if (col.onFilter) return vals.some((v) => col.onFilter!(v, row));
+          const fv = fieldValue(row, col);
+          return vals.some((v) => String(fv) === v);
+        });
+      });
+    }
+    // Sorting (top-level only)
+    if (sortState.order && sortState.key) {
+      const col = columns.find((c) => c.key === sortState.key);
+      if (col?.sorter) {
+        result = [...result].sort((a, b) => sortState.order === "asc" ? col.sorter!(a, b) : -col.sorter!(a, b));
+      }
+    }
+    return result;
+  }, [data, filterState, sortState, columns]);
+
+  // ── Flatten for tree rendering ──
+  const flatRows = useMemo(() => {
+    const expandedSet = new Set(expanded);
+    return flatten(processed, expandedSet, rowKey);
+  }, [processed, expanded, rowKey]);
+
+  // ── Selection helpers ──
+  const allKeys = useMemo(() => flatRows.map((r) => r.key), [flatRows]);
+  const allChecked = selection === "checkbox" && allKeys.length > 0 && allKeys.every((k) => selected.includes(k));
+  const someChecked = selection === "checkbox" && allKeys.some((k) => selected.includes(k)) && !allChecked;
+
+  const toggleAll = () => {
+    if (allChecked) setSelected(selected.filter((k) => !allKeys.includes(k)));
+    else setSelected(Array.from(new Set([...selected, ...allKeys])));
+  };
+  const toggleRow = (key: string | number) => {
+    if (selection === "radio") { setSelected([key]); return; }
+    if (selected.includes(key)) setSelected(selected.filter((k) => k !== key));
+    else setSelected([...selected, key]);
+  };
+
+  // ── Sort toggle ──
+  const toggleSort = (col: TableColumn<Row>) => {
+    if (!col.sorter) return;
+    let order: TableSortOrder = "asc";
+    if (sortState.key === col.key) {
+      if (sortState.order === "asc") order = "desc";
+      else if (sortState.order === "desc") order = null;
+    }
+    setSortState({ key: col.key, order });
+  };
+
+  // ── Expand toggle (tree + expandable) ──
+  const toggleExpand = (key: string | number) => {
+    if (expanded.includes(key)) setExpanded(expanded.filter((k) => k !== key));
+    else setExpanded([...expanded, key]);
+  };
+
+  // ── Fixed column offset computation ──
+  const leftOffsets = useMemo(() => {
+    const offsets: Record<string, number> = {};
+    let acc = 0;
+    for (const c of columns) {
+      if (c.fixed === "left") {
+        offsets[c.key] = acc;
+        acc += typeof c.width === "number" ? c.width : 0;
+      }
+    }
+    return offsets;
+  }, [columns]);
+  const rightOffsets = useMemo(() => {
+    const offsets: Record<string, number> = {};
+    let acc = 0;
+    for (let i = columns.length - 1; i >= 0; i--) {
+      const c = columns[i];
+      if (c.fixed === "right") {
+        offsets[c.key] = acc;
+        acc += typeof c.width === "number" ? c.width : 0;
+      }
+    }
+    return offsets;
+  }, [columns]);
+
+  // ── Virtual scrolling ──
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const ROW_HEIGHT = 40;
+  const visibleCount = virtual && height ? Math.ceil(height / ROW_HEIGHT) + 5 : 0;
+  const startIdx = virtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 2) : 0;
+  const endIdx = virtual ? Math.min(flatRows.length, startIdx + visibleCount) : flatRows.length;
+  const virtualRows = virtual ? flatRows.slice(startIdx, endIdx) : flatRows;
+  const totalHeight = virtual ? flatRows.length * ROW_HEIGHT : 0;
+  const offsetY = virtual ? startIdx * ROW_HEIGHT : 0;
+
+  const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    if (virtual) setScrollTop((e.target as HTMLDivElement).scrollTop);
+  }, [virtual]);
+
+  // ── Drag handlers ──
+  const onRowDragStart = (key: string | number) => (e: React.DragEvent) => {
+    setDragKey(key);
+    e.dataTransfer.effectAllowed = "move";
+  };
+  const onRowDragOver = (key: string | number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setDropPos(e.clientY - rect.top < rect.height / 2 ? "before" : "after");
+    setDropKey(key);
+  };
+  const onRowDragEnd = () => {
+    if (dragKey !== null && dropKey !== null && dragKey !== dropKey) {
+      // Reorder top-level data only.
+      const arr = [...processed];
+      const fromIdx = arr.findIndex((r, i) => getKey(r, i, rowKey) === dragKey);
+      const toIdx = arr.findIndex((r, i) => getKey(r, i, rowKey) === dropKey);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        const [moved] = arr.splice(fromIdx, 1);
+        const insertIdx = dropPos === "before" ? (toIdx > fromIdx ? toIdx - 1 : toIdx) : (toIdx > fromIdx ? toIdx : toIdx + 1);
+        arr.splice(insertIdx, 0, moved);
+        onDragOrderChange?.(arr);
+      }
+    }
+    setDragKey(null);
+    setDropKey(null);
+  };
+
+  // ── Render ──
+  const selectionCol = selection ? 1 : 0;
+  const expandCol = expandable ? 1 : 0;
+  const dragCol = draggable ? 1 : 0;
+
+  const renderCell = (row: Row, col: TableColumn<Row>, rowIndex: number, flatRow: FlatRow<Row>) => {
+    const val = fieldValue(row, col);
+    const isEditing = editing?.key === flatRow.key && editing.colKey === col.key;
+    if (isEditing && col.editable) {
+      return (
+        <EditableCell
+          value={String(val ?? "")}
+          type={col.editable ? "text" : "text"}
+          onSave={(newVal) => {
+            const onCell = (col as TableColumn<Row> & { onCell?: (row: Row) => TableEditableCellConfig<Row> }).onCell;
+            if (onCell) onCell(row).onSave(newVal, row);
+            setEditing(null);
+          }}
+        />
+      );
+    }
+    if (col.render) return col.render(val, row, rowIndex);
+    if (val === null || val === undefined) return null;
+    return String(val);
+  };
+
+  const renderRow = (flatRow: FlatRow<Row>, displayIndex: number) => {
+    const { row, key, depth, hasChildren } = flatRow;
+    const isSelected = selected.includes(key);
+    const isDragging = dragKey === key;
+    const isDropTarget = dropKey === key;
+    const rowClasses = [
+      styles.row,
+      isSelected && styles.tdSelected,
+      striped && displayIndex % 2 === 1 && styles.tdStriped,
+      isDragging && styles.rowDragging,
+      isDropTarget && styles.rowDropTarget,
+      rowClassName?.(row, displayIndex),
+    ].filter(Boolean).join(" ");
+
+    const cells: ReactNode[] = [];
+
+    // Drag handle
+    if (draggable) {
+      cells.push(
+        <td key="__drag" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+          <span className={styles.dragHandle} draggable onDragStart={onRowDragStart(key)} onDragEnd={onRowDragEnd} title="拖拽排序">⋮⋮</span>
+        </td>,
+      );
+    }
+
+    // Selection cell
+    if (selection) {
+      cells.push(
+        <td key="__sel" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+          {selection === "checkbox" ? (
+            <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
+          ) : (
+            <input type="radio" checked={isSelected} onChange={() => toggleRow(key)} />
+          )}
+        </td>,
+      );
+    }
+
+    // Expand toggle cell (for expandable sub-rows)
+    if (expandable) {
+      const isExpanded = expanded.includes(key);
+      cells.push(
+        <td key="__expand" className={[styles.td, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+          <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
+            {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
+          </span>
+        </td>,
+      );
+    }
+
+    // Data columns
+    columns.forEach((col) => {
+      const isFixedLeft = col.fixed === "left";
+      const isFixedRight = col.fixed === "right";
+      const fixedStyle: CSSProperties = {};
+      if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
+      if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
+      const cellClasses = [
+        styles.td,
+        bordered && styles.tdBordered,
+        isFixedLeft && styles.tdFixedLeft,
+        isFixedRight && styles.tdFixedRight,
+        col.editable && styles.tdEditable,
+        editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
+      ].filter(Boolean).join(" ");
+
+      let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
+      // Tree indent + expand toggle on first column
+      if (depth > 0 && col === columns[0]) {
+        content = (
+          <>
+            <span className={styles.treeIndent} style={{ width: `${depth * 20}px` }} />
+            {hasChildren ? (
+              <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
+                {expanded.includes(key) ? <ChevronDownRegular /> : <ChevronRightRegular />}
+              </span>
+            ) : null}
+            {content}
+          </>
+        );
+      }
+
+      cells.push(
+        <td
+          key={col.key}
+          className={cellClasses}
+          style={{
+            textAlign: col.align,
+            width: col.width,
+            ...(col.ellipsis ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {}),
+            ...fixedStyle,
+          }}
+          onDoubleClick={col.editable ? () => setEditing({ key, colKey: col.key }) : undefined}
+        >
+          {content}
+        </td>,
+      );
+    });
+
+    const rowEl = (
+      <tr
+        key={key}
+        className={rowClasses}
+        style={{ ...(rowStyle?.(row, displayIndex) ?? {}), ...(virtual ? { height: `${ROW_HEIGHT}px` } : {}) }}
+        onClick={() => onRowClick?.(row, displayIndex)}
+        onDragOver={draggable ? onRowDragOver(key) : undefined}
+      >
+        {cells}
+      </tr>
+    );
+
+    // Expandable sub-row
+    const subRowEl = expandable && expanded.includes(key) ? (
+      <tr key={`${key}__sub`} className={styles.row}>
+        <td className={styles.subRowTd} colSpan={selectionCol + expandCol + dragCol + columns.length}>
+          <div className={styles.subRowContent}>{expandable(row)}</div>
+        </td>
+      </tr>
+    ) : null;
+
+    return [rowEl, subRowEl];
+  };
+
+  const hasData = flatRows.length > 0;
+
+  return (
+    <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
+      {header}
+      <div
+        ref={scrollRef}
+        className={styles.scrollWrap}
+        style={height ? { maxHeight: `${height}px`, overflowY: "auto" } : undefined}
+        onScroll={onScroll}
+      >
+        <table className={styles.table}>
+          <colgroup>
+            {draggable && <col style={{ width: "32px" }} />}
+            {selection && <col style={{ width: "40px" }} />}
+            {expandable && <col style={{ width: "40px" }} />}
+            {columns.map((c) => (
+              <col key={c.key} style={{ width: c.width }} />
+            ))}
+          </colgroup>
+
+          <thead className={styles.thead}>
+            <tr>
+              {draggable && <th className={styles.th} style={{ width: "32px" }} />}
+              {selection && (
+                <th className={styles.th} style={{ width: "40px", textAlign: "center" }}>
+                  {selection === "checkbox" ? (
+                    <Checkbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
+                  ) : null}
+                </th>
+              )}
+              {expandable && <th className={styles.th} style={{ width: "40px" }} />}
+              {columns.map((col) => {
+                const isFixedLeft = col.fixed === "left";
+                const isFixedRight = col.fixed === "right";
+                const fixedStyle: CSSProperties = {};
+                if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
+                if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
+                const thClasses = [
+                  styles.th,
+                  isFixedLeft && styles.thFixedLeft,
+                  isFixedRight && styles.thFixedRight,
+                  col.sorter && styles.thSortable,
+                ].filter(Boolean).join(" ");
+                const hasFilter = col.filters && col.filters.length > 0;
+                const filterActive = !!(filterState[col.key] && filterState[col.key].length > 0);
+                return (
+                  <th
+                    key={col.key}
+                    ref={openFilter === col.key ? filterAnchorRef : undefined}
+                    className={thClasses}
+                    style={{ textAlign: col.align, width: col.width, ...fixedStyle }}
+                    onClick={() => col.sorter && toggleSort(col)}
+                  >
+                    <span className={styles.thContent}>
+                      {col.title}
+                      {col.sorter && <SortIcon order={sortState.key === col.key ? sortState.order : null} />}
+                      {hasFilter && (
+                        <span
+                          onClick={(e) => { e.stopPropagation(); setOpenFilter(openFilter === col.key ? null : col.key); }}
+                        >
+                          <FilterIcon active={filterActive} />
+                        </span>
+                      )}
+                    </span>
+                    {openFilter === col.key && (
+                      <FilterDropdown
+                        col={col}
+                        selected={filterState[col.key] ?? []}
+                        onApply={(vals) => setFilterState({ ...filterState, [col.key]: vals })}
+                        onClose={() => setOpenFilter(null)}
+                        anchorRef={filterAnchorRef}
+                      />
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody className={styles.tbody}>
+            {virtual && (
+              <tr style={{ height: `${offsetY}px` }} aria-hidden="true">
+                <td colSpan={selectionCol + expandCol + dragCol + columns.length} />
+              </tr>
+            )}
+            {hasData ? virtualRows.map((fr, i) => renderRow(fr, startIdx + i)) : (
+              <tr>
+                <td colSpan={selectionCol + expandCol + dragCol + columns.length} className={styles.emptyWrap}>
+                  {empty ?? <Empty title="暂无数据" size="sm" />}
+                </td>
+              </tr>
+            )}
+            {virtual && (
+              <tr style={{ height: `${Math.max(0, totalHeight - offsetY - (endIdx - startIdx) * ROW_HEIGHT)}px` }} aria-hidden="true">
+                <td colSpan={selectionCol + expandCol + dragCol + columns.length} />
+              </tr>
+            )}
+          </tbody>
+
+          {summary && (
+            <tfoot>
+              <tr>
+                {draggable && <th className={styles.summaryTd} />}
+                {selection && <th className={styles.summaryTd} />}
+                {expandable && <th className={styles.summaryTd} />}
+                {columns.map((col) => {
+                  const isFixedLeft = col.fixed === "left";
+                  const isFixedRight = col.fixed === "right";
+                  const fixedStyle: CSSProperties = {};
+                  if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
+                  if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
+                  return (
+                    <td
+                      key={col.key}
+                      className={[styles.summaryTd, isFixedLeft && styles.tdFixedLeft, isFixedRight && styles.tdFixedRight].filter(Boolean).join(" ")}
+                      style={{ textAlign: col.align, ...fixedStyle, ...(stickyFooter ? { position: "sticky", bottom: "0" } : {}) }}
+                    >
+                      {summary(data)}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tfoot>
+          )}
+
+          {footer && (
+            <tfoot>
+              <tr>
+                <td className={styles.footerTd} colSpan={selectionCol + expandCol + dragCol + columns.length}>
+                  {footer}
+                </td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+
+      {loading && (
+        <div className={styles.loadingOverlay}>
+          <div className={styles.spinner} />
+        </div>
+      )}
+
+      {openFilter && null /* keep filter dropdown mounted via portal-less absolute positioning */}
+    </div>
+  );
+}

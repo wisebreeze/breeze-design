@@ -45,6 +45,7 @@ import Spinner from "./demos/components/Spinner";
 import Splitter from "./demos/components/Splitter";
 import Steps from "./demos/components/Steps";
 import Tabs from "./demos/components/Tabs";
+import Table from "./demos/components/Table";
 import TextDemo from "./demos/components/Text";
 import TimePicker from "./demos/components/TimePicker";
 import Popover from "./demos/components/Popover";
@@ -113,6 +114,7 @@ const demos: DemoEntry[] = [
   { path: "/splitter", title: "Splitter", icon: "↔️" },
   { path: "/steps", title: "Steps", icon: "📊" },
   { path: "/tabs", title: "Tabs", icon: "📑" },
+  { path: "/table", title: "Table", icon: "📊" },
   { path: "/text", title: "Text", icon: "✏️" },
   { path: "/time-picker", title: "TimePicker", icon: "🕐" },
   { path: "/popover", title: "Popover", icon: "🫧" },
@@ -236,6 +238,7 @@ export default function App() {
           <Route path="/splitter" element={<Splitter />} />
           <Route path="/steps" element={<Steps />} />
           <Route path="/tabs" element={<Tabs />} />
+          <Route path="/table" element={<Table />} />
           <Route path="/text" element={<TextDemo />} />
           <Route path="/time-picker" element={<TimePicker />} />
           <Route path="/popover" element={<Popover />} />
