@@ -7,6 +7,9 @@
  * shows left / right arrows to switch between them; the transition is a
  * smooth fly-back to the thumbnail position (seamless).
  *
+ * On close, the preview image flies back to the thumbnail's current position
+ * and fades out, giving a seamless return-to-origin transition.
+ *
  * Features:
  *   - Group preview: arrow keys / on-screen arrows cycle through images.
  *   - Drag to pan, wheel to zoom, double-click to toggle 1x / fit.
@@ -72,6 +75,10 @@ interface GroupEntry {
 
 const groupRegistry = new Map<string, GroupEntry[]>();
 const groupListeners = new Set<() => void>();
+
+// Maps src → thumbnail element, so the preview can fly back to the
+// thumbnail's live position on close (handles scroll / layout shifts).
+const thumbRegistry = new Map<string, HTMLDivElement>();
 
 function registerImage(group: string, entry: GroupEntry) {
   const list = groupRegistry.get(group) ?? [];
@@ -361,6 +368,7 @@ export function Image({
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const [, force] = useState(0);
+  const thumbRef = useRef<HTMLDivElement>(null);
 
   // Register this image in its group.
   useEffect(() => {
@@ -374,10 +382,20 @@ export function Image({
     };
   }, [src, alt, caption, downloadable, group]);
 
+  // Register the thumbnail element so the preview can fly back to it on close.
+  useEffect(() => {
+    const el = thumbRef.current;
+    if (el) thumbRegistry.set(src, el);
+    return () => {
+      thumbRegistry.delete(src);
+    };
+  }, [src]);
+
   const handleClick = () => openPreview(group, src);
 
   return (
     <div
+      ref={thumbRef}
       className={[styles.thumb, className].filter(Boolean).join(" ")}
       style={{ width, height, ...style }}
       onClick={handleClick}
@@ -427,7 +445,9 @@ function PreviewOverlay() {
   const [switching, setSwitching] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [flyBack, setFlyBack] = useState<string | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   // Clean up close timer on unmount.
   useEffect(() => {
@@ -471,15 +491,27 @@ function PreviewOverlay() {
     }, 200);
   }, [hasNext, switching, previewState.index]);
 
-  // Fade out then unmount.
+  // Fly back to the thumbnail position, then unmount.
   const requestClose = useCallback(() => {
     if (closing) return;
+    const img = imgRef.current;
+    const thumbEl = current ? thumbRegistry.get(current.src) : undefined;
+    const thumb = thumbEl?.getBoundingClientRect();
+    if (img && thumb && thumb.width > 0 && thumb.height > 0) {
+      const big = img.getBoundingClientRect();
+      const dx = (thumb.left + thumb.width / 2) - (big.left + big.width / 2);
+      const dy = (thumb.top + thumb.height / 2) - (big.top + big.height / 2);
+      const sx = thumb.width / big.width;
+      const sy = thumb.height / big.height;
+      setFlyBack(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
+    }
     setClosing(true);
     closeTimer.current = window.setTimeout(() => {
       closePreview();
       setClosing(false);
-    }, 200);
-  }, [closing]);
+      setFlyBack(null);
+    }, 260);
+  }, [closing, current]);
 
   // Keep latest requestClose in a ref so the keyboard effect doesn't re-bind.
   const requestCloseRef = useRef(requestClose);
@@ -610,12 +642,13 @@ function PreviewOverlay() {
           </div>
         ) : (
           <img
+            ref={imgRef}
             src={current.src}
             alt={current.alt}
-            className={[styles.img, dragging ? styles.imgDragging : ""].join(" ")}
+            className={[styles.img, dragging && !flyBack ? styles.imgDragging : ""].join(" ")}
             style={{
-              transform: imgTransform,
-              opacity: switching ? 0 : 1,
+              transform: flyBack ?? imgTransform,
+              opacity: flyBack ? 0 : (switching ? 0 : 1),
             }}
             onWheel={onWheel}
             onPointerDown={onPointerDown}
