@@ -334,13 +334,13 @@ export default function NotificationDemo() {
         description, rich content slot, and a multi-action footer.
       </p>
 
-      <NotificationProvider placement="top-right" maxCount={5} duration={5000} showProgress gap={12} offset={24}>
-        <BasicDemos />
-        <RichContentDemo />
-        <ActionsDemo />
-        <ControlDemo />
-      </NotificationProvider>
+      {/* The app-level NotificationProvider (top-right) serves these sections. */}
+      <BasicDemos />
+      <RichContentDemo />
+      <ActionsDemo />
+      <ControlDemo />
 
+      {/* Placement section owns its own provider to switch the stack corner. */}
       <PlacementDemo />
     </div>
   );

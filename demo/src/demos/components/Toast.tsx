@@ -251,19 +251,10 @@ export default function ToastDemo() {
         auto-dismiss, pause-on-hover, and six placements.
       </p>
 
-      {/* Fixed top-right provider for the first three sections. */}
-      <ToastProvider
-        placement="top-right"
-        maxCount={5}
-        duration={4000}
-        showProgress
-        gap={12}
-        offset={24}
-      >
-        <FixedPlacementDemos />
-      </ToastProvider>
+      {/* The app-level ToastProvider (top-right) serves these sections. */}
+      <FixedPlacementDemos />
 
-      {/* Placement section owns its own provider. */}
+      {/* Placement section owns its own provider to switch the stack corner. */}
       <PlacementDemo />
     </div>
   );

@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
-import { BreezeProvider, Button as BreezeButton, Card, Text } from "@breeze-design/react";
+import { BreezeProvider, Button as BreezeButton, Card, Text, ToastProvider, NotificationProvider } from "@breeze-design/react";
 
 import Anchor from "./demos/components/Anchor";
 import Alert from "./demos/components/Alert";
@@ -155,22 +155,26 @@ function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   return (
     <BreezeProvider mode={dark ? "dark" : "light"} accentColor="#0a6cff">
-      <div style={{
-        minHeight: "100vh",
-        background: "var(--breeze-surface-2)",
-        padding: "40px 24px",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-      }}>
-        <div style={{ maxWidth: "900px", margin: "0 auto 24px", display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
-          <BreezeButton size="sm" variant="default" onClick={() => navigate("/")}>
-            ← Home
-          </BreezeButton>
-          <BreezeButton size="sm" variant="default" onClick={() => setDark((d) => !d)}>
-            {dark ? "Light" : "Dark"} mode
-          </BreezeButton>
-        </div>
-        {children}
-      </div>
+      <ToastProvider placement="top-right" maxCount={5} duration={4000} showProgress gap={12} offset={24}>
+        <NotificationProvider placement="top-right" maxCount={5} duration={5000} showProgress gap={12} offset={24}>
+          <div style={{
+            minHeight: "100vh",
+            background: "var(--breeze-surface-2)",
+            padding: "40px 24px",
+            fontFamily: "system-ui, -apple-system, sans-serif",
+          }}>
+            <div style={{ maxWidth: "900px", margin: "0 auto 24px", display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
+              <BreezeButton size="sm" variant="default" onClick={() => navigate("/")}>
+                ← Home
+              </BreezeButton>
+              <BreezeButton size="sm" variant="default" onClick={() => setDark((d) => !d)}>
+                {dark ? "Light" : "Dark"} mode
+              </BreezeButton>
+            </div>
+            {children}
+          </div>
+        </NotificationProvider>
+      </ToastProvider>
     </BreezeProvider>
   );
 }
