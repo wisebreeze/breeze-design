@@ -278,14 +278,27 @@ const useStyles = makeStyles({
     marginTop: "12px",
     alignItems: "center",
   },
-  formatSwitch: {
+  formatSelect: {
+    flexShrink: 0,
+    border: `1px solid ${breeze.color.stroke}`,
+    borderRadius: breeze.radius.sm,
+    backgroundColor: breeze.color.surface2,
+    color: breeze.color.text,
+    fontSize: breeze.text.xs,
+    padding: "3px 6px",
+    cursor: "pointer",
+    fontFamily: breeze.font.family,
+    lineHeight: "1",
+  },
+  // Solid/Gradient mode toggle (segmented control)
+  modeSwitch: {
     display: "inline-flex",
     borderRadius: breeze.radius.sm,
     overflow: "hidden",
     border: `1px solid ${breeze.color.stroke}`,
     flexShrink: 0,
   },
-  formatBtn: {
+  modeBtn: {
     border: "none",
     backgroundColor: "transparent",
     color: breeze.color.text2,
@@ -295,7 +308,7 @@ const useStyles = makeStyles({
     lineHeight: "1",
     ":hover": { backgroundColor: breeze.color.cardHover },
   },
-  formatBtnActive: {
+  modeBtnActive: {
     backgroundColor: breeze.color.brand,
     color: breeze.color.textOnBrand,
   },
@@ -636,19 +649,17 @@ function FormatInputs({ color, format, showAlpha, onChange, onFormatChange, disa
 
   return (
     <div className={styles.formatRow}>
-      <div className={styles.formatSwitch}>
-        {(["hex", "rgb", "hsb"] as BreezeColorFormat[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            className={[styles.formatBtn, format === f ? styles.formatBtnActive : undefined].filter(Boolean).join(" ")}
-            onClick={() => onFormatChange(f)}
-            tabIndex={-1}
-          >
-            {f.toUpperCase()}
-          </button>
-        ))}
-      </div>
+      <select
+        className={styles.formatSelect}
+        value={format}
+        disabled={disabled}
+        onChange={(e) => onFormatChange(e.target.value as BreezeColorFormat)}
+        aria-label="Color format"
+      >
+        <option value="hex">HEX</option>
+        <option value="rgb">RGB</option>
+        <option value="hsb">HSB</option>
+      </select>
       <input
         className={styles.input}
         value={text}
@@ -892,7 +903,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
             {/* Mode toggle */}
             {showGradient && (
               <div className={styles.modeRow}>
-                <div className={styles.formatSwitch} style={{ width: "100%" }}>
+                <div className={styles.modeSwitch} style={{ width: "100%" }}>
                   {(["solid", "gradient"] as const).map((m) => {
                     const isGrad = rawValue.type === "gradient";
                     const active = (m === "gradient") === isGrad;
@@ -900,7 +911,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
                       <button
                         key={m}
                         type="button"
-                        className={[styles.formatBtn, active ? styles.formatBtnActive : undefined].filter(Boolean).join(" ")}
+                        className={[styles.modeBtn, active ? styles.modeBtnActive : undefined].filter(Boolean).join(" ")}
                         style={{ flex: 1, padding: "4px 0" }}
                         onClick={() => {
                           if (m === "solid" && rawValue.type === "gradient") {

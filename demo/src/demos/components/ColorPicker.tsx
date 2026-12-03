@@ -59,13 +59,8 @@ export default function ColorPickerDemo() {
         <ColorPicker value={gradient} onChange={setGradient} showGradient />
       </Section>
 
-      <Section title="Disabled colors" hint="Red and black are blocked — both in the preset grid and when picked.">
-        <ColorPicker
-          value={solid}
-          onChange={setSolid}
-          disabledColors={["#f5222d", "#000000"]}
-          presets={["#f5222d", "#fa8c16", "#52c41a", "#1677ff", "#000000", "#722ed1", "#ffffff", "#bfbfbf"]}
-        />
+      <Section title="Disabled" hint="The entire picker is disabled — no interaction, no panel.">
+        <ColorPicker value={solid} onChange={setSolid} disabled />
       </Section>
 
       <Section title="Sizes & appearances">
