@@ -52,6 +52,7 @@ import {
 } from "./colorMath";
 import { Input } from "./Input";
 import { Select, type SelectOption } from "./Select";
+import { Segmented } from "./Segmented";
 
 // Re-export the value types so consumers can import everything from the
 // barrel without reaching into colorMath.
@@ -279,28 +280,6 @@ const useStyles = makeStyles({
     gap: "6px",
     marginTop: "12px",
     alignItems: "center",
-  },
-  // Solid/Gradient mode toggle (segmented control)
-  modeSwitch: {
-    display: "inline-flex",
-    borderRadius: breeze.radius.sm,
-    overflow: "hidden",
-    border: `1px solid ${breeze.color.stroke}`,
-    flexShrink: 0,
-  },
-  modeBtn: {
-    border: "none",
-    backgroundColor: "transparent",
-    color: breeze.color.text2,
-    fontSize: breeze.text.xs,
-    padding: "3px 8px",
-    cursor: "pointer",
-    lineHeight: "1",
-    ":hover": { backgroundColor: breeze.color.cardHover },
-  },
-  modeBtnActive: {
-    backgroundColor: breeze.color.brand,
-    color: breeze.color.textOnBrand,
   },
 
   // Presets
@@ -906,37 +885,30 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
             {/* Mode toggle */}
             {showGradient && (
               <div className={styles.modeRow}>
-                <div className={styles.modeSwitch} style={{ width: "100%" }}>
-                  {(["solid", "gradient"] as const).map((m) => {
-                    const isGrad = rawValue.type === "gradient";
-                    const active = (m === "gradient") === isGrad;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        className={[styles.modeBtn, active ? styles.modeBtnActive : undefined].filter(Boolean).join(" ")}
-                        style={{ flex: 1, padding: "4px 0" }}
-                        onClick={() => {
-                          if (m === "solid" && rawValue.type === "gradient") {
-                            commit({ type: "solid", color: rawValue.stops[0].color });
-                          } else if (m === "gradient" && rawValue.type === "solid") {
-                            commit({
-                              type: "gradient",
-                              angle: 90,
-                              stops: [
-                                { color: rawValue.color, position: 0 },
-                                { color: { ...rawValue.color, a: 0 }, position: 100 },
-                              ],
-                            });
-                            setActiveStop(0);
-                          }
-                        }}
-                      >
-                        {m === "solid" ? "Solid" : "Gradient"}
-                      </button>
-                    );
-                  })}
-                </div>
+                <Segmented
+                  size="sm"
+                  variant="filled"
+                  value={rawValue.type}
+                  options={[
+                    { value: "solid", label: "Solid" },
+                    { value: "gradient", label: "Gradient" },
+                  ]}
+                  onChange={(v) => {
+                    if (v === "solid" && rawValue.type === "gradient") {
+                      commit({ type: "solid", color: rawValue.stops[0].color });
+                    } else if (v === "gradient" && rawValue.type === "solid") {
+                      commit({
+                        type: "gradient",
+                        angle: 90,
+                        stops: [
+                          { color: rawValue.color, position: 0 },
+                          { color: { ...rawValue.color, a: 0 }, position: 100 },
+                        ],
+                      });
+                      setActiveStop(0);
+                    }
+                  }}
+                />
               </div>
             )}
 
