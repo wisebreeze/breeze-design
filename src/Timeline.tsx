@@ -81,7 +81,6 @@ export interface TimelineProps {
 // ── Styles ────────────────────────────────────────────────────────────
 
 const AXIS_X = 28; // distance from the container edge to the axis center
-const DOT_SIZE = 10;
 const DOT_WRAP = 20; // dot container size (must match dotWrap width/height)
 const DOT_TOP = 8;   // dot container offset from item top — chosen so the
                      // dot center (DOT_TOP + DOT_WRAP/2 = 18px) aligns with
@@ -107,14 +106,15 @@ const useStyles = makeStyles({
   },
 
   // ── Axis (vertical line) ──
-  // The line connects consecutive dots: it starts at the current dot's
-  // bottom edge and stretches to the item's bottom (which meets the next
-  // item's dot top). This way the line never crosses a dot, so it reads
-  // as a continuous connector between nodes rather than being broken by
-  // the dot's opaque background.
+  // The line starts at the dot's vertical center and runs to the item
+  // bottom. The dot (opaque background) sits on top (zIndex 1) and
+  // masks the line where they overlap, so visually the line emerges
+  // flush from the dot's bottom edge — no gap. Starting at the center
+  // (rather than the dot bottom) guarantees the line touches the dot
+  // regardless of the dot's rendered size (10px frame vs 16px icon).
   axis: {
     position: "absolute",
-    top: `${DOT_TOP + DOT_WRAP}px`,
+    top: `${DOT_TOP + DOT_WRAP / 2}px`,
     bottom: "0",
     width: "2px",
     backgroundColor: breeze.color.stroke,
@@ -139,8 +139,10 @@ const useStyles = makeStyles({
   dotCenter: { left: "50%", transform: "translateX(-50%)" },
 
   dot: {
-    width: `${DOT_SIZE}px`,
-    height: `${DOT_SIZE}px`,
+    // 16px to match the icon size used by finish/error/process states,
+    // so all dots occupy the same visual footprint and stay aligned.
+    width: "16px",
+    height: "16px",
     borderRadius: "50%",
     border: `2px solid ${breeze.color.stroke}`,
     backgroundColor: breeze.color.surface,
