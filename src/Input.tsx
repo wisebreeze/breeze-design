@@ -10,7 +10,8 @@
  *   - clearable: shows a clear (×) button when the input has a value
  *   - status: "default" | "success" | "warning" | "error"
  *   - tip: small helper text below the input
- *   - showCount: show "n / maxLength" counter below the input
+ *   - showCount: show "n / maxLength" counter (requires maxLength)
+ *   - countPlacement: "below" (default) | "bottom-right" — counter position
  *   - multiline: render a <textarea> instead of <input>
  *   - autoSize: (multiline only) grow to fit content, with height animation
  *   - minRows / maxRows: (multiline only) height bounds
@@ -79,8 +80,16 @@ export interface InputProps extends Omit<InputHTMLAttrs, "size" | "onChange" | "
   status?: InputStatus;
   /** Small helper text below the input. Colored by status. */
   tip?: ReactNode;
-  /** Show a "n / maxLength" counter below-right. Requires maxLength. */
+  /** Show a "n / maxLength" counter. Requires maxLength. */
   showCount?: boolean;
+  /**
+   * Where to render the character counter when `showCount` is on.
+   * - "below" (default): below the input, right-aligned in the tip row.
+   * - "bottom-right": overlaid inside the input's bottom-right corner.
+   *   Best suited for `multiline` inputs; for single-line inputs the
+   *   counter sits at the right edge and may overlap `contentAfter`.
+   */
+  countPlacement?: "below" | "bottom-right";
   /** Render a <textarea> instead of <input>. Default false. */
   multiline?: boolean;
   /** (multiline) Auto-grow to fit content, with height animation. Default false. */
@@ -115,6 +124,7 @@ const useStyles = makeStyles({
   root: {
     display: "flex",
     alignItems: "center",
+    position: "relative",
     width: "100%",
     height: "100%",
     minWidth: "0",
@@ -296,6 +306,22 @@ const useStyles = makeStyles({
     fontVariantNumeric: "tabular-nums",
   },
   countOver: { color: breeze.color.danger },
+  // Counter overlaid inside the input's bottom-right corner.
+  countOverlay: {
+    position: "absolute",
+    right: "8px",
+    bottom: "4px",
+    fontSize: breeze.text.xs,
+    lineHeight: "16px",
+    color: breeze.color.text3,
+    fontVariantNumeric: "tabular-nums",
+    pointerEvents: "none",
+    userSelect: "none",
+    backgroundColor: breeze.color.surface,
+    paddingLeft: "4px",
+    paddingRight: "2px",
+    borderRadius: breeze.radius.sm,
+  },
 });
 
 // MD3 (Material Symbols) icon paths — copied from the official icon set.
@@ -339,6 +365,7 @@ const Input = forwardRef<
     status = "default",
     tip,
     showCount = false,
+    countPlacement = "below",
     multiline = false,
     autoSize = false,
     minRows = 2,
@@ -490,7 +517,8 @@ const Input = forwardRef<
 
   // ── Tip + count ─────────────────────────────────────────────────────
   const valueLength = typeof value === "string" ? value.length : 0;
-  const showCountRow = showCount && maxLength !== undefined;
+  const showCountRow = showCount && maxLength !== undefined && countPlacement === "below";
+  const showCountOverlay = showCount && maxLength !== undefined && countPlacement === "bottom-right";
   const showTipRow = !!tip || showCountRow;
 
   const tipClass =
@@ -499,9 +527,16 @@ const Input = forwardRef<
     : status === "error" ? styles.tipError
     : styles.tip;
 
+  const countOver = maxLength !== undefined && valueLength > maxLength;
   const countClass = [
     styles.count,
-    maxLength !== undefined && valueLength > maxLength && styles.countOver,
+    countOver && styles.countOver,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const countOverlayClass = [
+    styles.countOverlay,
+    countOver && styles.countOver,
   ]
     .filter(Boolean)
     .join(" ");
@@ -616,6 +651,11 @@ const Input = forwardRef<
           </button>
         )}
         {after && <span className={styles.after}>{after}</span>}
+        {showCountOverlay && (
+          <span className={countOverlayClass}>
+            {valueLength} / {maxLength}
+          </span>
+        )}
       </div>
       {showTipRow && (
         <div className={styles.tipRow}>
