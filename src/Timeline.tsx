@@ -29,6 +29,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { Spinner } from "./Spinner";
 import { CheckmarkCircleRegular, DismissCircleRegular } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -307,9 +308,12 @@ export function Timeline({
       dotStyle.borderColor = breeze.color.text3;
       dotStyle.borderStyle = "dashed";
     } else if (status === "process") {
-      dotStyle.backgroundColor = breeze.color.brand;
-      dotStyle.borderColor = breeze.color.brand;
-      dotStyle.transform = "scale(1.15)";
+      // Loading state: use the Spinner component (rotating ring) instead
+      // of a static dot. Tint it brand color so it matches the timeline
+      // accent.
+      dotStyle.border = "none";
+      dotStyle.background = "transparent";
+      inner = <Spinner size="tiny" color="var(--breeze-brand)" />;
     } else if (status === "finish") {
       // Circle-check icon replaces the dot frame; tint it brand color.
       dotStyle.border = "none";
