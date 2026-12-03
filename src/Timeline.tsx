@@ -87,6 +87,11 @@ const DOT_TOP = 8;   // dot container offset from item top — chosen so the
                      // the first text line center of the card (padding-top
                      // 8px + half line-height 10px = 18px).
 
+// Colour the dot uses to punch a hole in the axis line. Defaults to the
+// surface token; override --breeze-timeline-dot-bg when the timeline sits on
+// a different background so the disc stays invisible.
+const DOT_MASK = "var(--breeze-timeline-dot-bg, var(--breeze-surface))";
+
 const useStyles = makeStyles({
   root: {
     position: "relative",
@@ -113,20 +118,20 @@ const useStyles = makeStyles({
   },
 
   // ── Axis (vertical line) ──
-  // One line spans the whole item and the wrappers below stop it short:
-  // item / lineWrap both run top -> bottom, so the 2px line needs no offset
-  // and always lines up with the dot column. The dot (opaque background,
-  // zIndex 1) masks the line where they overlap, so the line reads flush
-  // from the dot's bottom edge. `alignSelf: auto` keeps the absolutely
-  // positioned box out of any flex alignment imposed by the parent.
+  // The line is split at the dot centre into an "up" and a "down" half, and
+  // both halves are positioned relative to the item box. That gives one
+  // continuous stroke across item boundaries (the down half ends exactly at
+  // the item's bottom edge, where the next item's up half starts) and lets
+  // the first / last item simply omit one half so the axis never pokes out
+  // above the first dot or below the last one.
   axis: {
     position: "absolute",
     alignSelf: "auto",
-    top: `${DOT_TOP}px`,
-    bottom: "0",
     width: "2px",
     backgroundColor: breeze.color.stroke,
   },
+  axisUp: { top: "0", height: `${DOT_TOP + DOT_WRAP / 2}px` },
+  axisDown: { top: `${DOT_TOP + DOT_WRAP / 2}px`, bottom: "0" },
   axisLeft: { left: `${AXIS_X - 1}px` },
   axisRight: { right: `${AXIS_X - 1}px` },
   axisCenter: { left: "50%", transform: "translateX(-50%)" },
@@ -316,7 +321,7 @@ export function Timeline({
       dotStyle.backgroundColor = item.color;
       dotStyle.borderColor = item.color;
     } else if (isPending) {
-      dotStyle.backgroundColor = "transparent";
+      dotStyle.backgroundColor = DOT_MASK;
       dotStyle.borderColor = breeze.color.text3;
       dotStyle.borderStyle = "dashed";
     } else if (status === "process") {
@@ -324,19 +329,19 @@ export function Timeline({
       // of a static dot. Tint it brand color so it matches the timeline
       // accent.
       dotStyle.border = "none";
-      dotStyle.background = "transparent";
+      dotStyle.backgroundColor = DOT_MASK;
       inner = <Spinner size="tiny" color="var(--breeze-brand)" />;
     } else if (status === "finish") {
       // Circle-check icon replaces the dot frame; tint it brand color.
       dotStyle.border = "none";
-      dotStyle.background = "transparent";
+      dotStyle.backgroundColor = DOT_MASK;
       inner = <CheckmarkCircleRegular fontSize={16} style={{ color: breeze.color.brand }} />;
     } else if (status === "error") {
       dotStyle.border = "none";
-      dotStyle.background = "transparent";
+      dotStyle.backgroundColor = DOT_MASK;
       inner = <DismissCircleRegular fontSize={16} style={{ color: breeze.color.danger }} />;
     } else {
-      dotStyle.backgroundColor = breeze.color.surface;
+      dotStyle.backgroundColor = DOT_MASK;
       dotStyle.borderColor = breeze.color.stroke;
     }
 
@@ -388,13 +393,16 @@ export function Timeline({
     );
   };
 
-  // Axis position class
-  const axisClass = [
+  // Axis column position — the up/down halves add their own vertical extents.
+  const axisPosition = [
     styles.axis,
     mode === "right" ? styles.axisRight
       : mode === "alternate" || mode === "both" ? styles.axisCenter
       : styles.axisLeft,
   ].filter(Boolean).join(" ");
+
+  const axisClass = (segment: "up" | "down") =>
+    [axisPosition, segment === "up" ? styles.axisUp : styles.axisDown].join(" ");
 
   const dotPosClass = [
     styles.dotWrap,
@@ -428,11 +436,14 @@ export function Timeline({
         return (
           <div
             key={item.key ?? index}
-            className={[styles.item, isLast && !pending ? styles.itemLast : undefined, item.className].filter(Boolean).join(" ")}
+            className={[styles.item, isLast ? styles.itemLast : undefined, item.className].filter(Boolean).join(" ")}
           >
-            {/* Axis line + dot column (line hidden on the last item). */}
+            {/* Axis line + dot column. The first item drops the up half and
+                the last drops the down half, so the stroke starts and stops
+                at a dot instead of poking out of the list. */}
             <div className={styles.lineWrap}>
-              {!(isLast && !pending) && <div className={axisClass} />}
+              {index > 0 && <div className={axisClass("up")} />}
+              {!isLast && <div className={axisClass("down")} />}
               <div className={dotPosClass}>
                 {renderDot(item, index, status, isPendingItem)}
               </div>
