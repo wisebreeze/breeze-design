@@ -61,6 +61,14 @@ export type { TooltipPlacement, TooltipProps } from "./Tooltip";
 export { Tooltip } from "./Tooltip";
 export type { PopoverPlacement, PopoverTriggerAction, PopoverProps } from "./Popover";
 export { Popover } from "./Popover";
+export type {
+  TourPlacement,
+  TourType,
+  TourTarget,
+  TourStep,
+  TourProps,
+} from "./Tour";
+export { Tour } from "./Tour";
 export type { DialogProps } from "./Dialog";
 export { Dialog } from "./Dialog";
 export type { AlertType, AlertProps } from "./Alert";

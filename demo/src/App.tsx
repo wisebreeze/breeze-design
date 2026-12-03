@@ -48,6 +48,7 @@ import TextDemo from "./demos/components/Text";
 import TimePicker from "./demos/components/TimePicker";
 import Popover from "./demos/components/Popover";
 import Tooltip from "./demos/components/Tooltip";
+import Tour from "./demos/components/Tour";
 import Transfer from "./demos/components/Transfer";
 import TreeSelect from "./demos/components/TreeSelect";
 import Upload from "./demos/components/Upload";
@@ -106,6 +107,7 @@ const demos: DemoEntry[] = [
   { path: "/time-picker", title: "TimePicker", icon: "🕐" },
   { path: "/popover", title: "Popover", icon: "🫧" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
+  { path: "/tour", title: "Tour", icon: "🧭" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree-select", title: "TreeSelect", icon: "🌲" },
   { path: "/upload", title: "Upload", icon: "📤" },
@@ -215,6 +217,7 @@ export default function App() {
           <Route path="/time-picker" element={<TimePicker />} />
           <Route path="/popover" element={<Popover />} />
           <Route path="/tooltip" element={<Tooltip />} />
+          <Route path="/tour" element={<Tour />} />
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/tree-select" element={<TreeSelect />} />
           <Route path="/upload" element={<Upload />} />
