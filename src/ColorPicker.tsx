@@ -718,8 +718,20 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
     );
     const rawValue = isControlled ? (valueProp as BreezeColorValue) : internalValue;
 
+    // Cleared state: when allowClear is on and the user clicks clear, we
+    // mark the picker as cleared. The trigger shows the placeholder and a
+    // transparent swatch; the panel still works — picking a color exits
+    // the cleared state and commits a fresh opaque color.
+    const [cleared, setCleared] = useState(false);
+
     const [format, setFormat] = useState<BreezeColorFormat>(formatProp);
     useEffect(() => { if (formatProp) setFormat(formatProp); }, [formatProp]);
+
+    // When the controlled value changes externally, exit the cleared state
+    // so the trigger shows the new color instead of the placeholder.
+    useEffect(() => {
+      if (isControlled) setCleared(false);
+    }, [valueProp, isControlled]);
 
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
@@ -730,6 +742,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
     const commit = useCallback((v: BreezeColorValue) => {
       if (disabled || readOnly) return;
       if (!isControlled) setInternalValue(v);
+      setCleared(false);
       onChange?.(v);
     }, [disabled, readOnly, isControlled, onChange]);
 
@@ -797,16 +810,10 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
     }, [rawValue, activeStop]);
 
     const setActiveColor = useCallback((c: BreezeColor) => {
-      // If the current color is fully transparent (e.g. after clear),
-      // picking a new color on the SV plane / hue bar / presets should
-      // make it opaque — otherwise the preview stays invisible even though
-      // the user just chose a color.
-      const wasCleared = rawValue.type === "solid" && rawValue.color.a === 0;
-      const next = wasCleared ? { ...c, a: c.a === 0 ? 1 : c.a } : c;
       if (rawValue.type === "solid") {
-        commit({ type: "solid", color: next });
+        commit({ type: "solid", color: c });
       } else {
-        const stops = rawValue.stops.map((s, i) => i === activeStop ? { ...s, color: next } : s);
+        const stops = rawValue.stops.map((s, i) => i === activeStop ? { ...s, color: c } : s);
         commit({ ...rawValue, stops });
       }
     }, [rawValue, activeStop, commit]);
@@ -824,25 +831,28 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
     }, [isColorDisabled, setActiveColor]);
 
     // ── Display ───────────────────────────────────────────────────────
-    const displayCss = valueToCss(rawValue);
+    const displayCss = cleared ? "transparent" : valueToCss(rawValue);
     const displayText = useMemo(() => {
+      if (cleared) return "";
       if (rawValue.type === "solid") {
         if (format === "hex") return colorToHex(rawValue.color);
         if (format === "rgb") return colorToRgbString(rawValue.color);
         return colorToHsbString(rawValue.color);
       }
       return `gradient(${rawValue.stops.length} stops, ${rawValue.angle}°)`;
-    }, [rawValue, format]);
+    }, [rawValue, format, cleared]);
 
-    const hasValue = true; // always has a default
+    const hasValue = !cleared;
 
     // ── Clear ─────────────────────────────────────────────────────────
     const handleClear = useCallback((e: React.MouseEvent) => {
       e.stopPropagation();
       e.preventDefault();
       if (disabled || readOnly) return;
-      commit({ type: "solid", color: { h: 0, s: 0, v: 1, a: 0 } });
-    }, [disabled, readOnly, commit]);
+      setCleared(true);
+      if (!isControlled) setInternalValue({ type: "solid", color: { h: 0, s: 0, v: 1, a: 0 } });
+      onChange?.({ type: "solid", color: { h: 0, s: 0, v: 1, a: 0 } });
+    }, [disabled, readOnly, isControlled, onChange]);
 
     // ── Classes ───────────────────────────────────────────────────────
     const sizeClass = size === "small" ? styles.rootSmall : size === "large" ? styles.rootLarge : undefined;
@@ -869,7 +879,7 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
           <div className={[styles.selection, size === "small" ? styles.selectionSmall : size === "large" ? styles.selectionLarge : undefined].filter(Boolean).join(" ")}>
             <div className={[styles.swatch, swatchSizeClass].filter(Boolean).join(" ")} style={{ backgroundColor: displayCss }} />
             <span className={[styles.label, size === "large" ? styles.labelLarge : undefined].filter(Boolean).join(" ")}>
-              {displayText}
+              {hasValue ? displayText : placeholder}
             </span>
           </div>
           <div className={[styles.actions, size === "large" ? styles.actionsLarge : undefined].filter(Boolean).join(" ")}>
