@@ -142,6 +142,8 @@ export type { SkeletonShape, SkeletonProps } from "./Skeleton";
 export { Skeleton, SkeletonCard, SkeletonList, SkeletonImage } from "./Skeleton";
 export type { StatisticProps } from "./Statistic";
 export { Statistic } from "./Statistic";
+export type { ResultStatus, ResultAction, ResultProps } from "./Result";
+export { Result } from "./Result";
 export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
 export { Tree } from "./Tree";
 export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";

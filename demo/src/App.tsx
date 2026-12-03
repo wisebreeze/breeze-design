@@ -57,6 +57,7 @@ import ColorPicker from "./demos/components/ColorPicker";
 import Timeline from "./demos/components/Timeline";
 import Skeleton from "./demos/components/Skeleton";
 import Statistic from "./demos/components/Statistic";
+import Result from "./demos/components/Result";
 import Notification from "./demos/components/Notification";
 import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
@@ -118,6 +119,7 @@ const demos: DemoEntry[] = [
   { path: "/timeline", title: "Timeline", icon: "⏱️" },
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
   { path: "/statistic", title: "Statistic", icon: "🔢" },
+  { path: "/result", title: "Result", icon: "✅" },
   { path: "/notification", title: "Notification", icon: "🔔" },
   { path: "/tree", title: "Tree", icon: "🌳" },
   { path: "/list", title: "List", icon: "📋" },
@@ -234,6 +236,7 @@ export default function App() {
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/skeleton" element={<Skeleton />} />
           <Route path="/statistic" element={<Statistic />} />
+          <Route path="/result" element={<Result />} />
           <Route path="/notification" element={<Notification />} />
           <Route path="/tree" element={<Tree />} />
           <Route path="/list" element={<ListDemo />} />
