@@ -211,10 +211,18 @@ export function Segmented({
   }, [value]);
 
   useEffect(() => {
-    measureIndicator();
+    // Defer the first measurement by one frame so the indicator is
+    // positioned after the host layout settles (e.g. when the Segmented
+    // mounts inside a portalled panel that's still running its enter
+    // animation — measuring synchronously would read mid-animation rects
+    // and leave the indicator offset).
+    const raf = requestAnimationFrame(() => measureIndicator());
     const ro = new ResizeObserver(() => measureIndicator());
     if (scrollRef.current) ro.observe(scrollRef.current);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [measureIndicator]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
