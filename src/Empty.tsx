@@ -52,6 +52,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
+    width: "100%",
     textAlign: "center",
     color: breeze.color.text2,
     fontFamily: breeze.font.family,
