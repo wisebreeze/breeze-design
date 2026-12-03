@@ -499,12 +499,13 @@ function AlphaSlider({ color, onChange, disabled }: {
 
 // ── Gradient bar ─────────────────────────────────────────────────────
 
-function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, disabled }: {
+function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, disabled }: {
   value: { stops: BreezeGradientStop[]; angle: number };
   activeIdx: number;
   onSelect: (i: number) => void;
   onAdd: (position: number) => void;
   onMoveStop: (i: number, position: number) => void;
+  onDelete: (i: number) => void;
   disabled?: boolean;
 }) {
   const styles = useStyles();
@@ -554,8 +555,23 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, disabled }
         <div
           key={i}
           data-stop={i}
+          tabIndex={disabled ? -1 : 0}
+          role="slider"
+          aria-label={`Gradient stop ${i + 1}`}
+          aria-valuenow={Math.round(s.position)}
+          aria-valuemin={0}
+          aria-valuemax={100}
           className={[styles.stopHandle, i === activeIdx ? styles.stopActive : undefined].filter(Boolean).join(" ")}
           style={{ left: `${s.position}%`, backgroundColor: colorToCss(s.color) }}
+          onKeyDown={disabled ? undefined : (e) => {
+            if (e.key === "Delete" || e.key === "Backspace") {
+              // Don't delete if only 2 stops remain — a gradient needs
+              // at least 2 stops to be meaningful.
+              if (value.stops.length <= 2) return;
+              e.preventDefault();
+              onDelete(i);
+            }
+          }}
           onPointerDown={disabled ? undefined : (e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -963,6 +979,12 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
                   onMoveStop={(i, pos) => {
                     const stops = rawValue.stops.map((s, idx) => idx === i ? { ...s, position: pos } : s);
                     commit({ ...rawValue, stops });
+                  }}
+                  onDelete={(i) => {
+                    // Remove the stop and clamp the active index.
+                    const stops = rawValue.stops.filter((_, idx) => idx !== i);
+                    commit({ ...rawValue, stops });
+                    setActiveStop((prev) => Math.max(0, Math.min(prev, stops.length - 1)));
                   }}
                 />
                 <div className={styles.angleRow}>
