@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ColorPicker, valueToCss, type BreezeColorValue } from "@breeze-design/react";
+import { ColorPicker, createColorValue, type BreezeColorValue, type BreezeSolidValue } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
   title: string;
@@ -40,7 +40,13 @@ export default function ColorPickerDemo() {
         <div style={{ display: "flex", gap: "24px", alignItems: "center", flexWrap: "wrap" }}>
           <ColorPicker value={solid} onChange={setSolid} allowClear showAlpha />
           <div style={{ display: "grid", gap: "4px", fontSize: "12px", color: "var(--breeze-text-2)" }}>
-            <span>CSS: <code>{valueToCss(solid)}</code></span>
+            <span>CSS: <code>{createColorValue(solid).toCss()}</code></span>
+            {solid.type === "solid" && (
+              <>
+                <span>HEX: <code>{(createColorValue(solid) as BreezeSolidValue).toHex()}</code></span>
+                <span>RGB: <code>{(createColorValue(solid) as BreezeSolidValue).toRgbString()}</code></span>
+              </>
+            )}
           </div>
         </div>
       </Section>

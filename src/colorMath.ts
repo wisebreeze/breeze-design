@@ -32,6 +32,57 @@ export type BreezeColorValue =
 
 export type BreezeColorFormat = "hex" | "hsb" | "rgb";
 
+// ── Color value with convenience methods ──────────────────────────────
+//
+// BreezeColorValue is the raw data model (HSV). The helpers below add
+// .toHex() / .toRgb() / .toCss() etc. directly on the value object so
+// consumers don't need to import separate conversion functions. The
+// methods are non-enumerable so they don't show up in JSON.stringify
+// or for...in loops, keeping the value serialisable.
+
+/** RGB triplet (0–255 each). */
+export interface BreezeRgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** Methods available on a solid color value created via createColorValue. */
+export interface BreezeSolidValueMethods {
+  /** Hex string, e.g. "#3b82f6". Alpha is ignored (use toRgba for alpha). */
+  toHex(): string;
+  /** RGB triplet { r, g, b } (0–255). */
+  toRgb(): BreezeRgb;
+  /** CSS rgb() or rgba() string, e.g. "rgb(59,130,246)" / "rgba(59,130,246,0.5)". */
+  toRgbString(): string;
+  /** CSS string: hex when opaque, rgba() when alpha < 1. */
+  toCss(): string;
+  /** HSB string, e.g. "hsb(210, 70%, 90%)". */
+  toHsbString(): string;
+}
+
+/** Methods available on a gradient color value. */
+export interface BreezeGradientValueMethods {
+  /** CSS linear-gradient(...) string. */
+  toCss(): string;
+}
+
+/** Solid value with convenience methods. */
+export interface BreezeSolidValue extends BreezeSolidValueMethods {
+  type: "solid";
+  color: BreezeColor;
+}
+
+/** Gradient value with convenience methods. */
+export interface BreezeGradientValue extends BreezeGradientValueMethods {
+  type: "gradient";
+  stops: BreezeGradientStop[];
+  angle: number;
+}
+
+/** A color value (solid or gradient) with toCss/toHex/toRgb methods. */
+export type BreezeColorValueWithMethods = BreezeSolidValue | BreezeGradientValue;
+
 // ── HSV <-> RGB ──────────────────────────────────────────────────────
 
 export function hsvToRgb(h: number, s: number, v: number): { r: number; g: number; b: number } {
@@ -157,4 +208,43 @@ export function clamp(n: number, min: number, max: number): number {
  *  is visible. Returns a CSS background string. */
 export function checkerboardCss(): string {
   return "repeating-conic-gradient(#d9d9d9 0% 25%, #ffffff 0% 50%) 50% / 10px 10px";
+}
+
+// ── Factory: color value with methods ─────────────────────────────────
+
+/**
+ * Create a color value that carries .toHex() / .toRgb() / .toCss() etc.
+ * directly on the object, so consumers don't need to import separate
+ * conversion functions.
+ *
+ * @example
+ * const v = createColorValue({ type: "solid", color: { h: 210, s: 0.7, v: 0.9, a: 1 } });
+ * v.toHex();        // "#3b82f6"
+ * v.toRgb();        // { r: 59, g: 130, b: 246 }
+ * v.toRgbString();  // "rgb(59, 130, 246)"
+ * v.toCss();        // "#3b82f6"
+ *
+ * const g = createColorValue({ type: "gradient", angle: 90, stops: [...] });
+ * g.toCss();        // "linear-gradient(90deg, ...)"
+ */
+export function createColorValue(value: BreezeColorValue): BreezeColorValueWithMethods {
+  if (value.type === "solid") {
+    const solid = value as BreezeSolidValue;
+    // Define methods as non-enumerable so the object stays serialisable
+    // (JSON.stringify, structured clone, etc. only see the data fields).
+    Object.defineProperties(solid, {
+      toHex: { value: () => colorToHex(solid.color), enumerable: false },
+      toRgb: { value: () => hsvToRgb(solid.color.h, solid.color.s, solid.color.v), enumerable: false },
+      toRgbString: { value: () => colorToRgbString(solid.color), enumerable: false },
+      toCss: { value: () => colorToCss(solid.color), enumerable: false },
+      toHsbString: { value: () => colorToHsbString(solid.color), enumerable: false },
+    });
+    return solid;
+  }
+  const grad = value as BreezeGradientValue;
+  Object.defineProperty(grad, "toCss", {
+    value: () => gradientToCss(grad),
+    enumerable: false,
+  });
+  return grad;
 }
