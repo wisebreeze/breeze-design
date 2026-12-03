@@ -244,6 +244,14 @@ const useStyles = makeStyles({
   },
   dotActive: { width: "14px", borderRadius: "3px", backgroundColor: "currentColor" },
   actions: { display: "inline-flex", alignItems: "center", gap: "8px" },
+  prevOnPrimary: {
+    "&&:hover": {
+      backgroundColor: "color-mix(in srgb, var(--breeze-text-on-brand) 18%, transparent)",
+    },
+    "&&:active": {
+      backgroundColor: "color-mix(in srgb, var(--breeze-text-on-brand) 28%, transparent)",
+    },
+  },
   arrow: getArrowStyle("var(--tour-bg)", "var(--tour-border)"),
 });
 
@@ -411,7 +419,15 @@ export function Tour({
           </span>
           <span className={styles.actions}>
             {current > 0 && (
-              <Button size="sm" variant="text" style={{ color: palette.color }} onClick={() => goTo(current - 1)}>Previous</Button>
+              <Button
+                size="sm"
+                variant="text"
+                className={stepType === "primary" ? styles.prevOnPrimary : undefined}
+                style={{ color: palette.color }}
+                onClick={() => goTo(current - 1)}
+              >
+                Previous
+              </Button>
             )}
             <Button size="sm" variant="primary" onClick={next}>
               {current === steps.length - 1 ? "Finish" : (step.nextButtonText ?? "Next")}
