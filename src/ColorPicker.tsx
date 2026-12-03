@@ -339,6 +339,10 @@ const useStyles = makeStyles({
     boxShadow: "0 0 0 1px rgba(0,0,0,0.4)",
     transform: "translateX(-50%)",
     cursor: "grab",
+    outline: "none",
+    ":focus": {
+      boxShadow: "0 0 0 2px " + breeze.color.brand,
+    },
   },
   stopActive: {
     boxShadow: "0 0 0 2px " + breeze.color.brand,
@@ -503,7 +507,7 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
   value: { stops: BreezeGradientStop[]; angle: number };
   activeIdx: number;
   onSelect: (i: number) => void;
-  onAdd: (position: number) => void;
+  onAdd: (position: number) => number;
   onMoveStop: (i: number, position: number) => void;
   onDelete: (i: number) => void;
   disabled?: boolean;
@@ -513,10 +517,9 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
 
   // Track the index of the stop created by the current drag so that
   // subsequent pointermove events move that stop instead of spawning
-  // new ones on every move.
+  // new ones on every move. onAdd returns the new stop's actual index
+  // (after sorting), which may differ from the append position.
   const dragNewIdx = useRef<number | null>(null);
-  const stopCountRef = useRef(value.stops.length);
-  stopCountRef.current = value.stops.length;
 
   const { ref, onPointerDown } = useDrag((x) => {
     if (dragNewIdx.current !== null) {
@@ -524,9 +527,8 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
       onMoveStop(dragNewIdx.current, x * 100);
     } else {
       // First move after pointerdown: create the stop and remember its
-      // index (it's appended at the end, so index = previous length).
-      dragNewIdx.current = stopCountRef.current;
-      onAdd(x * 100);
+      // actual index (onAdd sorts and returns the post-sort index).
+      dragNewIdx.current = onAdd(x * 100);
     }
   });
 
@@ -565,8 +567,6 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
           style={{ left: `${s.position}%`, backgroundColor: colorToCss(s.color) }}
           onKeyDown={disabled ? undefined : (e) => {
             if (e.key === "Delete" || e.key === "Backspace") {
-              // Don't delete if only 2 stops remain — a gradient needs
-              // at least 2 stops to be meaningful.
               if (value.stops.length <= 2) return;
               e.preventDefault();
               onDelete(i);
@@ -576,6 +576,10 @@ function GradientBar({ value, activeIdx, onSelect, onAdd, onMoveStop, onDelete, 
             e.stopPropagation();
             e.preventDefault();
             onSelect(i);
+            // Focus the handle so keyboard Delete works immediately
+            // after a click (pointerdown doesn't focus by default on
+            // non-button elements in all browsers).
+            (e.currentTarget as HTMLElement).focus();
             const el = ref.current;
             if (!el) return;
             const move = (ev: PointerEvent) => {
@@ -975,6 +979,9 @@ const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(
                     const idx = stops.findIndex((s) => s.position === pos);
                     commit({ ...rawValue, stops });
                     setActiveStop(idx);
+                    // Return the new stop's actual index (after sorting)
+                    // so GradientBar can track it for drag-move.
+                    return idx;
                   }}
                   onMoveStop={(i, pos) => {
                     const stops = rawValue.stops.map((s, idx) => idx === i ? { ...s, position: pos } : s);
