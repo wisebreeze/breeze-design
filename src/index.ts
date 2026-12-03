@@ -134,6 +134,8 @@ export type { TreeNode, CheckState, TreeDragInfo, TreeProps } from "./Tree";
 export { Tree } from "./Tree";
 export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
 export { List } from "./List";
+export type { ToastType, ToastPlacement, ToastOptions, ToastApi, ToastProviderProps } from "./Toast";
+export { ToastProvider, useToast } from "./Toast";
 export {
   ChevronRightRegular,
   ChevronDownRegular,

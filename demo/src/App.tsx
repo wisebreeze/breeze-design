@@ -57,6 +57,7 @@ import Timeline from "./demos/components/Timeline";
 import Skeleton from "./demos/components/Skeleton";
 import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
+import ToastDemo from "./demos/components/Toast";
 
 interface DemoEntry {
   path: string;
@@ -114,6 +115,7 @@ const demos: DemoEntry[] = [
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
   { path: "/tree", title: "Tree", icon: "🌳" },
   { path: "/list", title: "List", icon: "📋" },
+  { path: "/toast", title: "Toast", icon: "🍞" },
 ];
 
 function Home() {
@@ -222,6 +224,7 @@ export default function App() {
           <Route path="/skeleton" element={<Skeleton />} />
           <Route path="/tree" element={<Tree />} />
           <Route path="/list" element={<ListDemo />} />
+          <Route path="/toast" element={<ToastDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
