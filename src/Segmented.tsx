@@ -194,12 +194,6 @@ export function Segmented({
     const track = scrollRef.current;
     const btn = segRefs.current.get(value);
     if (!track || !btn) { setIndicatorStyle(null); return; }
-    // Use offsetLeft / offsetWidth (layout coordinates) instead of
-    // getBoundingClientRect (viewport coordinates). Layout coordinates
-    // are not affected by CSS transforms, so even when the host panel is
-    // running a scale/translate enter animation, the indicator is
-    // positioned correctly from the very first measurement — no need for
-    // rAF delays, ResizeObserver polling, or animation-end fallbacks.
     const inset = 1;
     setIndicatorStyle({
       width: btn.offsetWidth - inset * 2,
@@ -209,13 +203,40 @@ export function Segmented({
 
   useEffect(() => {
     measureIndicator();
-    // ResizeObserver still handles genuine size changes (window resize,
-    // container reflow) — but since we now use layout coordinates, it
-    // only needs to fire once the layout is stable, not during animations.
     const ro = new ResizeObserver(() => measureIndicator());
     if (scrollRef.current) ro.observe(scrollRef.current);
-    return () => ro.disconnect();
-  }, [measureIndicator]);
+
+    // While the host panel runs its enter animation the segment widths
+    // keep changing, so a single measurement leaves the indicator offset.
+    // Poll on every animation frame until the layout stabilises (two
+    // consecutive identical measurements), then stop — no fixed timer,
+    // no wasted frames after the animation ends.
+    let prev = "";
+    let stable = 0;
+    let raf = 0;
+    const poll = () => {
+      const btn = segRefs.current.get(value);
+      if (btn) {
+        const sig = `${btn.offsetLeft}:${btn.offsetWidth}`;
+        if (sig === prev) {
+          stable++;
+        } else {
+          stable = 0;
+          prev = sig;
+        }
+        measureIndicator();
+      }
+      if (stable < 2) {
+        raf = requestAnimationFrame(poll);
+      }
+    };
+    raf = requestAnimationFrame(poll);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [measureIndicator, value]);
 
   // Responsive shape: desktop (large) uses a small corner radius for a crisp
   // rectangular look; small/medium windows keep the full capsule shape.
