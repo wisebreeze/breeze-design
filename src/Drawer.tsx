@@ -156,7 +156,10 @@ const useStyles = makeStyles({
   panelTopBottom: {
     width: "100vw",
     maxWidth: "100vw",
-    flexDirection: "row",
+    // Keep the same vertical layout as side panels: header on top, body in
+    // the middle, footer at the bottom. The panel slides in from the top or
+    // bottom edge but its internal structure stays consistent.
+    flexDirection: "column",
     borderBottom: `1px solid ${breeze.color.stroke}`,
     boxShadow: breeze.shadow.lg,
     animationName: {
@@ -226,8 +229,10 @@ const useStyles = makeStyles({
     lineHeight: 1.6,
   },
   bodyTopBottom: {
-    overflowY: "visible",
-    overflowX: "auto",
+    // Top/bottom panels now use the same vertical column layout as side
+    // panels, so the body scrolls vertically just like the side variant.
+    overflowY: "auto",
+    overflowX: "hidden",
   },
   footer: {
     display: "flex",
@@ -239,14 +244,16 @@ const useStyles = makeStyles({
     flexShrink: 0,
   },
   footerTopBottom: {
-    flexDirection: "column",
-    borderTop: "none",
-    borderLeft: `1px solid ${breeze.color.stroke}`,
-    justifyContent: "center",
+    // Same horizontal footer as side panels; no longer a vertical sidebar.
+    borderTop: `1px solid ${breeze.color.stroke}`,
+    borderLeft: "none",
   },
 });
 
 const SIZE_MAP = { sm: 320, md: 480, lg: 720 } as const;
+// Top/bottom panels are shorter than side panels are wide; give them a
+// taller default so the header + body + footer layout has room to breathe.
+const SIZE_MAP_TOP_BOTTOM = { sm: 280, md: 400, lg: 560 } as const;
 
 // ── Component ─────────────────────────────────────────────────────────
 
@@ -334,7 +341,8 @@ export function Drawer({
   if (!mounted) return null;
 
   const isSide = placement === "left" || placement === "right";
-  const px = typeof size === "number" ? size : SIZE_MAP[size];
+  const sizeMap = isSide ? SIZE_MAP : SIZE_MAP_TOP_BOTTOM;
+  const px = typeof size === "number" ? size : sizeMap[size];
 
   // Slide direction: left panel slides from -100%, right from +100%, etc.
   const slideVar =
@@ -388,7 +396,7 @@ export function Drawer({
         ].filter(Boolean).join(" ")}
         style={panelStyle}
       >
-        <div className={[styles.header, isSide ? styles.headerSide : ""].filter(Boolean).join(" ")}>
+        <div className={[styles.header, styles.headerSide].join(" ")}>
           {headerLeft && <span className={styles.actionSlot}>{headerLeft}</span>}
           <div className={styles.title}>{title}</div>
           {headerRight && <span className={styles.actionSlot}>{headerRight}</span>}
