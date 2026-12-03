@@ -52,12 +52,12 @@ import {
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { Spinner } from "./Spinner";
 import {
   CheckmarkCircleRegular,
   DismissCircleRegular,
   DismissRegular,
   InfoCircleRegular,
-  SpinnerRegular,
   WarningCircleRegular,
 } from "./icons";
 
@@ -159,7 +159,7 @@ const TYPE_ICON: Record<ToastType, ReactNode> = {
   success: <CheckmarkCircleRegular />,
   warning: <WarningCircleRegular />,
   error: <DismissCircleRegular />,
-  loading: <SpinnerRegular />,
+  loading: <Spinner size="small" />,
 };
 
 const TYPE_COLOR: Record<ToastType, string> = {
@@ -279,16 +279,6 @@ const useStyles = makeStyles({
     height: "20px",
     marginTop: "1px",
     fontSize: "16px",
-  },
-
-  spinner: {
-    animationName: {
-      from: { transform: "rotate(0deg)" },
-      to: { transform: "rotate(360deg)" },
-    },
-    animationDuration: "1s",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
   },
 
   body: {
@@ -679,11 +669,7 @@ function ToastCard({
           className={styles.iconWrap}
           style={{ color: accentColor }}
         >
-          {item.type === "loading" && item.icon ? (
-            <span className={styles.spinner}>{item.icon}</span>
-          ) : (
-            item.icon
-          )}
+          {item.icon}
         </span>
       )}
 
