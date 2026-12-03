@@ -140,12 +140,14 @@ const useStyles = makeStyles({
     width: "100%",
     height: "100%",
     overflow: "hidden",
+    pointerEvents: "none",
   },
   img: {
     maxWidth: "90vw",
     maxHeight: "90vh",
     objectFit: "contain",
     userSelect: "none",
+    pointerEvents: "auto",
     transitionProperty: "transform, opacity",
     transitionDuration: "250ms",
     transitionTimingFunction: breeze.ease.standard,
@@ -508,7 +510,14 @@ function PreviewOverlay() {
         if (e.target === e.currentTarget) closePreview();
       }}
     >
-      <button className={styles.closeBtn} onClick={closePreview} aria-label="Close">
+      <button
+        className={styles.closeBtn}
+        onClick={(e) => {
+          e.stopPropagation();
+          closePreview();
+        }}
+        aria-label="Close"
+      >
         <DismissRegular />
       </button>
 
@@ -517,7 +526,10 @@ function PreviewOverlay() {
           <div className={styles.counter}>{previewState.index + 1} / {list.length}</div>
           <button
             className={[styles.arrow, styles.arrowLeft].join(" ")}
-            onClick={goPrev}
+            onClick={(e) => {
+              e.stopPropagation();
+              goPrev();
+            }}
             disabled={!hasPrev}
             style={{ opacity: hasPrev ? 1 : 0.3, cursor: hasPrev ? "pointer" : "not-allowed" }}
             aria-label="Previous"
@@ -526,7 +538,10 @@ function PreviewOverlay() {
           </button>
           <button
             className={[styles.arrow, styles.arrowRight].join(" ")}
-            onClick={goNext}
+            onClick={(e) => {
+              e.stopPropagation();
+              goNext();
+            }}
             disabled={!hasNext}
             style={{ opacity: hasNext ? 1 : 0.3, cursor: hasNext ? "pointer" : "not-allowed" }}
             aria-label="Next"
@@ -558,7 +573,7 @@ function PreviewOverlay() {
         <div className={styles.caption}>{current.caption}</div>
       )}
 
-      <div className={styles.toolbar}>
+      <div className={styles.toolbar} onClick={(e) => e.stopPropagation()}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <rect x="4" y="9" width="12" height="2" rx="1" />

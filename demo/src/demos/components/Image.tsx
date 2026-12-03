@@ -96,8 +96,6 @@ export default function ImageDemo() {
         rotate / flip toolbar, download, and loading progress.
       </p>
 
-      <PreviewOverlay />
-
       <Section title="Single image" hint="Click the thumbnail to open the full-screen preview.">
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
           <Image
