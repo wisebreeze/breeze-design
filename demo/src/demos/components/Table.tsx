@@ -8,6 +8,11 @@ interface Person extends TableRow<Person> {
   city: string;
   role: string;
   salary: number;
+  department?: string;
+  email?: string;
+  phone?: string;
+  joinDate?: string;
+  status?: "active" | "leave" | "offboard";
   children?: Person[];
   /** Merged-cell spans for the merge demo (see the "Merged cells" section). */
   rowSpan?: Record<string, number>;
@@ -32,6 +37,34 @@ const RAW: Person[] = [
   { id: "7", name: "Grace", age: 37, city: "Beijing", role: "Manager", salary: 32000 },
   { id: "8", name: "Heidi", age: 29, city: "Shanghai", role: "Designer", salary: 19000 },
 ];
+
+// 30-row dataset with the extra fields so the fixed-header / fixed-column
+// demo has enough rows to scroll vertically and enough columns to scroll
+// horizontally at the demo page's max-width.
+const FIRST = ["Alice", "Bob", "Carol", "Dave", "Eve", "Frank", "Grace", "Heidi", "Ivan", "Judy"];
+const LAST = ["Chen", "Wang", "Liu", "Zhang", "Li", "Sun", "Zhao", "Wu", "Xu", "Ma"];
+const CITIES = ["Beijing", "Shanghai", "Shenzhen", "Hangzhou", "Guangzhou"];
+const ROLES = ["Engineer", "Designer", "Manager", "Intern", "Lead"];
+const DEPTS = ["Frontend", "Backend", "Design", "QA", "Ops"];
+const STATUSES: Person["status"][] = ["active", "leave", "offboard"];
+
+const LONG: Person[] = Array.from({ length: 30 }, (_, i) => {
+  const first = FIRST[i % FIRST.length];
+  const last = LAST[(i * 3) % LAST.length];
+  return {
+    id: `L${i + 1}`,
+    name: `${first} ${last}`,
+    age: 22 + (i * 7) % 25,
+    city: CITIES[i % CITIES.length],
+    role: ROLES[i % ROLES.length],
+    salary: 8000 + (i % 30) * 1200,
+    department: DEPTS[i % DEPTS.length],
+    email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
+    phone: `138${String(10000000 + i * 11111).slice(0, 8)}`,
+    joinDate: `20${20 + (i % 6)}-${String((i % 12) + 1).padStart(2, "0")}-15`,
+    status: STATUSES[i % STATUSES.length],
+  };
+});
 
 function Section({ title, hint, children }: {
   title: string;
@@ -86,6 +119,32 @@ export default function TableDemo() {
       render: () => <a style={{ color: "var(--breeze-brand)", cursor: "pointer", fontSize: "13px" }}>Edit</a> },
   ];
 
+  // Wider column set for the fixed-header / fixed-column demo: enough columns
+  // to force horizontal scrolling at the demo page width, with name pinned
+  // left and actions pinned right so both sticky edges are visible while
+  // scrolling in either direction.
+  const wideColumns: TableColumn<Person>[] = [
+    { key: "name", title: "Name", width: 140, fixed: "left", editable: true },
+    { key: "age", title: "Age", width: 80, align: "right", sorter: (a, b) => a.age - b.age },
+    { key: "city", title: "City", width: 120, filters: cityOptions, filterSearch: true },
+    { key: "role", title: "Role", width: 120, filters: roleOptions,
+      render: (v) => <Tag variant="brand">{v as string}</Tag> },
+    { key: "department", title: "Department", width: 120 },
+    { key: "email", title: "Email", width: 220 },
+    { key: "phone", title: "Phone", width: 140 },
+    { key: "joinDate", title: "Join Date", width: 120 },
+    { key: "status", title: "Status", width: 100,
+      render: (v) => {
+        const s = v as Person["status"];
+        const variant = s === "active" ? "success" : s === "leave" ? "warning" : "neutral";
+        return <Tag variant={variant}>{s}</Tag>;
+      } },
+    { key: "salary", title: "Salary", width: 120, align: "right", sorter: (a, b) => a.salary - b.salary,
+      render: (v) => `¥${(v as number).toLocaleString()}` },
+    { key: "actions", title: "", width: 80, fixed: "right",
+      render: () => <a style={{ color: "var(--breeze-brand)", cursor: "pointer", fontSize: "13px" }}>Edit</a> },
+  ];
+
   return (
     <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
       <header style={{ marginBottom: "32px" }}>
@@ -95,7 +154,7 @@ export default function TableDemo() {
         </p>
       </header>
 
-      <Section title="Size + Selection + Sort + Filter + Fixed header/columns" hint="Checkbox multi-select with row highlight. Click column titles to sort. Use the filter dropdown on City (with search) / Role. Header and first/last columns are sticky (no shadow).">
+      <Section title="Size + Selection + Sort + Filter + Fixed header/columns" hint="30 rows × 11 columns so both axes scroll. Name is pinned left, Edit pinned right; the header sticks while scrolling vertically. Checkbox multi-select with row highlight. Click titles to sort; use the filter dropdown on City (search) / Role.">
         <div style={{ marginBottom: "12px", display: "flex", gap: "8px", alignItems: "center" }}>
           <span style={{ fontSize: "13px", color: "var(--breeze-text-2)" }}>Size:</span>
           {(["small", "medium", "large"] as const).map((s) => (
@@ -105,10 +164,12 @@ export default function TableDemo() {
           ))}
         </div>
         <Table<Person>
-          data={RAW}
-          columns={baseColumns}
+          data={LONG}
+          columns={wideColumns}
           rowKey={(r) => r.id}
           size={size}
+          stickyHeader
+          height={420}
           selection="checkbox"
           selectedKeys={selectedKeys}
           onSelectionChange={setSelectedKeys}
@@ -181,17 +242,21 @@ export default function TableDemo() {
         </div>
       </Section>
 
-      <Section title="Grouped headers + fixed columns" hint="Columns with children render multi-level headers. The first group is fixed left; the last column is fixed right. Scroll horizontally to see fixed columns stack over the header.">
+      <Section title="Grouped headers + fixed columns" hint="Multi-level headers with name pinned left and Edit pinned right. 30 rows + extra columns so both axes scroll; the grouped header sticks while scrolling vertically.">
         <Table<Person>
-          data={RAW.slice(0, 6)}
+          data={LONG}
           columns={[
             { key: "name", title: "Name", width: 120, fixed: "left" },
             { key: "info", title: "Personal Info", children: [
               { key: "age", title: "Age", width: 80, align: "right", sorter: (a, b) => a.age - b.age },
               { key: "city", title: "City", width: 100 },
+              { key: "email", title: "Email", width: 200 },
+              { key: "phone", title: "Phone", width: 140 },
             ]},
             { key: "job", title: "Job", children: [
+              { key: "department", title: "Dept", width: 100 },
               { key: "role", title: "Role", width: 100 },
+              { key: "joinDate", title: "Joined", width: 120 },
               { key: "salary", title: "Salary", width: 100, align: "right", sorter: (a, b) => a.salary - b.salary,
                 render: (v) => `¥${(v as number).toLocaleString()}` },
             ]},
@@ -199,6 +264,8 @@ export default function TableDemo() {
               render: () => <a style={{ color: "var(--breeze-brand)", cursor: "pointer", fontSize: "13px" }}>Edit</a> },
           ]}
           rowKey={(r) => r.id}
+          stickyHeader
+          height={380}
           bordered
         />
       </Section>
