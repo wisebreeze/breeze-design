@@ -241,6 +241,9 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
   // only shows while the input is actually focused (clicked / tabbed into),
   // not permanently.
   const [focused, setFocused] = useState(false);
+  // Caret position inside the hidden input, tracked so the active-cell ring
+  // follows ArrowLeft/ArrowRight instead of always hugging the fill edge.
+  const [caret, setCaret] = useState(0);
 
   // Controlled / uncontrolled value handling.
   const isControlled = value !== undefined;
@@ -303,6 +306,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
     if (!el || document.activeElement !== el) return;
     const pos = Math.min(el.value.length, length);
     el.setSelectionRange(pos, pos);
+    setCaret(pos);
   }, [safe, length]);
 
   const handleChange = useCallback(
@@ -318,6 +322,18 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
     },
     [sanitize, commit, isControlled, current],
   );
+
+  // Move the caret to `target` and reflect it in the active cell. Focus is
+  // moved to the hidden input first so arrows also work when the caret was
+  // lost (e.g. after clicking a non-cell part of the control).
+  const moveCaret = useCallback((target: number) => {
+    const el = inputRef.current;
+    if (!el) return;
+    if (document.activeElement !== el) el.focus();
+    const p = Math.max(0, Math.min(el.value.length, target));
+    el.setSelectionRange(p, p);
+    setCaret(p);
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -340,6 +356,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         requestAnimationFrame(() => {
           const np = Math.max(0, pos - 1);
           el.setSelectionRange(np, np);
+          setCaret(np);
         });
         return;
       }
@@ -349,39 +366,45 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         const v = el.value;
         const next = v.slice(0, pos) + v.slice(pos + 1);
         commit(sanitize(next));
-        requestAnimationFrame(() => el.setSelectionRange(pos, pos));
+        requestAnimationFrame(() => {
+          el.setSelectionRange(pos, pos);
+          setCaret(pos);
+        });
         return;
       }
 
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        const np = Math.max(0, pos - 1);
-        el.setSelectionRange(np, np);
+        moveCaret(pos - 1);
         return;
       }
 
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        const np = Math.min(el.value.length, pos + 1);
-        el.setSelectionRange(np, np);
+        moveCaret(pos + 1);
         return;
       }
 
       if (e.key === "Home") {
         e.preventDefault();
-        el.setSelectionRange(0, 0);
+        moveCaret(0);
         return;
       }
 
       if (e.key === "End") {
         e.preventDefault();
-        const end = el.value.length;
-        el.setSelectionRange(end, end);
+        moveCaret(el.value.length);
         return;
       }
     },
-    [commit, sanitize],
+    [commit, sanitize, moveCaret],
   );
+
+  // Keep the tracked caret in sync with user-driven selection changes
+  // (mouse drag inside the hidden input, IME, etc.).
+  const handleSelect = useCallback((e: React.SyntheticEvent<HTMLInputElement>) => {
+    setCaret(e.currentTarget.selectionStart ?? 0);
+  }, []);
 
   const handlePaste = useCallback(
     (e: ReactClipboardEvent<HTMLInputElement>) => {
@@ -410,6 +433,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
       // Place caret at cell i, but never beyond the filled length.
       const pos = Math.min(i, el.value.length);
       el.setSelectionRange(pos, pos);
+      setCaret(pos);
     },
     [disabled],
   );
@@ -448,10 +472,11 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
     >
       {cells.map((i) => {
         const ch = safe[i] ?? "";
-        const isActive =
-          focused &&
-          !disabled &&
-          (i === safe.length || (i === safe.length - 1 && safe.length === length));
+        // The ring sits on the caret cell. A caret beyond the filled chars
+        // lands on the next empty cell; clamped so the last cell stands in
+        // once the input is full.
+        const caretIndex = Math.min(caret, length - 1);
+        const isActive = focused && !disabled && i === caretIndex;
         const filled = ch !== "";
         const classes = [
           styles.cell,
@@ -494,6 +519,8 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
+        onSelect={handleSelect}
+        onKeyUp={handleSelect}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         className={styles.hiddenInput}
