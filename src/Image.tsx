@@ -598,7 +598,7 @@ export function Image({
         </div>
       )}
       <img
-        src={generating ? undefined : src}
+        src={src || undefined}
         alt={alt}
         className={styles.thumbImg}
         style={{ opacity: loaded && !generating && !isPreviewSource ? 1 : 0 }}
