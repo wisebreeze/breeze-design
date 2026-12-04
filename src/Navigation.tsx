@@ -166,18 +166,15 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  // The children wrapper animates its height via max-height. opacity is
-  // kept at 1 so the text stays visible while the height slides shut —
-  // animating opacity alongside max-height makes the text vanish before
-  // the container finishes collapsing.
+  // The children wrapper animates its height via max-height. The actual
+  // max-height value is driven by inline style (so it wins over Griffel's
+  // atomic class order); the transition lives here.
   childrenWrap: {
-    maxHeight: "0",
     overflow: "hidden",
     transitionProperty: "max-height",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
-  childrenWrapOpen: { maxHeight: "1000px" },
   childrenInner: {
     display: "flex",
     flexDirection: "column",
@@ -295,7 +292,10 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
     const id = requestAnimationFrame(() => setPrimed(true));
     return () => cancelAnimationFrame(id);
   }, [hasChildren, isOpen, primed]);
+  // Inline maxHeight so it wins over the base class's maxHeight:0 regardless
+  // of Griffel's atomic class order. The transition lives on the class.
   const animateOpen = isOpen && primed;
+  const childrenStyle: CSSProperties = animateOpen ? { maxHeight: "1000px" } : { maxHeight: "0" };
   // Shared close timer so moving the pointer from the nav item to the flyout
   // (crossing the gap between them) doesn't dismiss the flyout mid-transition.
   const closeTimer = useRef<number | undefined>(undefined);
@@ -359,7 +359,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
       {/* Expanded children (inline, animated) */}
       {hasChildren && !collapsed && (
-        <div className={[styles.childrenWrap, animateOpen && styles.childrenWrapOpen].filter(Boolean).join(" ")}>
+        <div className={styles.childrenWrap} style={childrenStyle}>
           <div className={styles.childrenInner}>
             {item.children!.map((child) => (
               <NavNode
