@@ -28,7 +28,7 @@
  *   </Popconfirm>
  */
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { Popover, type PopoverPlacement, type PopoverTriggerAction } from "./Popover";
@@ -125,21 +125,29 @@ export function Popconfirm({
   children,
   placement = "top",
   action = "click",
-  open,
-  onOpenChange,
+  open: openProp,
+  onOpenChange: onOpenChangeProp,
   arrow = true,
   className,
 }: PopconfirmProps) {
   const styles = useStyles();
+  // Manage open state internally when uncontrolled so the confirm/cancel
+  // buttons can close the popover without the caller passing onOpenChange.
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const onOpenChange = useCallback((v: boolean) => {
+    setInnerOpen(v);
+    onOpenChangeProp?.(v);
+  }, [onOpenChangeProp]);
 
   const handleConfirm = useCallback(() => {
     onConfirm?.();
-    onOpenChange?.(false);
+    onOpenChange(false);
   }, [onConfirm, onOpenChange]);
 
   const handleCancel = useCallback(() => {
     onCancel?.();
-    onOpenChange?.(false);
+    onOpenChange(false);
   }, [onCancel, onOpenChange]);
 
   const defaultIcon = okType === "danger" ? "⚠" : "ℹ";
