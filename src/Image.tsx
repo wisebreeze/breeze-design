@@ -598,6 +598,7 @@ export function Image({
         </div>
       )}
       <img
+        key={src || "empty"}
         src={src || undefined}
         alt={alt}
         className={styles.thumbImg}
