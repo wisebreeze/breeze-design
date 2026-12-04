@@ -1308,9 +1308,12 @@ export function Table<Row extends TableRow<Row>>({
       </tr>
     );
 
-    // Expandable sub-row
+    // Expandable sub-row — a colSpan container, not a data row. Don't apply
+    // the row class: its :hover would light up the whole sub-row whenever the
+    // pointer enters the nested table area, instead of only the nested row
+    // actually being hovered.
     const subRowEl = expandable && expanded.includes(key) ? (
-      <tr key={`${key}__sub`} className={styles.row}>
+      <tr key={`${key}__sub`}>
         <td className={styles.subRowTd} colSpan={selectionCol + expandCol + dragCol + leafCols.length}>
           <div className={styles.subRowContent}>{expandable(row)}</div>
         </td>
