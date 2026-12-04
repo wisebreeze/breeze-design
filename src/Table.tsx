@@ -255,6 +255,11 @@ const useStyles = makeStyles({
     overflowX: "auto",
     overflowY: "auto",
     borderRadius: breeze.radius.md,
+    // Reserve space for the vertical scrollbar so the sticky header doesn't
+    // extend under it — scrollbar-gutter:stable keeps the gutter open even
+    // when no scrollbar is present, so the header's right edge aligns with
+    // the body's content area instead of sliding under the scrollbar.
+    scrollbarGutter: "stable",
   },
   cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
   cornerTopRight: { borderTopRightRadius: breeze.radius.md },
