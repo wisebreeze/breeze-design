@@ -1,13 +1,10 @@
 import { useState } from "react";
-import { Popconfirm, Button, Toast } from "@breeze-design/react";
+import { Popconfirm, Button } from "@breeze-design/react";
 
 export default function PopconfirmDemo() {
   const [msg, setMsg] = useState("");
 
-  const fire = (text: string) => {
-    setMsg(text);
-    Toast.show({ content: text, duration: 2000 });
-  };
+  const fire = (text: string) => setMsg(text);
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
