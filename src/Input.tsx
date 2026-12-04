@@ -377,6 +377,7 @@ const Input = forwardRef<
     style,
     type,
     value,
+    defaultValue,
     onChange,
     onInput,
     onKeyDown,
@@ -391,10 +392,16 @@ const Input = forwardRef<
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState(false);
   const innerRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  // Track the value for uncontrolled inputs (defaultValue) so showCount can
+  // read the current length. Controlled inputs pass `value` directly.
+  const [innerValue, setInnerValue] = useState<string>(
+    typeof defaultValue === "string" ? defaultValue : "",
+  );
 
   // Wrap the (value: string) => void callbacks into native event handlers.
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setInnerValue(e.currentTarget.value);
       onChange?.(e.currentTarget.value);
     },
     [onChange],
@@ -516,7 +523,10 @@ const Input = forwardRef<
   };
 
   // ── Tip + count ─────────────────────────────────────────────────────
-  const valueLength = typeof value === "string" ? value.length : 0;
+  // Use the controlled value when provided, otherwise fall back to the
+  // uncontrolled innerValue so the counter updates as the user types.
+  const currentValue = value ?? innerValue;
+  const valueLength = typeof currentValue === "string" ? currentValue.length : 0;
   const showCountRow = showCount && maxLength !== undefined && countPlacement === "below";
   const showCountOverlay = showCount && maxLength !== undefined && countPlacement === "bottom-right";
   const showTipRow = !!tip || showCountRow;
