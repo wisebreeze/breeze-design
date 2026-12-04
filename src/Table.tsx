@@ -1334,8 +1334,8 @@ export function Table<Row extends TableRow<Row>>({
         spansHover && styles.tdHover,
         isLastRow && summary && styles.tdLastNoBorder,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
-        isLastRow && !summary && !isFixedLeft && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
-        isLastRow && !summary && !isFixedRight && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
+        isLastRow && !summary && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
+        isLastRow && !summary && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
