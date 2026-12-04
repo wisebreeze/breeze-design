@@ -668,7 +668,7 @@ function PreviewOverlay() {
       <div className={styles.toolbar} onClick={(e) => e.stopPropagation()}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <rect x="4" y="9" width="12" height="2" rx="1" />
+            <path d="M3 9.5h14a.5.5 0 0 1 0 1H3a.5.5 0 0 1 0-1" />
           </svg>
         </button>
         <button className={styles.toolBtn} onClick={zoomIn} aria-label="Zoom in">
@@ -683,10 +683,18 @@ function PreviewOverlay() {
         </button>
         <div className={styles.toolDivider} />
         <button className={styles.toolBtn} onClick={flipH} aria-label="Flip horizontal">
-          <span style={{ fontSize: "14px", transform: "scaleX(-1)", display: "inline-block" }}>↔</span>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M9.5 2v16h1V2h-1z" />
+            <path d="M8 7L3.5 10 8 13V7z" />
+            <path d="M12 7l4.5 3L12 13V7z" />
+          </svg>
         </button>
         <button className={styles.toolBtn} onClick={flipV} aria-label="Flip vertical">
-          <span style={{ fontSize: "14px", transform: "scaleY(-1)", display: "inline-block" }}>↕</span>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M2 9.5h16v1H2v-1z" />
+            <path d="M7 8L10 3.5 13 8H7z" />
+            <path d="M7 12l3 4.5 3-4.5H7z" />
+          </svg>
         </button>
         <div className={styles.toolDivider} />
         <button className={styles.toolBtn} onClick={reset} aria-label="Reset">
