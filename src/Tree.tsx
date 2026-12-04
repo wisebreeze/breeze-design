@@ -331,6 +331,8 @@ function flattenTree(
   function walk(nodes: TreeNode[], level: number, path: string[], parentKey: string | null, ancestorLast: boolean[]) {
     nodes.forEach((node, i) => {
       const isLast = i === nodes.length - 1;
+      // `isLeaf === false` means "not loaded yet": such a node still counts as
+      // a branch even without children, so it keeps a switcher and can load.
       const isLeaf = node.isLeaf ?? (!node.children || node.children.length === 0);
       const flat: FlatNode = {
         node,
@@ -590,7 +592,7 @@ export function Tree({
       next.add(node.key);
       setExpanded(next, node, true);
       // Async load on first expand
-      if (loadData && !node.children && !loadedKeys.has(node.key) && !loadingKeys.has(node.key)) {
+      if (loadData && (!node.children || node.children.length === 0) && !loadedKeys.has(node.key) && !loadingKeys.has(node.key)) {
         setLoadingKeys((prev) => new Set(prev).add(node.key));
         loadData(node).then((children) => {
           // Mutate the node in place so the parent re-renders with children.
@@ -748,12 +750,12 @@ export function Tree({
                   className={[styles.switcher, isExpanded ? styles.switcherOpen : undefined, fn.isLeaf ? styles.switcherLeaf : undefined].filter(Boolean).join(" ")}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!fn.isLeaf) handleExpand(node);
+                    if (!fn.isLeaf || node.isLeaf === false) handleExpand(node);
                   }}
                 >
                   {isLoading ? (
                     <SpinnerRegular fontSize={12} className={styles.loadingIcon} />
-                  ) : fn.isLeaf ? (
+                  ) : fn.isLeaf && node.isLeaf !== false ? (
                     switcherIcon?.({ expanded: false, isLeaf: true }) ?? null
                   ) : switcherIcon ? (
                     switcherIcon({ expanded: isExpanded, isLeaf: false })

@@ -146,7 +146,7 @@ export default function TreeDemo() {
  *  cloning the tree after load completes. */
 function AsyncTree() {
   const [data, setData] = useState<TreeNode[]>([
-    { key: "root", title: "Remote root" },
+    { key: "root", title: "Remote root", isLeaf: false },
     { key: "static", title: "Static leaf", isLeaf: true },
   ]);
 
