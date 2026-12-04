@@ -686,11 +686,14 @@ function PreviewOverlay() {
   }, []);
 
   // Reset transform + error state before paint, so the entrance effect
-  // never measures the previous image's zoom/pan rect.
+  // never measures the previous image's zoom/pan rect. `visible` is part of
+  // the deps so reopening the *same* image also starts from a clean 1x state
+  // instead of inheriting the last session's zoom / pan / rotation. Closing
+  // also resets, and that is safe: it runs after the fly-back has landed.
   useLayoutEffect(() => {
     setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
     setImgError(false);
-  }, [previewState.group, previewState.index]);
+  }, [previewState.visible, previewState.group, previewState.index]);
 
   // Hide the chrome whenever the image starts flying in, and show it once the
   // 250ms fly-in transition has finished (flyIn back to null).
