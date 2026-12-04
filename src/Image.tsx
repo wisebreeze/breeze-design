@@ -16,9 +16,10 @@
  *   - Toolbar: zoom in / out, rotate CW / CCW, flip H / V, download, reset.
  *   - `downloadable={false}` hides the download button.
  *   - Loading state with a spinner; `progress` (0–100) shows a progress bar.
- *     For AI-generation scenarios, set `progress` < 100 + `loading` to show
- *     a placeholder (circular ring / text / skeleton / custom) until the
- *     image is ready; the <img> stays hidden until progress reaches 100.
+ *     For AI-generation scenarios: pass an empty `src` + `loading` to show
+ *     a placeholder until the image is ready. With `progress` set, the
+ *     placeholder shows determinate progress (ring / bar / text); without
+ *     `progress` it falls back to an indeterminate spinner.
  *   - Error state with a fallback icon.
  *   - Close button (top-right) + click backdrop + Escape to close.
  */
@@ -521,11 +522,13 @@ export function Image({
     && previewState.group === resolvedGroup
     && getGroup(resolvedGroup)[previewState.index]?.id === idRef.current;
 
-  // Whether we're in the "generating" phase: progress is set, not yet
-  // complete, and the image hasn't loaded. Also true when src is empty
-  // (AI image URL not available yet) — prevents onError from firing on
-  // the empty src and showing the error state.
-  const generating = progress !== undefined && progress < 100 && !loaded;
+  // Whether we're in the "generating" phase: the image URL isn't ready
+  // yet. Triggered by either:
+  //   - progress set and < 100 (determinate generation), or
+  //   - src empty (indeterminate generation — no URL yet, no progress)
+  // In both cases the <img> stays hidden and the placeholder / loading
+  // indicator is shown.
+  const generating = (!src || (progress !== undefined && progress < 100)) && !loaded;
   const showLoading = !loaded && !error && !generating && !!src;
 
   // Circular progress ring (SVG).
@@ -546,7 +549,7 @@ export function Image({
         <div className={styles.loadingWrap}>
           {placeholder ? (
             <div className={styles.placeholderWrap}>{placeholder}</div>
-          ) : loading === "circular" ? (
+          ) : loading === "circular" && progress !== undefined ? (
             <div className={styles.circularWrap}>
               <svg width="64" height="64" viewBox="0 0 64 64">
                 <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="4" />
@@ -560,11 +563,11 @@ export function Image({
               </svg>
               <span className={styles.circularText}>{Math.round(pct)}%</span>
             </div>
-          ) : loading === "text" ? (
+          ) : loading === "text" && progress !== undefined ? (
             <span className={styles.textProgress}>{Math.round(pct)}%</span>
           ) : loading === "skeleton" ? (
             <div className={styles.skeleton} />
-          ) : loading === "progress" ? (
+          ) : loading === "progress" && progress !== undefined ? (
             <div style={{ width: "60%" }}>
               <div style={{ height: "4px", borderRadius: "2px", backgroundColor: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
                 <div style={{ width: `${pct}%`, height: "100%", backgroundColor: breeze.color.brand, transitionProperty: "width", transitionDuration: "200ms" }} />
@@ -572,6 +575,7 @@ export function Image({
               <div style={{ textAlign: "center", marginTop: "8px", fontSize: breeze.text.xs, color: breeze.color.text3 }}>{Math.round(pct)}%</div>
             </div>
           ) : (
+            /* Indeterminate: no progress, just spin. */
             <div className={styles.spinner} />
           )}
         </div>

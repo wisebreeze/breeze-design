@@ -57,6 +57,7 @@ export default function ImageDemo() {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(35);
+  const [indeterminateReady, setIndeterminateReady] = useState(false);
 
   const simulateProgress = () => {
     setLoading(true);
@@ -81,6 +82,12 @@ export default function ImageDemo() {
         return p + 5;
       });
     }, 150);
+  };
+
+  const simulateIndeterminate = () => {
+    setIndeterminateReady(false);
+    // Simulate an unknown-duration task: after 3s the src arrives.
+    window.setTimeout(() => setIndeterminateReady(true), 3000);
   };
 
   return (
@@ -162,7 +169,7 @@ export default function ImageDemo() {
         </div>
       </Section>
 
-      <Section title="AI generation placeholder" hint="The image URL isn't available until generation completes. progress < 100 shows the placeholder; at 100 the real src loads.">
+      <Section title="AI generation placeholder" hint="The image URL isn't available until generation completes. With progress: determinate ring/bar/text. Without progress: indeterminate spinner.">
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "flex-start" }}>
           <Image src={aiProgress >= 100 ? SAMPLE[0] : ""} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} borderRadius="8px" />
           <Image src={aiProgress >= 100 ? SAMPLE[1] : ""} alt="Text" loading="text" progress={aiProgress} width={200} height={200} borderRadius="8px" />
@@ -178,9 +185,12 @@ export default function ImageDemo() {
             height={200}
             borderRadius="8px"
           />
+          {/* Indeterminate: no progress, just spins until src arrives */}
+          <Image src={indeterminateReady ? SAMPLE[1] : ""} alt="Indeterminate" loading="spinner" width={200} height={200} borderRadius="8px" />
         </div>
-        <div style={{ marginTop: "16px" }}>
+        <div style={{ marginTop: "16px", display: "flex", gap: "12px" }}>
           <Button size="sm" onClick={simulateAI}>Simulate AI generation</Button>
+          <Button size="sm" onClick={simulateIndeterminate}>Simulate indeterminate</Button>
         </div>
       </Section>
 
