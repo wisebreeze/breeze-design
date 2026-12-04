@@ -137,12 +137,9 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(0, 0, 0, 0.88)",
-    // Fade the backdrop in (not opacity — that would dim the fly-in image).
-    animationName: {
-      from: { backgroundColor: "rgba(0, 0, 0, 0)" },
-      to: { backgroundColor: "rgba(0, 0, 0, 0.88)" },
-    },
-    animationDuration: "200ms",
+    // Opaque backdrop from the first frame: the preview image starts on top
+    // of the thumbnail, so a fading backdrop would let the page show through
+    // between the two during the fly-in.
   },
   overlayClosing: {
     // Fade the backdrop only, not the image. opacity would propagate to
@@ -498,9 +495,11 @@ function PreviewOverlay() {
   const hasPrev = previewState.index > 0;
   const hasNext = previewState.index < list.length - 1;
 
-  // Entrance fly-in: when the preview becomes visible, start the image
-  // at the thumbnail's position/size, then clear it next frame so the
-  // CSS transition animates it to center.
+  // Entrance fly-in: the preview image starts on top of the thumbnail and
+  // animates to its centered size. The thumbnail crops (object-fit: cover)
+  // while the preview fits (contain), so the start box must be computed from
+  // the image's own aspect ratio — anchoring the scaled image to the
+  // thumbnail's top-left and covering its box.
   useEffect(() => {
     if (!previewState.visible) return;
     const entry = current ? thumbRegistry.get(current.id) : undefined;
@@ -512,37 +511,41 @@ function PreviewOverlay() {
     const ocx = r.left + r.width / 2;
     const ocy = r.top + r.height / 2;
 
-    // Set the initial fly-in transform synchronously so the image
-    // mounts at the thumbnail position (no flash of the centered state).
-    // We don't know naturalWidth yet, so estimate scale from the
-    // thumbnail's aspect ratio vs the image element's rendered box.
-    // Once the image loads we refine; if it's already cached the
-    // refinement happens in the same frame.
-    const setFromImg = (img: HTMLImageElement) => {
-      const nw = img.naturalWidth || thumb.width;
-      const nh = img.naturalHeight || thumb.height;
-      const sx = thumb.width / nw;
-      const sy = thumb.height / nh;
-      const dx = (thumb.left + thumb.width / 2) - ocx;
-      const dy = (thumb.top + thumb.height / 2) - ocy;
-      setFlyIn(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
+    // Scale the absolutely positioned image so it starts exactly covering
+    // the thumbnail, centred on it.
+    const fromThumb = (nw: number, nh: number) => {
+      const k = Math.max(thumb.width / nw, thumb.height / nh);
+      return `translate(${thumb.left + thumb.width / 2 - ocx}px, ${thumb.top + thumb.height / 2 - ocy}px) scale(${k})`;
     };
-    // Initial set using thumbnail size as a stand-in for natural size.
-    setFlyIn(`translate(${(thumb.left + thumb.width / 2) - ocx}px, ${(thumb.top + thumb.height / 2) - ocy}px) scale(${thumb.width / 200}, ${thumb.height / 200})`);
 
-    const refine = () => {
+    // The <img> mounts in the same commit as the overlay, so it is already
+    // available here; if the browser has decoded it, set the exact thumbnail
+    // box and clear two frames later so the CSS transition plays. Until then
+    // the stand-in covers the overlay, which never reads as "seamless" but
+    // also never flashes the small centered image.
+    const start = () => {
       const img = imgRef.current;
-      if (img && img.naturalWidth) {
-        setFromImg(img);
-        // Next frame: clear so it transitions to the normal transform.
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => setFlyIn(null));
-        });
-      } else {
-        flyInTimer.current = window.setTimeout(refine, 16);
+      if (!img) {
+        flyInTimer.current = window.setTimeout(start, 16);
+        return;
       }
+      const nw = img.naturalWidth;
+      const nh = img.naturalHeight;
+      if (!nw || !nh) {
+        // Not decoded yet: cover the whole overlay with a stand-in so the
+        // first visible frame never shows the small centered image.
+        setFlyIn(`translate(${thumb.left + thumb.width / 2 - ocx}px, ${thumb.top + thumb.height / 2 - ocy}px) scale(${Math.max(r.width, r.height)})`);
+        flyInTimer.current = window.setTimeout(start, 16);
+        return;
+      }
+      setFlyIn(fromThumb(nw, nh));
+      // Refinement: if the stand-in was used, this paints the exact
+      // thumbnail box first; then clear so it animates to center.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setFlyIn(null));
+      });
     };
-    refine();
+    start();
 
     return () => {
       if (flyInTimer.current !== undefined) window.clearTimeout(flyInTimer.current);
@@ -765,6 +768,9 @@ function PreviewOverlay() {
             style={{
               transform: flyBack ?? flyIn ?? imgTransform,
               opacity: switching ? 0 : 1,
+              // While flying in, the image overlaps the (cropped) thumbnail:
+              // let it sit above the overlay's other layers.
+              zIndex: flyIn ? 2 : undefined,
             }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
