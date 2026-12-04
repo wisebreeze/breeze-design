@@ -22,10 +22,9 @@
  *     double-click; Enter / blur commits, Escape cancels
  *   - Nested tables: a row with `expandable` content renders a sub-row
  *     that can host another Table (or any node)
- *   - Row drag-and-drop reordering. When a <DndProvider> wraps the table,
- *     drag operations are delegated to the shared context (cross-table /
- *     cross-list drags, ghost, auto-scroll). Without a provider, falls
- *     back to a self-contained HTML5 drag-and-drop.
+ *   - Row drag-and-drop reordering through the shared <DndProvider>
+ *     context (cross-table / cross-list drags, ghost, auto-scroll). The
+ *     handle is inert when no provider wraps the table.
  *   - Summary footer (`summary` render prop) pinned below the body
  *   - Virtual scrolling for large datasets (`virtual` + `height`)
  *   - Custom empty state, loading state, bordered / striped variants
@@ -198,7 +197,7 @@ export interface TableProps<Row extends TableRow<Row>> {
   loading?: boolean;
   /** Empty state node when data is empty. */
   empty?: ReactNode;
-  /** Enable row drag-and-drop reordering. */
+  /** Enable row drag-and-drop reordering (requires a <DndProvider>). */
   draggable?: boolean;
   /** Called when rows are reordered (new full data array). */
   onDragOrderChange?: (data: Row[]) => void;
@@ -880,16 +879,10 @@ export function Table<Row extends TableRow<Row>>({
   const [editing, setEditing] = useState<{ key: string | number; colKey: string } | null>(null);
 
   // ── Drag state ──
-  const [dragKey, setDragKey] = useState<string | number | null>(null);
-  const [dropKey, setDropKey] = useState<string | number | null>(null);
-  const [dropPos, setDropPos] = useState<"before" | "after">("after");
-  const dragKeyRef = useRef<string | number | null>(null);
-  dragKeyRef.current = dragKey;
 
   // ── DnD context integration ──
-  // When a <DndProvider> wraps the table, drag operations are delegated to
-  // the shared context (ghost, hit-test, auto-scroll, cross-zone drops).
-  // Without a provider, the HTML5 drag-and-drop fallback below is used.
+  // Reordering is delegated entirely to the shared context (ghost,
+  // hit-test, auto-scroll, cross-zone drops).
   const dnd = useDndContext();
   const autoId = useId();
   const zoneId = dndId ?? autoId;
@@ -1008,56 +1001,6 @@ export function Table<Row extends TableRow<Row>>({
     if (virtual) setScrollTop((e.target as HTMLDivElement).scrollTop);
   }, [virtual]);
 
-  // ── Drag handlers ──
-  const onRowDragStart = (key: string | number) => (e: React.DragEvent) => {
-    setDragKey(key);
-    e.dataTransfer.effectAllowed = "move";
-  };
-  const onRowDragOver = (key: string | number) => (e: React.DragEvent) => {
-    // Only a standalone (no DndProvider) drag uses this path.
-    if (dragKey === null) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setDropPos(e.clientY - rect.top < rect.height / 2 ? "before" : "after");
-    setDropKey(key);
-  };
-  const onRowDragEnd = () => {
-    if (dragKey !== null && dropKey !== null && dragKey !== dropKey) {
-      // Reorder top-level data only.
-      const arr = [...processed];
-      const fromIdx = arr.findIndex((r, i) => getKey(r, i, rowKey) === dragKey);
-      const toIdx = arr.findIndex((r, i) => getKey(r, i, rowKey) === dropKey);
-      if (fromIdx !== -1 && toIdx !== -1) {
-        const [moved] = arr.splice(fromIdx, 1);
-        const insertIdx = dropPos === "before" ? (toIdx > fromIdx ? toIdx - 1 : toIdx) : (toIdx > fromIdx ? toIdx : toIdx + 1);
-        arr.splice(insertIdx, 0, moved);
-        onDragOrderChange?.(arr);
-      }
-    }
-    setDragKey(null);
-    setDropKey(null);
-  };
-  // Keep the latest handler for the window-level dragend fallback below.
-  const onRowDragEndRef = useRef(onRowDragEnd);
-  useEffect(() => { onRowDragEndRef.current = onRowDragEnd; });
-
-  // Native drag can end outside the row (drop on the page, cancelled drag),
-  // and html5 dragend may not bubble to the handle. Listen on window so the
-  // reorder always commits and the drag state is always cleared.
-  useEffect(() => {
-    if (!draggable || dnd) return;
-    const end = () => {
-      if (dragKeyRef.current !== null) onRowDragEndRef.current();
-    };
-    window.addEventListener("dragend", end);
-    window.addEventListener("drop", end);
-    return () => {
-      window.removeEventListener("dragend", end);
-      window.removeEventListener("drop", end);
-    };
-  }, [draggable, dnd]);
-
   // ── DnD context: register as a drop zone ──
   const handleDndDrop = useCallback((info: DndDropInfo) => {
     const fromKey = info.dragItem.key;
@@ -1139,17 +1082,12 @@ export function Table<Row extends TableRow<Row>>({
     const isLastRow = displayIndex === lastRowIndex;
     const { row, key, depth, hasChildren } = flatRow;
     const isSelected = selected.includes(key);
-    // When a DndProvider is present, drag state comes from the shared
-    // context (so cross-table drags highlight correctly). Otherwise fall
-    // back to the internal local drag state.
+    // Drag highlight comes from the shared DndProvider context, so drags
+    // between tables highlight correctly too.
     const ctxActive = dnd?.activeDrag;
     const ctxDrop = dnd?.dropTarget;
-    const isDragging = ctxActive
-      ? ctxActive.listId === zoneId && ctxActive.rowKey === String(key)
-      : dragKey === key;
-    const isDropTarget = ctxDrop
-      ? ctxDrop.listId === zoneId && ctxDrop.rowKey === String(key)
-      : dropKey === key;
+    const isDragging = !!ctxActive && ctxActive.listId === zoneId && ctxActive.rowKey === String(key);
+    const isDropTarget = !!ctxDrop && ctxDrop.listId === zoneId && ctxDrop.rowKey === String(key);
     const rowClasses = [
       styles.row,
       isSelected && styles.tdSelected,
@@ -1170,9 +1108,6 @@ export function Table<Row extends TableRow<Row>>({
             title="拖拽排序"
             style={{ touchAction: dnd ? "none" : undefined }}
             onPointerDown={dnd ? (e) => onDragHandlePointerDown(e, key) : undefined}
-            draggable={!dnd}
-            onDragStart={dnd ? undefined : onRowDragStart(key)}
-            onDragEnd={dnd ? undefined : onRowDragEnd}
           >⋮⋮</span>
         </td>,
       );
@@ -1263,7 +1198,6 @@ export function Table<Row extends TableRow<Row>>({
         className={rowClasses}
         style={{ ...(rowStyle?.(row, displayIndex) ?? {}), ...(virtual ? { height: `${ROW_HEIGHT}px` } : {}) }}
         onClick={() => onRowClick?.(row, displayIndex)}
-        onDragOver={draggable && !dnd ? onRowDragOver(key) : undefined}
       >
         {cells}
       </tr>

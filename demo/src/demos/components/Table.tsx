@@ -36,29 +36,6 @@ function Section({ title, hint, children }: {
   );
 }
 
-const reorderColumns: TableColumn<Person>[] = [
-  { key: "name", title: "Name", width: 160 },
-  { key: "role", title: "Role", width: 160 },
-  { key: "age", title: "Age", width: 80 },
-  { key: "city", title: "City", width: 140 },
-];
-
-/** Owns its row order locally so the standalone HTML5 drag has somewhere to
- *  write the new sequence. */
-function StandaloneReorderTable() {
-  const [rows, setRows] = useState<Person[]>(() => RAW.slice(0, 5));
-  return (
-    <Table<Person>
-      data={rows}
-      columns={reorderColumns}
-      rowKey={(r) => r.id}
-      draggable
-      bordered
-      onDragOrderChange={setRows}
-    />
-  );
-}
-
 export default function TableDemo() {
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([]);
   const [sort, setSort] = useState<{ key: string; order: "asc" | "desc" | null }>({ key: "", order: null });
@@ -258,10 +235,6 @@ export default function TableDemo() {
             bordered
           />
         </DndProvider>
-      </Section>
-
-      <Section title="Drag to reorder (standalone)" hint="No DndProvider — falls back to self-contained HTML5 drag-and-drop.">
-        <StandaloneReorderTable />
       </Section>
 
       <Section title="Summary footer" hint="A pinned summary row below the body.">
