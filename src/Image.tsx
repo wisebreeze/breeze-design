@@ -505,36 +505,45 @@ function PreviewOverlay() {
     if (!previewState.visible) return;
     const entry = current ? thumbRegistry.get(current.id) : undefined;
     const thumb = entry?.getBoundingClientRect();
-    if (thumb && thumb.width > 0 && thumb.height > 0) {
-      // Compute the transform that places the image at the thumbnail.
-      // We need the image's natural size to compute the scale relative
-      // to the untransformed base; use the <img> once it's mounted.
-      const computeAndSet = () => {
-        const img = imgRef.current;
-        if (!img || !img.naturalWidth) {
-          // Image not loaded yet; retry shortly.
-          flyInTimer.current = window.setTimeout(computeAndSet, 16);
-          return;
-        }
-        const nw = img.naturalWidth;
-        const nh = img.naturalHeight;
-        const overlay = overlayRef.current;
-        if (!overlay) return;
-        const r = overlay.getBoundingClientRect();
-        const ocx = r.left + r.width / 2;
-        const ocy = r.top + r.height / 2;
-        const sx = thumb.width / nw;
-        const sy = thumb.height / nh;
-        const dx = (thumb.left + thumb.width / 2) - ocx;
-        const dy = (thumb.top + thumb.height / 2) - ocy;
-        setFlyIn(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
+    if (!thumb || thumb.width === 0 || thumb.height === 0) return;
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+    const r = overlay.getBoundingClientRect();
+    const ocx = r.left + r.width / 2;
+    const ocy = r.top + r.height / 2;
+
+    // Set the initial fly-in transform synchronously so the image
+    // mounts at the thumbnail position (no flash of the centered state).
+    // We don't know naturalWidth yet, so estimate scale from the
+    // thumbnail's aspect ratio vs the image element's rendered box.
+    // Once the image loads we refine; if it's already cached the
+    // refinement happens in the same frame.
+    const setFromImg = (img: HTMLImageElement) => {
+      const nw = img.naturalWidth || thumb.width;
+      const nh = img.naturalHeight || thumb.height;
+      const sx = thumb.width / nw;
+      const sy = thumb.height / nh;
+      const dx = (thumb.left + thumb.width / 2) - ocx;
+      const dy = (thumb.top + thumb.height / 2) - ocy;
+      setFlyIn(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
+    };
+    // Initial set using thumbnail size as a stand-in for natural size.
+    setFlyIn(`translate(${(thumb.left + thumb.width / 2) - ocx}px, ${(thumb.top + thumb.height / 2) - ocy}px) scale(${thumb.width / 200}, ${thumb.height / 200})`);
+
+    const refine = () => {
+      const img = imgRef.current;
+      if (img && img.naturalWidth) {
+        setFromImg(img);
         // Next frame: clear so it transitions to the normal transform.
         requestAnimationFrame(() => {
           requestAnimationFrame(() => setFlyIn(null));
         });
-      };
-      computeAndSet();
-    }
+      } else {
+        flyInTimer.current = window.setTimeout(refine, 16);
+      }
+    };
+    refine();
+
     return () => {
       if (flyInTimer.current !== undefined) window.clearTimeout(flyInTimer.current);
     };
