@@ -278,7 +278,10 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
   const styles = useStyles();
   const hasChildren = !!item.children?.length;
   const isOpen = open.includes(item.key);
-  const isActive = selected === item.key || (hasChildren && item.children!.some(isSelected(selected)));
+  // Only leaf items show a selected state. Group items indicate their state
+  // via the expand arrow, not a selected highlight — even when a descendant
+  // is the active leaf.
+  const isActive = !hasChildren && selected === item.key;
 
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
@@ -371,13 +374,4 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
       )}
     </div>
   );
-}
-
-// Helper: does a subtree contain the selected key?
-function isSelected(selected: string | undefined): (item: NavItem) => boolean {
-  return (item) => {
-    if (item.key === selected) return true;
-    if (item.children) return item.children.some(isSelected(selected));
-    return false;
-  };
 }
