@@ -332,8 +332,8 @@ const useStyles = makeStyles({
   thSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   thMedium: { padding: "10px 12px", fontSize: breeze.text.xs },
   thLarge: { padding: "14px 16px", fontSize: breeze.text.sm },
-  thFixedLeft: { position: "sticky", zIndex: "4", borderRight: `1px solid ${breeze.color.stroke}` },
-  thFixedRight: { position: "sticky", zIndex: "4", borderLeft: `1px solid ${breeze.color.stroke}` },
+  thFixedLeft: { position: "sticky", zIndex: "4" },
+  thFixedRight: { position: "sticky", zIndex: "4" },
   thSortable: { cursor: "pointer" },
   thContent: {
     display: "inline-flex",
@@ -485,8 +485,8 @@ const useStyles = makeStyles({
   // Fixed cells read the row's background via --breeze-row-bg so they track
   // hover / selected / striped states instead of showing a flat surface that
   // masks the row highlight. Falls back to surface when no state is active.
-  tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})`, borderRight: `1px solid ${breeze.color.stroke}` },
-  tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})`, borderLeft: `1px solid ${breeze.color.stroke}` },
+  tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})` },
+  tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})` },
   // Vertical rules between columns plus the outer left edge (cells only ever
   // declare a right border, so the very first cell would otherwise be open).
   tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
@@ -548,8 +548,8 @@ const useStyles = makeStyles({
   // stack above body cells when both axes are frozen. Reusing tdFixedLeft
   // would drop them to zIndex 2 (below the header) because its rule wins the
   // cascade over summaryTd.
-  summaryFixedLeft: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})`, borderRight: `1px solid ${breeze.color.stroke}` },
-  summaryFixedRight: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})`, borderLeft: `1px solid ${breeze.color.stroke}` },
+  summaryFixedLeft: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
+  summaryFixedRight: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
   footerTd: {
     backgroundColor: breeze.color.surface2,
     padding: "10px 12px",
