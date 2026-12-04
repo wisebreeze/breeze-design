@@ -558,28 +558,28 @@ function PreviewOverlay() {
         const delta = e.deltaY > 0 ? -0.15 : 0.15;
         const newScale = Math.max(0.2, Math.min(8, t.scale * (1 + delta)));
         if (newScale === t.scale) return t;
-        // Zoom toward the cursor: keep the point under the mouse fixed.
-        // img center in viewport coords = (cx, cy); mouse = (mx, my).
-        // After scaling, translate so the same world point stays under cursor.
-        const img = imgRef.current;
-        if (!img) return { ...t, scale: newScale };
-        const r = img.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        // vector from img center to mouse, in current scale's screen px
-        const vx = e.clientX - cx;
-        const vy = e.clientY - cy;
-        // after scale change, that vector becomes vx * (newScale/oldScale)
-        // we want the img center to move so the cursor stays over the same point:
-        //   newCenter = cursor - vector * (newScale/oldScale)
+        // The image is centered in the overlay by flexbox, so its
+        // untransformed center = overlay center. The rendered center is
+        //   overlayCenter + translate (in screen px, before scale).
+        // We keep the point under the cursor fixed: the offset from the
+        // rendered image center to the cursor scales with the zoom ratio,
+        // and we adjust translate so that offset is preserved.
+        const r = el.getBoundingClientRect();
+        const ocx = r.left + r.width / 2;
+        const ocy = r.top + r.height / 2;
+        // rendered image center (screen px)
+        const ccx = ocx + t.x;
+        const ccy = ocy + t.y;
+        // cursor relative to rendered image center (screen px)
+        const dx = e.clientX - ccx;
+        const dy = e.clientY - ccy;
+        // after scale change, that offset should become dx * ratio
         const ratio = newScale / t.scale;
-        const nx = e.clientX - vx * ratio;
-        const ny = e.clientY - vy * ratio;
-        // newCenter - oldCenter = delta in screen px; convert back to translate units
-        // (translate is applied before scale, so divide by old scale)
-        const dx = (nx - cx) / t.scale;
-        const dy = (ny - cy) / t.scale;
-        return { ...t, scale: newScale, x: t.x + dx, y: t.y + dy };
+        // new rendered center = cursor - dx * ratio
+        const ncx = e.clientX - dx * ratio;
+        const ncy = e.clientY - dy * ratio;
+        // new translate = new rendered center - overlay center
+        return { ...t, scale: newScale, x: ncx - ocx, y: ncy - ocy };
       });
     };
     el.addEventListener("wheel", onWheel, { passive: false });
