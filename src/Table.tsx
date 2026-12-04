@@ -883,6 +883,8 @@ export function Table<Row extends TableRow<Row>>({
   const [dragKey, setDragKey] = useState<string | number | null>(null);
   const [dropKey, setDropKey] = useState<string | number | null>(null);
   const [dropPos, setDropPos] = useState<"before" | "after">("after");
+  const dragKeyRef = useRef<string | number | null>(null);
+  dragKeyRef.current = dragKey;
 
   // ── DnD context integration ──
   // When a <DndProvider> wraps the table, drag operations are delegated to
@@ -1012,6 +1014,8 @@ export function Table<Row extends TableRow<Row>>({
     e.dataTransfer.effectAllowed = "move";
   };
   const onRowDragOver = (key: string | number) => (e: React.DragEvent) => {
+    // Only a standalone (no DndProvider) drag uses this path.
+    if (dragKey === null) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -1034,6 +1038,25 @@ export function Table<Row extends TableRow<Row>>({
     setDragKey(null);
     setDropKey(null);
   };
+  // Keep the latest handler for the window-level dragend fallback below.
+  const onRowDragEndRef = useRef(onRowDragEnd);
+  useEffect(() => { onRowDragEndRef.current = onRowDragEnd; });
+
+  // Native drag can end outside the row (drop on the page, cancelled drag),
+  // and html5 dragend may not bubble to the handle. Listen on window so the
+  // reorder always commits and the drag state is always cleared.
+  useEffect(() => {
+    if (!draggable || dnd) return;
+    const end = () => {
+      if (dragKeyRef.current !== null) onRowDragEndRef.current();
+    };
+    window.addEventListener("dragend", end);
+    window.addEventListener("drop", end);
+    return () => {
+      window.removeEventListener("dragend", end);
+      window.removeEventListener("drop", end);
+    };
+  }, [draggable, dnd]);
 
   // ── DnD context: register as a drop zone ──
   const handleDndDrop = useCallback((info: DndDropInfo) => {
