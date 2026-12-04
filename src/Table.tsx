@@ -383,7 +383,10 @@ const useStyles = makeStyles({
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
   tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
   tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
+  // Vertical rules between columns plus the outer left edge (cells only ever
+  // declare a right border, so the very first cell would otherwise be open).
   tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
+  tdFirstBordered: { borderLeft: `1px solid ${breeze.color.stroke}` },
   tdStriped: { backgroundColor: breeze.color.surface2 },
   tdSelected: { backgroundColor: breeze.color.brandSoft },
   tdEditable: { cursor: "text" },
@@ -1138,7 +1141,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -1155,7 +1158,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -1169,7 +1172,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -1192,6 +1195,7 @@ export function Table<Row extends TableRow<Row>>({
         isFixedRight && styles.tdFixedRight,
         col.editable && styles.tdEditable,
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
+        bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
         isLastRow && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
         isLastRow && colIdx === leafCols.length - 1 && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
@@ -1334,6 +1338,7 @@ export function Table<Row extends TableRow<Row>>({
                     isFixedLeft && styles.thFixedLeft,
                     isFixedRight && styles.thFixedRight,
                     isLeaf && col.sorter && styles.thSortable,
+                    bordered && firstCol && rowIdx === 0 && styles.tdFirstBordered,
                     cornerTopLeft && styles.cornerTopLeft,
                     cornerTopRight && styles.cornerTopRight,
                   ].filter(Boolean).join(" ");
