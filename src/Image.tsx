@@ -542,21 +542,10 @@ function PreviewOverlay() {
     return () => window.removeEventListener("keydown", onKey);
   }, [goPrev, goNext]);
 
-  // Wheel zoom.
-  const onWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setTransform((t) => {
-      const delta = e.deltaY > 0 ? -0.1 : 0.1;
-      const scale = Math.max(0.2, Math.min(8, t.scale + delta));
-      return { ...t, scale };
-    });
-  }, []);
-
-  // Block wheel from scrolling the page behind the overlay, without
-  // touching body overflow (that would hide the scrollbar and shift
-  // the layout). React's onWheel is passive so we attach a non-passive
-  // native listener to the overlay element while the preview is open.
+  // Wheel zoom anchored at the cursor position, plus block page scroll.
+  // Done as a single non-passive native listener on the overlay (React's
+  // onWheel is passive and can't preventDefault; a separate overlay-level
+  // listener would also eat the event before it reaches the img).
   const overlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!previewState.visible) return;
@@ -565,6 +554,33 @@ function PreviewOverlay() {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      setTransform((t) => {
+        const delta = e.deltaY > 0 ? -0.15 : 0.15;
+        const newScale = Math.max(0.2, Math.min(8, t.scale * (1 + delta)));
+        if (newScale === t.scale) return t;
+        // Zoom toward the cursor: keep the point under the mouse fixed.
+        // img center in viewport coords = (cx, cy); mouse = (mx, my).
+        // After scaling, translate so the same world point stays under cursor.
+        const img = imgRef.current;
+        if (!img) return { ...t, scale: newScale };
+        const r = img.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        // vector from img center to mouse, in current scale's screen px
+        const vx = e.clientX - cx;
+        const vy = e.clientY - cy;
+        // after scale change, that vector becomes vx * (newScale/oldScale)
+        // we want the img center to move so the cursor stays over the same point:
+        //   newCenter = cursor - vector * (newScale/oldScale)
+        const ratio = newScale / t.scale;
+        const nx = e.clientX - vx * ratio;
+        const ny = e.clientY - vy * ratio;
+        // newCenter - oldCenter = delta in screen px; convert back to translate units
+        // (translate is applied before scale, so divide by old scale)
+        const dx = (nx - cx) / t.scale;
+        const dy = (ny - cy) / t.scale;
+        return { ...t, scale: newScale, x: t.x + dx, y: t.y + dy };
+      });
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -678,9 +694,8 @@ function PreviewOverlay() {
             className={[styles.img, dragging && !flyBack ? styles.imgDragging : ""].join(" ")}
             style={{
               transform: flyBack ?? imgTransform,
-              opacity: flyBack ? 0 : (switching ? 0 : 1),
+              opacity: switching ? 0 : 1,
             }}
-            onWheel={onWheel}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
