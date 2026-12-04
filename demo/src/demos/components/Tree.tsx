@@ -140,9 +140,11 @@ export default function TreeDemo() {
 
 // ── DnD helpers (demo-local) ──────────────────────────────────────────
 
-/** Async-loading tree, three levels deep. Every node at depth 0–1 is a
- *  branch (isLeaf=false) whose children are fetched on first expand, so the
- *  tree keeps growing level by level as the user drills in. */
+/** Async-loading tree. Every node above the tenth level is a branch
+ *  (isLeaf=false) whose children are fetched on first expand, so the tree
+ *  grows one level at a time and stops at ten. */
+const MAX_LEVEL = 10;
+
 function AsyncTree() {
   const [data, setData] = useState<TreeNode[]>([
     { key: "root", title: "Remote root", isLeaf: false },
@@ -154,14 +156,13 @@ function AsyncTree() {
       treeData={data}
       loadData={async (node) => {
         await new Promise((r) => setTimeout(r, 500));
-        // Depth of the expanded node; its children sit one level deeper, so
-        // nodes at depth 3 are the last level and render as leaves.
+        // Depth of the expanded node; its children sit one level deeper.
         const depth = node.key.split("-").length;
         const children: TreeNode[] = ["A", "B"].map((suffix) => ({
           key: `${node.key}-${suffix.toLowerCase()}`,
           // Plain listing-style titles, not a path echo: "Level 2 A".
           title: `Level ${depth + 1} ${suffix}`,
-          isLeaf: depth >= 3,
+          isLeaf: depth >= MAX_LEVEL,
         }));
         // Patch the node in the state tree so the re-render picks up the
         // new children. The Tree component also mutates the node object
