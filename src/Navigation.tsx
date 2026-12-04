@@ -34,6 +34,7 @@ import {
   cloneElement,
   isValidElement,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -285,6 +286,16 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
+  // Whether the expand animation has been primed. We render the children
+  // wrapper collapsed on the first paint, then flip to open on the next frame
+  // so the max-height transition runs — even when the group starts open.
+  const [primed, setPrimed] = useState(false);
+  useEffect(() => {
+    if (!hasChildren || !isOpen || primed) return;
+    const id = requestAnimationFrame(() => setPrimed(true));
+    return () => cancelAnimationFrame(id);
+  }, [hasChildren, isOpen, primed]);
+  const animateOpen = isOpen && primed;
   // Shared close timer so moving the pointer from the nav item to the flyout
   // (crossing the gap between them) doesn't dismiss the flyout mid-transition.
   const closeTimer = useRef<number | undefined>(undefined);
@@ -348,7 +359,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
       {/* Expanded children (inline, animated) */}
       {hasChildren && !collapsed && (
-        <div className={[styles.childrenWrap, isOpen && styles.childrenWrapOpen].filter(Boolean).join(" ")}>
+        <div className={[styles.childrenWrap, animateOpen && styles.childrenWrapOpen].filter(Boolean).join(" ")}>
           <div className={styles.childrenInner}>
             {item.children!.map((child) => (
               <NavNode
