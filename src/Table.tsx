@@ -247,19 +247,33 @@ const useStyles = makeStyles({
     color: breeze.color.text,
     fontSize: breeze.text.sm,
   },
+  // Only the body lives inside the scroll pane, so the vertical scrollbar
+  // sits beside the rows instead of spanning the header and footer.
+  scrollPane: {
+    position: "relative",
+    overflowX: "auto",
+    overflowY: "auto",
+    // Reserve the gutter so the header (outside the pane) stays aligned with
+    // the body's content box whether or not the bar is present.
+    scrollbarGutter: "stable",
+  },
+  // Inline table used by the fixed header/footer wrappers: shaves off the
+  // scrollbar gutter so their columns line up with the body rows.
+  tableHead: {
+    width: "100%",
+    borderCollapse: "separate",
+    borderSpacing: "0",
+    tableLayout: "fixed",
+  },
   // The frame clips the table so the outer corners round off: radius on the
   // scroll container (table itself can't round with border-collapse separate
   // and sticky headers in the mix). Header cells supply the top corners,
   // the last body row the bottom ones.
+  // Outer frame: clips header / body / footer to the rounded corners.
   scrollWrap: {
-    overflowX: "auto",
-    overflowY: "auto",
     borderRadius: breeze.radius.md,
-    // Reserve space for the vertical scrollbar so the sticky header doesn't
-    // extend under it — scrollbar-gutter:stable keeps the gutter open even
-    // when no scrollbar is present, so the header's right edge aligns with
-    // the body's content area instead of sliding under the scrollbar.
-    scrollbarGutter: "stable",
+    overflow: "hidden",
+    position: "relative",
   },
   cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
   cornerTopRight: { borderTopRightRadius: breeze.radius.md },
@@ -1101,6 +1115,19 @@ export function Table<Row extends TableRow<Row>>({
     if (virtual) setScrollTop((e.target as HTMLDivElement).scrollTop);
   }, [virtual]);
 
+  // Scrollbar gutter of the body pane, mirrored onto the header/footer wrappers
+  // so their columns line up with the (narrower) rows.
+  const [gutter, setGutter] = useState(0);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => setGutter(el.offsetWidth - el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // ── DnD context: register as a drop zone ──
   const handleDndDrop = useCallback((info: DndDropInfo) => {
     const fromKey = info.dragItem.key;
@@ -1364,13 +1391,8 @@ export function Table<Row extends TableRow<Row>>({
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
       {header}
-      <div
-        ref={scrollRef}
-        className={styles.scrollWrap}
-        style={height ? { maxHeight: `${height}px`, overflowY: "auto" } : undefined}
-        onScroll={onScroll}
-      >
-        <table className={styles.table}>
+      <div className={styles.scrollWrap}>
+        <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
           <colgroup>
             {draggable && <col style={{ width: "32px" }} />}
             {selection && <col style={{ width: "40px" }} />}
@@ -1476,6 +1498,23 @@ export function Table<Row extends TableRow<Row>>({
               </tr>
             ))}
           </thead>
+        </table>
+
+        <div
+          ref={scrollRef}
+          className={styles.scrollPane}
+          style={height ? { maxHeight: `${height}px`, overflowY: "auto" } : undefined}
+          onScroll={onScroll}
+        >
+        <table className={styles.table}>
+          <colgroup>
+            {draggable && <col style={{ width: "32px" }} />}
+            {selection && <col style={{ width: "40px" }} />}
+            {expandable && <col style={{ width: "40px" }} />}
+            {leafCols.map((c) => (
+              <col key={c.key} style={{ width: c.width }} />
+            ))}
+          </colgroup>
 
           <tbody className={styles.tbody}>
             {virtual && (
@@ -1496,7 +1535,19 @@ export function Table<Row extends TableRow<Row>>({
               </tr>
             )}
           </tbody>
+        </table>
+        </div>
 
+        {(summary || footer) && (
+        <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
+          <colgroup>
+            {draggable && <col style={{ width: "32px" }} />}
+            {selection && <col style={{ width: "40px" }} />}
+            {expandable && <col style={{ width: "40px" }} />}
+            {leafCols.map((c) => (
+              <col key={c.key} style={{ width: c.width }} />
+            ))}
+          </colgroup>
           {summary && (
             <tfoot>
               <tr>
@@ -1539,6 +1590,7 @@ export function Table<Row extends TableRow<Row>>({
             </tfoot>
           )}
         </table>
+        )}
       </div>
 
       {loading && (
