@@ -409,18 +409,27 @@ const groupStyles = makeStyles({
     flexDirection: "column",
     alignItems: "stretch",
   },
-  // Hover-only divider: the inner edge lights up in the brand colour only
-  // while the pointer is over that button. Use an inset box-shadow so it
-  // sits on top of the button's own border/background regardless of variant
-  // (primary buttons have no border, so a plain borderLeft wouldn't show).
+  // Negative margins make siblings overlap the hovered button's right border.
+  // Raise the hovered item so its own border paints above the neighbours.
   groupItemHorizontal: {
-    ":hover": {
-      boxShadow: `inset 1px 0 0 0 var(--breeze-group-divider, transparent)`,
-    },
+    position: "relative",
+    ":hover": { zIndex: "1" },
   },
   groupItemVertical: {
+    position: "relative",
+    ":hover": { zIndex: "1" },
+  },
+  // Borderless variants (primary/text/link) have a transparent border, so
+  // draw both inner edges with inset shadows. Bordered buttons use their own
+  // hover border — adding a shadow there doubled the left edge to 2px.
+  groupItemBorderlessHorizontal: {
     ":hover": {
-      boxShadow: `inset 0 1px 0 0 var(--breeze-group-divider, transparent)`,
+      boxShadow: `inset 1px 0 0 0 var(--breeze-group-divider, transparent), inset -1px 0 0 0 var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemBorderlessVertical: {
+    ":hover": {
+      boxShadow: `inset 0 1px 0 0 var(--breeze-group-divider, transparent), inset 0 -1px 0 0 var(--breeze-group-divider, transparent)`,
     },
   },
 });
@@ -453,14 +462,16 @@ export function ButtonGroup({
         const margin = vertical
           ? `${isFirst ? "0" : "-1px"} 0 0 0`
           : `0 ${isLast ? "0" : "-1px"} 0 0`;
+        const effectiveVariant = (child as ReactElement<ButtonProps>).props.variant ?? variant ?? "default";
+        const borderless = effectiveVariant === "primary" || effectiveVariant === "text" || effectiveVariant === "link";
 
         return cloneElement(child as ReactElement<ButtonProps>, {
           size: size ?? (child as ReactElement<ButtonProps>).props.size,
-          variant: variant ?? (child as ReactElement<ButtonProps>).props.variant,
+          variant: effectiveVariant,
           style: {
             borderRadius,
             margin,
-            // CSS variable consumed by the Button's :hover rule below —
+            // CSS variable consumed by the borderless hover rules below —
             // the divider only lights up on the hovered button.
             ["--breeze-group-divider" as string]: breeze.color.brand,
             ...(child as ReactElement<ButtonProps>).props.style,
@@ -468,6 +479,9 @@ export function ButtonGroup({
           className: [
             (child as ReactElement<ButtonProps>).props.className,
             vertical ? styles.groupItemVertical : styles.groupItemHorizontal,
+            borderless
+              ? (vertical ? styles.groupItemBorderlessVertical : styles.groupItemBorderlessHorizontal)
+              : "",
           ].filter(Boolean).join(" "),
         });
       })}
