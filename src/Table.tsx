@@ -493,7 +493,9 @@ const useStyles = makeStyles({
     backgroundColor: breeze.color.surface2,
     fontWeight: breeze.weight.semibold,
     padding: "10px 12px",
-    borderTop: `2px solid ${breeze.color.strokeStrong}`,
+    // Publish the row bg so fixed summary cells (which read var(--breeze-row-bg))
+    // inherit surface2 instead of falling back to surface and showing a gap.
+    "--breeze-row-bg": breeze.color.surface2,
   },
   footerTd: {
     backgroundColor: breeze.color.surface2,
