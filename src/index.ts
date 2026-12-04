@@ -89,6 +89,8 @@ export type { MasonryGap, MasonryColumns, MasonryProps } from "./Masonry";
 export { Masonry } from "./Masonry";
 export type { NavItem, NavigationProps } from "./Navigation";
 export { Navigation } from "./Navigation";
+export type { RatingDisplayProps } from "./RatingDisplay";
+export { RatingDisplay } from "./RatingDisplay";
 export type { ChoiceSize, RadioProps } from "./Radio";
 export { Radio } from "./Radio";
 export type { CheckboxProps } from "./Checkbox";

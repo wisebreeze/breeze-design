@@ -30,6 +30,7 @@ import Fab from "./demos/components/Fab";
 import SpaceDemo from "./demos/components/Space";
 import MasonryDemo from "./demos/components/Masonry";
 import NavigationDemo from "./demos/components/Navigation";
+import RatingDisplayDemo from "./demos/components/RatingDisplay";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
@@ -144,6 +145,7 @@ const demos: DemoEntry[] = [
   { path: "/space", title: "Space", icon: "␣" },
   { path: "/masonry", title: "Masonry", icon: "🧱" },
   { path: "/navigation", title: "Navigation", icon: "🧭" },
+  { path: "/rating-display", title: "RatingDisplay", icon: "⭐" },
 ];
 
 function Home() {
@@ -271,6 +273,7 @@ export default function App() {
           <Route path="/space" element={<SpaceDemo />} />
           <Route path="/masonry" element={<MasonryDemo />} />
           <Route path="/navigation" element={<NavigationDemo />} />
+          <Route path="/rating-display" element={<RatingDisplayDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
