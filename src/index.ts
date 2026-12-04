@@ -196,6 +196,7 @@ export {
   SelectAllOnRegular,
   ArrowUndoRegular,
   ArrowRedoRegular,
+  ArrowResetRegular,
   SpinnerRegular,
   SearchRegular,
   StarFilled,

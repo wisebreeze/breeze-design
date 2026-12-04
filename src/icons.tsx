@@ -95,6 +95,13 @@ export const ArrowRedoRegular = svg(
   "M15 2.5a.5.5 0 0 1 1 0v4.9a.6.6 0 0 1-.6.6h-4.9a.5.5 0 0 1 0-1h3.6l-3.48-3.02a4 4 0 1 0-5.24 6.04l8.17 7.1a.5.5 0 1 1-.66.76l-8.17-7.1a5 5 0 1 1 6.56-7.55L15 6.46z",
 );
 
+// ArrowReset — a circular arrow with a gap between the arrowhead and the
+// ring (the tail does not touch the circle). Path data originates from
+// @fluentui/react-icons (Fluent System Icons, ArrowReset20Regular), MIT.
+export const ArrowResetRegular = svg(
+  "M10 5.5a4.5 4.5 0 1 0 3.18 7.68.5.5 0 1 1 .7.7A5.5 5.5 0 1 1 14.5 6.2l1.65-1.65a.5.5 0 0 1 .85.36v3.34a.5.5 0 0 1-1 0V6.2l-1.32 1.32A4.5 4.5 0 0 0 10 5.5z",
+);
+
 export const SpinnerRegular = svg(
   "M10 3a7 7 0 1 0 7 7 .5.5 0 0 1 1 0 8 8 0 1 1-8-8 .5.5 0 0 1 0 1z",
 );

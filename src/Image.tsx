@@ -39,6 +39,7 @@ import {
   DismissCircleRegular,
   ArrowUndoRegular,
   ArrowRedoRegular,
+  ArrowResetRegular,
 } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -698,9 +699,7 @@ function PreviewOverlay() {
         </button>
         <div className={styles.toolDivider} />
         <button className={styles.toolBtn} onClick={reset} aria-label="Reset">
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M5.5 6.5a6 6 0 1 0 1.8-1.3l.5 1.4A4.5 4.5 0 1 1 6.6 8H9a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5V4.5a.5.5 0 0 1 1 0V7z" />
-          </svg>
+          <ArrowResetRegular />
         </button>
         {current.downloadable && (
           <>
