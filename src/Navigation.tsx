@@ -45,6 +45,7 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { ChevronRightRegular } from "./icons";
+import { Menu, type MenuItem } from "./Menu";
 
 export interface NavItem {
   /** Stable key. Use a path-like key for nested items (e.g. "docs/api"). */
@@ -58,6 +59,9 @@ export interface NavItem {
   trailing?: ReactNode;
   disabled?: boolean;
 }
+
+/** How groups reveal their children. */
+export type NavExpandMode = "toggle" | "context";
 
 export interface NavigationProps {
   items: NavItem[];
@@ -75,6 +79,14 @@ export interface NavigationProps {
   onOpenChange?: (openKeys: string[]) => void;
   /** Collapse the whole sidebar to an icon-only rail. */
   collapsed?: boolean;
+  /**
+   * How groups reveal children:
+   *   - "toggle" (default): click a group to expand/collapse inline.
+   *   - "context": right-click a group to open a context menu listing its
+   *     children; selecting a child navigates to it. The group itself stays
+   *     collapsed inline.
+   */
+  expandMode?: NavExpandMode;
   /** Sidebar width when expanded (px). Default 240. */
   width?: number;
   /** Sidebar width when collapsed (px). Default 64. */
@@ -218,6 +230,7 @@ export function Navigation({
   defaultOpenKeys = [],
   onOpenChange,
   collapsed = false,
+  expandMode = "toggle",
   width = 240,
   collapsedWidth = 64,
   className,
@@ -253,6 +266,7 @@ export function Navigation({
             selected={selected}
             open={open}
             collapsed={collapsed}
+            expandMode={expandMode}
             onToggle={toggleGroup}
             onSelect={handleSelect}
           />
@@ -270,11 +284,12 @@ interface NavNodeProps {
   selected: string | undefined;
   open: string[];
   collapsed: boolean;
+  expandMode: NavExpandMode;
   onToggle: (key: string) => void;
   onSelect: (item: NavItem) => void;
 }
 
-function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }: NavNodeProps) {
+function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle, onSelect }: NavNodeProps) {
   const styles = useStyles();
   const hasChildren = !!item.children?.length;
   const isOpen = open.includes(item.key);
@@ -285,14 +300,25 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
+  // Context mode: right-click opens a Menu at the cursor with the children.
+  const [ctxPos, setCtxPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
 
   const showFlyout = collapsed && hasChildren && flyoutPos;
+  const useContext = expandMode === "context" && hasChildren && !collapsed;
 
   const handleItemClick = () => {
     if (item.disabled) return;
-    if (hasChildren) onToggle(item.key);
-    else onSelect(item);
+    // In context mode, clicking a group does nothing — children come from
+    // the right-click menu. In toggle mode, click expands/collapses.
+    if (hasChildren && expandMode === "toggle") onToggle(item.key);
+    else if (!hasChildren) onSelect(item);
+  };
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    if (!useContext) return;
+    e.preventDefault();
+    setCtxPos({ top: e.clientY, left: e.clientX });
   };
 
   const handleMouseEnter = () => {
@@ -307,6 +333,18 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
     setFlyoutPos(null);
   };
 
+  // Build Menu items from the nav children for the context menu.
+  const menuItems: MenuItem[] = (item.children ?? []).map((child) => ({
+    key: child.key,
+    label: child.label,
+    selected: selected === child.key,
+    disabled: child.disabled,
+    onClick: () => {
+      if (!child.disabled) onSelect(child);
+      setCtxPos(null);
+    },
+  }));
+
   const itemClasses = [
     styles.item,
     isActive && styles.itemActive,
@@ -319,6 +357,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
         ref={itemRef}
         className={itemClasses}
         onClick={handleItemClick}
+        onContextMenu={handleContextMenu}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         title={collapsed ? item.label : undefined}
@@ -326,15 +365,15 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
         {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
         {!collapsed && <span className={styles.itemLabel}>{item.label}</span>}
         {!collapsed && item.trailing && <span className={styles.itemTrailing}>{item.trailing}</span>}
-        {hasChildren && !collapsed && (
+        {hasChildren && !collapsed && expandMode === "toggle" && (
           <span className={[styles.chevron, isOpen && styles.chevronOpen].filter(Boolean).join(" ")}>
             <ChevronRightRegular fontSize={12} />
           </span>
         )}
       </div>
 
-      {/* Expanded children (inline, animated) */}
-      {hasChildren && !collapsed && (
+      {/* Expanded children (inline, animated) — toggle mode only */}
+      {hasChildren && !collapsed && expandMode === "toggle" && (
         <div className={[styles.childrenWrap, isOpen && styles.childrenWrapOpen].filter(Boolean).join(" ")}>
           <div className={styles.childrenInner}>
             {item.children!.map((child) => (
@@ -345,6 +384,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
                 selected={selected}
                 open={open}
                 collapsed={collapsed}
+                expandMode={expandMode}
                 onToggle={onToggle}
                 onSelect={onSelect}
               />
@@ -353,9 +393,15 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
         </div>
       )}
 
+      {/* Context menu — context mode only */}
+      {ctxPos && createPortal(
+        <Menu items={menuItems} anchor={ctxPos} onDismiss={() => setCtxPos(null)} />,
+        document.body,
+      )}
+
       {/* Collapsed flyout */}
       {showFlyout && createPortal(
-        <div className={styles.flyout} style={{ top: flyoutPos.top, left: flyoutPos.left }} onMouseLeave={handleMouseLeave}>
+        <div className={styles.flyout} style={{ top: flyoutPos!.top, left: flyoutPos!.left }} onMouseLeave={handleMouseLeave}>
           <div className={styles.flyoutLabel}>{item.label}</div>
           {item.children!.map((child) => (
             <NavNode
@@ -365,6 +411,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
               selected={selected}
               open={open}
               collapsed={false}
+              expandMode={expandMode}
               onToggle={onToggle}
               onSelect={(it) => { onSelect(it); setFlyoutPos(null); }}
             />
