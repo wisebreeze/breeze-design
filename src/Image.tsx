@@ -510,10 +510,15 @@ function PreviewOverlay() {
     const thumb = thumbEl?.getBoundingClientRect();
     if (img && thumb && thumb.width > 0 && thumb.height > 0) {
       const big = img.getBoundingClientRect();
+      // The fly-back transform replaces the full transform string, so its
+      // scale must be relative to the image's natural (untransformed) size,
+      // not the currently-rendered size. naturalWidth is the unscaled base.
+      const nw = img.naturalWidth || big.width;
+      const nh = img.naturalHeight || big.height;
       const dx = (thumb.left + thumb.width / 2) - (big.left + big.width / 2);
       const dy = (thumb.top + thumb.height / 2) - (big.top + big.height / 2);
-      const sx = thumb.width / big.width;
-      const sy = thumb.height / big.height;
+      const sx = thumb.width / nw;
+      const sy = thumb.height / nh;
       setFlyBack(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
     }
     setClosing(true);
