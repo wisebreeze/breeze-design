@@ -137,9 +137,10 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(0, 0, 0, 0.88)",
+    // Fade the backdrop in (not opacity — that would dim the fly-in image).
     animationName: {
-      from: { opacity: "0" },
-      to: { opacity: "1" },
+      from: { backgroundColor: "rgba(0, 0, 0, 0)" },
+      to: { backgroundColor: "rgba(0, 0, 0, 0.88)" },
     },
     animationDuration: "200ms",
   },
@@ -465,6 +466,11 @@ function PreviewOverlay() {
   const [imgError, setImgError] = useState(false);
   const [closing, setClosing] = useState(false);
   const [flyBack, setFlyBack] = useState<string | null>(null);
+  // Entrance: the image starts at the thumbnail's position/size and
+  // animates to center. Set on open, cleared next frame so the CSS
+  // transition on .img plays the fly-in.
+  const [flyIn, setFlyIn] = useState<string | null>(null);
+  const flyInTimer = useRef<number | undefined>(undefined);
   const closeTimer = useRef<number | undefined>(undefined);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -491,6 +497,48 @@ function PreviewOverlay() {
   const current = list[previewState.index];
   const hasPrev = previewState.index > 0;
   const hasNext = previewState.index < list.length - 1;
+
+  // Entrance fly-in: when the preview becomes visible, start the image
+  // at the thumbnail's position/size, then clear it next frame so the
+  // CSS transition animates it to center.
+  useEffect(() => {
+    if (!previewState.visible) return;
+    const entry = current ? thumbRegistry.get(current.id) : undefined;
+    const thumb = entry?.getBoundingClientRect();
+    if (thumb && thumb.width > 0 && thumb.height > 0) {
+      // Compute the transform that places the image at the thumbnail.
+      // We need the image's natural size to compute the scale relative
+      // to the untransformed base; use the <img> once it's mounted.
+      const computeAndSet = () => {
+        const img = imgRef.current;
+        if (!img || !img.naturalWidth) {
+          // Image not loaded yet; retry shortly.
+          flyInTimer.current = window.setTimeout(computeAndSet, 16);
+          return;
+        }
+        const nw = img.naturalWidth;
+        const nh = img.naturalHeight;
+        const overlay = overlayRef.current;
+        if (!overlay) return;
+        const r = overlay.getBoundingClientRect();
+        const ocx = r.left + r.width / 2;
+        const ocy = r.top + r.height / 2;
+        const sx = thumb.width / nw;
+        const sy = thumb.height / nh;
+        const dx = (thumb.left + thumb.width / 2) - ocx;
+        const dy = (thumb.top + thumb.height / 2) - ocy;
+        setFlyIn(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
+        // Next frame: clear so it transitions to the normal transform.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => setFlyIn(null));
+        });
+      };
+      computeAndSet();
+    }
+    return () => {
+      if (flyInTimer.current !== undefined) window.clearTimeout(flyInTimer.current);
+    };
+  }, [previewState.visible, previewState.group, previewState.index]);
 
   const goPrev = useCallback(() => {
     if (!hasPrev || switching) return;
@@ -704,9 +752,9 @@ function PreviewOverlay() {
             ref={imgRef}
             src={current.src}
             alt={current.alt}
-            className={[styles.img, dragging && !flyBack ? styles.imgDragging : ""].join(" ")}
+            className={[styles.img, dragging && !flyBack && !flyIn ? styles.imgDragging : ""].join(" ")}
             style={{
-              transform: flyBack ?? imgTransform,
+              transform: flyBack ?? flyIn ?? imgTransform,
               opacity: switching ? 0 : 1,
             }}
             onPointerDown={onPointerDown}
