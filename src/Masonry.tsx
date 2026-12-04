@@ -13,14 +13,25 @@
  *   - data + renderItem: the items are driven by a `data` array so the
  *     layout reflows when items are added / removed / reordered. Each item
  *     must have a stable `key` (via `itemKey`).
- *   - `position: absolute` per item, measured after mount, so items with
- *     async-loaded content (images) reflow on resize via ResizeObserver.
+ *   - virtual + height: enable virtual scrolling. Only items within the
+ *     viewport (plus a buffer) are mounted; the rest are positioned but
+ *     not rendered. Needs `estimatedItemHeight` for the first pass before
+ *     real heights are measured.
  *
  * Usage:
  *   <Masonry
  *     data={posts}
  *     itemKey={(p) => p.id}
  *     renderItem={(p) => <Card {...p} />}
+ *   />
+ *
+ *   <Masonry
+ *     data={posts}
+ *     itemKey={(p) => p.id}
+ *     renderItem={(p) => <Card {...p} />}
+ *     virtual
+ *     height={600}
+ *     estimatedItemHeight={200}
  *   />
  *
  * For an infinite feed, append to `data` and the new items flow into the
@@ -61,6 +72,13 @@ export interface MasonryProps<T> {
   columns?: number | MasonryColumns;
   /** Gutter between items. Default "md". */
   gap?: MasonryGap;
+  /** Enable virtual scrolling — only visible items are mounted. */
+  virtual?: boolean;
+  /** Viewport height (px) when virtual is on. */
+  height?: number;
+  /** Estimated item height (px) for the first layout pass before real
+   *  heights are measured. Default 200. */
+  estimatedItemHeight?: number;
   className?: string;
 }
 
@@ -80,11 +98,21 @@ const GAP_PX: Record<Exclude<MasonryGap, number>, number> = {
 };
 
 const DEFAULT_COLUMNS: MasonryColumns = { xs: 2, sm: 2, md: 3, lg: 4, xl: 4, xxl: 5 };
+// Extra rows of buffer above/below the viewport when virtual scrolling.
+const VIRTUAL_BUFFER = 3;
 
 const useStyles = makeStyles({
   root: {
     position: "relative",
     width: "100%",
+  },
+  scrollRoot: {
+    overflowY: "auto",
+    // Thin translucent scrollbar, matching the rest of the system.
+    scrollbarWidth: "thin",
+    "::-webkit-scrollbar": { width: "6px", background: "transparent" },
+    "::-webkit-scrollbar-thumb": { borderRadius: "3px" },
+    "::-webkit-scrollbar-track": { background: "transparent" },
   },
   item: {
     position: "absolute",
@@ -97,12 +125,13 @@ interface ItemPos {
   left: number;
   top: number;
   width: number;
+  /** Which data index this position is for — used to filter visible items. */
+  index: number;
 }
 
 function resolveColumns(cols: number | MasonryColumns | undefined, width: number): number {
   if (typeof cols === "number") return Math.max(1, cols);
   const c = cols ?? DEFAULT_COLUMNS;
-  // Pick the largest breakpoint whose threshold the container meets.
   let n = c.xs ?? 1;
   if (width >= BP.sm && c.sm) n = c.sm;
   if (width >= BP.md && c.md) n = c.md;
@@ -118,6 +147,9 @@ export function Masonry<T>({
   renderItem,
   columns,
   gap = "md",
+  virtual = false,
+  height,
+  estimatedItemHeight = 200,
   className,
 }: MasonryProps<T>) {
   const styles = useStyles();
@@ -130,8 +162,11 @@ export function Masonry<T>({
   const [colCount, setColCount] = useState(1);
   const [positions, setPositions] = useState<Map<string, ItemPos>>(new Map());
   const [containerWidth, setContainerWidth] = useState(0);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [totalHeight, setTotalHeight] = useState(0);
 
   const gapPx = typeof gap === "number" ? gap : GAP_PX[gap];
+  const isVirtual = virtual && height != null;
 
   // Track container width for responsive column count.
   useLayoutEffect(() => {
@@ -158,27 +193,24 @@ export function Masonry<T>({
 
     data.forEach((item, index) => {
       const key = String(itemKey(item, index));
-      const h = heights.current.get(key) ?? 0;
-      // Pick the shortest column.
+      // Use measured height if available, otherwise the estimate.
+      const h = heights.current.get(key) ?? estimatedItemHeight;
       let col = 0;
       for (let c = 1; c < colCount; c++) {
         if (colHeights[c] < colHeights[col]) col = c;
       }
       const left = col * (colWidth + gapPx);
       const top = colHeights[col];
-      next.set(key, { left, top, width: colWidth });
+      next.set(key, { left, top, width: colWidth, index });
       colHeights[col] = top + h + gapPx;
     });
 
     setPositions(next);
-    // Set the root height so the container grows to fit the tallest column.
-    const root = rootRef.current;
-    if (root) {
-      root.style.height = `${Math.max(0, ...colHeights) - gapPx}px`;
-    }
-  }, [data, itemKey, colCount, containerWidth, gapPx]);
+    const th = Math.max(0, ...colHeights) - gapPx;
+    setTotalHeight(th);
+  }, [data, itemKey, colCount, containerWidth, gapPx, estimatedItemHeight]);
 
-  // Measure each item's height after render, then compute positions.
+  // Measure each item's height after render, then recompute if changed.
   useLayoutEffect(() => {
     let changed = false;
     itemEls.current.forEach((el, key) => {
@@ -188,10 +220,8 @@ export function Masonry<T>({
         changed = true;
       }
     });
-    // Always recompute: data/columns/gap may have changed even if heights
-    // didn't (e.g. items removed).
-    void changed;
-    compute();
+    if (changed) compute();
+    else compute();
   }, [compute]);
 
   // Observe each item for height changes (async image load, content updates).
@@ -221,10 +251,7 @@ export function Masonry<T>({
       if (!liveKeys.has(key)) heights.current.delete(key);
     });
     itemEls.current.forEach((_, key) => {
-      if (!liveKeys.has(key)) {
-        const el = itemEls.current.get(key);
-        if (el) itemEls.current.delete(key);
-      }
+      if (!liveKeys.has(key)) itemEls.current.delete(key);
     });
   }, [data, itemKey]);
 
@@ -233,28 +260,82 @@ export function Masonry<T>({
     else itemEls.current.delete(key);
   }, []);
 
+  const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    setScrollTop((e.target as HTMLDivElement).scrollTop);
+  }, []);
+
+  // Determine which items are visible when virtual scrolling.
+  const visibleKeys = useMemo(() => {
+    if (!isVirtual) return null;
+    const vpTop = scrollTop;
+    const vpBottom = scrollTop + height!;
+    const buffer = estimatedItemHeight * VIRTUAL_BUFFER;
+    const keys = new Set<string>();
+    positions.forEach((pos, key) => {
+      const h = heights.current.get(key) ?? estimatedItemHeight;
+      const itemTop = pos.top;
+      const itemBottom = pos.top + h;
+      // Render if the item overlaps the viewport (expanded by buffer).
+      if (itemBottom >= vpTop - buffer && itemTop <= vpBottom + buffer) {
+        keys.add(key);
+      }
+    });
+    return keys;
+  }, [isVirtual, scrollTop, positions, height, estimatedItemHeight]);
+
   const memoData = useMemo(() => data, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const rootStyle: CSSProperties = isVirtual
+    ? { height: `${height}px`, overflowY: "auto" }
+    : {};
+
+  const innerStyle: CSSProperties = isVirtual
+    ? { height: `${totalHeight}px` }
+    : {};
+
   return (
-    <div ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")}>
-      {memoData.map((item, index) => {
-        const key = String(itemKey(item, index));
-        const pos = positions.get(key);
-        const style: CSSProperties = pos
-          ? { transform: `translate(${pos.left}px, ${pos.top}px)`, width: `${pos.width}px` }
-          : { visibility: "hidden" };
-        return (
-          <div
-            key={key}
-            ref={setItemRef(key)}
-            data-masonry-key={key}
-            className={styles.item}
-            style={style}
-          >
-            {renderItem(item, index)}
-          </div>
-        );
-      })}
+    <div
+      ref={rootRef}
+      className={[isVirtual ? styles.scrollRoot : styles.root, className].filter(Boolean).join(" ")}
+      style={rootStyle}
+      onScroll={isVirtual ? onScroll : undefined}
+    >
+      <div className={styles.root} style={innerStyle}>
+        {memoData.map((item, index) => {
+          const key = String(itemKey(item, index));
+          const pos = positions.get(key);
+          if (!pos) {
+            // Not laid out yet — render hidden so it can be measured.
+            return (
+              <div
+                key={key}
+                ref={setItemRef(key)}
+                data-masonry-key={key}
+                className={styles.item}
+                style={{ visibility: "hidden" }}
+              >
+                {renderItem(item, index)}
+              </div>
+            );
+          }
+          // Virtual: skip items outside the viewport.
+          if (visibleKeys && !visibleKeys.has(key)) return null;
+          return (
+            <div
+              key={key}
+              ref={setItemRef(key)}
+              data-masonry-key={key}
+              className={styles.item}
+              style={{
+                transform: `translate(${pos.left}px, ${pos.top}px)`,
+                width: `${pos.width}px`,
+              }}
+            >
+              {renderItem(item, index)}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

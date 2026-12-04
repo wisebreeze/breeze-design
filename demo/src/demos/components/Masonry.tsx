@@ -24,6 +24,10 @@ export default function MasonryDemo() {
   const [posts, setPosts] = useState<Post[]>(() => Array.from({ length: 8 }, (_, i) => makePost(i)));
   const [gap, setGap] = useState<MasonryGap>("md");
   const [nextId, setNextId] = useState(8);
+  const [virtual, setVirtual] = useState(false);
+
+  // Large dataset for the virtual-scroll demo.
+  const [bigPosts, setBigPosts] = useState<Post[]>(() => Array.from({ length: 500 }, (_, i) => makePost(i)));
 
   const addOne = () => {
     setPosts((prev) => [...prev, makePost(nextId)]);
@@ -43,12 +47,23 @@ export default function MasonryDemo() {
     setNextId(8);
   };
 
+  const cardStyle = (p: Post): React.CSSProperties => ({
+    height: `${p.height}px`,
+    background: p.color,
+    borderRadius: "12px",
+    padding: "12px",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "space-between",
+    overflow: "hidden",
+  });
+
   return (
     <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
       <header style={{ marginBottom: "32px" }}>
         <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--breeze-text)" }}>Masonry</h1>
         <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text-2)" }}>
-          Responsive waterfall layout. Resize the window to see column count adapt; add/remove/shuffle to see items reflow.
+          Responsive waterfall layout. Resize to see columns adapt; add/remove/shuffle to see reflow.
         </p>
       </header>
 
@@ -70,18 +85,32 @@ export default function MasonryDemo() {
         itemKey={(p) => p.id}
         gap={gap}
         renderItem={(p) => (
-          <div
-            style={{
-              height: `${p.height}px`,
-              background: p.color,
-              borderRadius: "12px",
-              padding: "12px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              overflow: "hidden",
-            }}
-          >
+          <div style={cardStyle(p)}>
+            <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--breeze-text)" }}>{p.title}</span>
+            <span style={{ fontSize: "12px", color: "var(--breeze-text-3)" }}>{p.height}px tall</span>
+          </div>
+        )}
+      />
+
+      <h2 style={{ margin: "48px 0 16px", fontSize: "18px", fontWeight: 600 }}>Virtual scroll (500 items)</h2>
+      <div style={{ marginBottom: "16px", display: "flex", gap: "8px", alignItems: "center" }}>
+        <Button size="sm" variant={virtual ? "primary" : "default"} onClick={() => setVirtual((v) => !v)}>
+          {virtual ? "Virtual: on" : "Virtual: off"}
+        </Button>
+        <Button size="sm" variant="default" onClick={() => setBigPosts((prev) => [...prev, ...Array.from({ length: 50 }, (_, i) => makePost(prev.length + i))])}>
+          +50 more
+        </Button>
+        <span style={{ fontSize: "13px", color: "var(--breeze-text-2)" }}>{bigPosts.length} items</span>
+      </div>
+      <Masonry
+        data={bigPosts}
+        itemKey={(p) => p.id}
+        gap={gap}
+        virtual={virtual}
+        height={560}
+        estimatedItemHeight={220}
+        renderItem={(p) => (
+          <div style={cardStyle(p)}>
             <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--breeze-text)" }}>{p.title}</span>
             <span style={{ fontSize: "12px", color: "var(--breeze-text-3)" }}>{p.height}px tall</span>
           </div>
@@ -90,3 +119,4 @@ export default function MasonryDemo() {
     </div>
   );
 }
+
