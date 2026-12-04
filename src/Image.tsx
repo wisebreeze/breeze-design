@@ -68,6 +68,7 @@ export interface ImageProps {
 // ── Preview registry (groups) ─────────────────────────────────────────
 
 interface GroupEntry {
+  id: string;
   src: string;
   alt?: string;
   caption?: ReactNode;
@@ -77,9 +78,11 @@ interface GroupEntry {
 const groupRegistry = new Map<string, GroupEntry[]>();
 const groupListeners = new Set<() => void>();
 
-// Maps src → thumbnail element, so the preview can fly back to the
-// thumbnail's live position on close (handles scroll / layout shifts).
+// Maps entry id → thumbnail element, so the preview can fly back to the
+// exact thumbnail that opened it (handles duplicate srcs + scroll / layout shifts).
 const thumbRegistry = new Map<string, HTMLDivElement>();
+
+let entryIdSeq = 0;
 
 function registerImage(group: string, entry: GroupEntry) {
   const list = groupRegistry.get(group) ?? [];
@@ -88,10 +91,10 @@ function registerImage(group: string, entry: GroupEntry) {
   groupListeners.forEach((fn) => fn());
 }
 
-function unregisterImage(group: string, src: string) {
+function unregisterImage(group: string, id: string) {
   const list = groupRegistry.get(group);
   if (!list) return;
-  const idx = list.findIndex((e) => e.src === src);
+  const idx = list.findIndex((e) => e.id === id);
   if (idx >= 0) {
     list.splice(idx, 1);
     groupListeners.forEach((fn) => fn());
@@ -341,9 +344,9 @@ function setPreviewState(s: Partial<PreviewState>) {
   previewListeners.forEach((fn) => fn());
 }
 
-function openPreview(group: string, src: string) {
+function openPreview(group: string, id: string) {
   const list = getGroup(group);
-  const idx = list.findIndex((e) => e.src === src);
+  const idx = list.findIndex((e) => e.id === id);
   setPreviewState({ group, index: idx >= 0 ? idx : 0, visible: true });
 }
 
@@ -358,7 +361,7 @@ export function Image({
   alt = "",
   width = 200,
   height = 200,
-  group = "_default",
+  group,
   downloadable = true,
   caption,
   progress,
@@ -370,29 +373,36 @@ export function Image({
   const [error, setError] = useState(false);
   const [, force] = useState(0);
   const thumbRef = useRef<HTMLDivElement>(null);
+  // Stable unique id for this Image instance — used as the registry key
+  // so duplicate srcs don't collide (fly-back lands on the right thumb).
+  const idRef = useRef<string>("");
+  if (!idRef.current) idRef.current = `img_${++entryIdSeq}`;
+  // When no group is specified, use the instance id as the group so each
+  // standalone image is its own group (no prev/next arrows).
+  const resolvedGroup = group ?? idRef.current;
 
   // Register this image in its group.
   useEffect(() => {
-    const entry: GroupEntry = { src, alt, caption, downloadable };
-    registerImage(group, entry);
+    const entry: GroupEntry = { id: idRef.current, src, alt, caption, downloadable };
+    registerImage(resolvedGroup, entry);
     const listener = () => force((n) => n + 1);
     groupListeners.add(listener);
     return () => {
-      unregisterImage(group, src);
+      unregisterImage(resolvedGroup, idRef.current);
       groupListeners.delete(listener);
     };
-  }, [src, alt, caption, downloadable, group]);
+  }, [src, alt, caption, downloadable, resolvedGroup]);
 
   // Register the thumbnail element so the preview can fly back to it on close.
   useEffect(() => {
     const el = thumbRef.current;
-    if (el) thumbRegistry.set(src, el);
+    if (el) thumbRegistry.set(idRef.current, el);
     return () => {
-      thumbRegistry.delete(src);
+      thumbRegistry.delete(idRef.current);
     };
-  }, [src]);
+  }, []);
 
-  const handleClick = () => openPreview(group, src);
+  const handleClick = () => openPreview(resolvedGroup, idRef.current);
 
   return (
     <div
@@ -496,7 +506,7 @@ function PreviewOverlay() {
   const requestClose = useCallback(() => {
     if (closing) return;
     const img = imgRef.current;
-    const thumbEl = current ? thumbRegistry.get(current.src) : undefined;
+    const thumbEl = current ? thumbRegistry.get(current.id) : undefined;
     const thumb = thumbEl?.getBoundingClientRect();
     if (img && thumb && thumb.width > 0 && thumb.height > 0) {
       const big = img.getBoundingClientRect();
