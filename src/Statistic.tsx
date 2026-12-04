@@ -3,7 +3,7 @@
  *
  * Shows a title, a large numeric value, and optional prefix/suffix. When the
  * value prop changes, the displayed number eases from the previous value to
- * the new one using requestAnimationFrame (an antd-style count-up). While
+ * the new one using requestAnimationFrame (a count-up animation). While
  * `loading` is true, a Skeleton block stands in for the value so the layout
  * does not jump when data arrives.
  *

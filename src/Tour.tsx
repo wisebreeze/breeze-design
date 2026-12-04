@@ -4,7 +4,7 @@
  * Portalled bubble anchored to a target element, with previous / next /
  * finish controls, progress dots and an optional spotlight mask. The mask can
  * be turned off entirely (`mask={false}`) so the rest of the page stays
- * interactive — a non-modal tour, like Ant Design's Tour.
+ * interactive — a non-modal tour.
  *
  * The bubble follows the same placement and arrow code as Tooltip / Popover.
  */

@@ -12,7 +12,7 @@
  *      attached to the trigger and re-flips as available space changes.
  *
  * The left edge is clamped so the panel never overflows the viewport
- * horizontally. Mirrors Ant Design's auto-flip behaviour.
+ * horizontally. Auto-flips when there isn't room.
  */
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 

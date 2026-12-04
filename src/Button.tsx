@@ -1,7 +1,7 @@
 /**
  * BreezeButton — native button for the Breeze design system.
  *
- * Five variants (per the design spec, Ant-Design-aligned):
+ * Five variants (per the design spec):
  *   - primary : solid brand fill, white text
  *   - default : solid stroke border, transparent bg
  *   - dashed  : dashed stroke border, transparent bg

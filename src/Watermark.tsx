@@ -21,9 +21,9 @@
  * the children receive pointer events while the watermark sits on top.
  *
  * Implementation: we use canvas (not an inline SVG data URI) to generate
- * the tile image — same approach as Ant Design. Canvas gives accurate
- * text metrics, reliable cross-browser rendering, and a clean PNG data
- * URL. The background properties are set as individual longhand CSS
+ * the tile image — canvas gives accurate text metrics, reliable
+ * cross-browser rendering, and a clean PNG data URL. The background
+ * properties are set as individual longhand CSS
  * properties (NOT the `background` shorthand) so they don't clobber each
  * other when merged with Griffel's static styles.
  */

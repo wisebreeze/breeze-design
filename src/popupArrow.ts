@@ -1,11 +1,11 @@
 /**
  * Shared arrow geometry for Tooltip and Popover.
  *
- * Ant Design builds these arrows from a small square box with `overflow:
- * hidden`, a half-height pseudo-element in the panel colour clipped to a
- * triangle, and a slightly larger one behind it in the panel border colour.
- * Rotating the box points the same triangle at any side. The tip is clipped
- * with the same arc-based path antd uses, so it is rounded rather than sharp.
+ * The arrow is built from a small square box with `overflow: hidden`, a
+ * half-height pseudo-element in the panel colour clipped to a triangle, and a
+ * slightly larger one behind it in the panel border colour. Rotating the box
+ * points the same triangle at any side. The tip is clipped with an arc-based
+ * path so it is rounded rather than sharp.
  */
 
 import type { GriffelStyle } from "@griffel/react";
@@ -58,7 +58,7 @@ export function getArrowPosition(
 }
 
 /**
- * Ant Design's rounded arrow path, parameterised by the arrow's width and
+ * Rounded arrow path, parameterised by the arrow's width and
  * two corner radii (base corners and tip). `clip-path: path()` uses pixel
  * coordinates, so it has to be generated per size rather than scaled.
  */
