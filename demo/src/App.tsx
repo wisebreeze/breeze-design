@@ -31,6 +31,7 @@ import SpaceDemo from "./demos/components/Space";
 import MasonryDemo from "./demos/components/Masonry";
 import NavigationDemo from "./demos/components/Navigation";
 import RatingDisplayDemo from "./demos/components/RatingDisplay";
+import SwatchPickerDemo from "./demos/components/SwatchPicker";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
@@ -146,6 +147,7 @@ const demos: DemoEntry[] = [
   { path: "/masonry", title: "Masonry", icon: "🧱" },
   { path: "/navigation", title: "Navigation", icon: "🧭" },
   { path: "/rating-display", title: "RatingDisplay", icon: "⭐" },
+  { path: "/swatch-picker", title: "SwatchPicker", icon: "🎨" },
 ];
 
 function Home() {
@@ -274,6 +276,7 @@ export default function App() {
           <Route path="/masonry" element={<MasonryDemo />} />
           <Route path="/navigation" element={<NavigationDemo />} />
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
+          <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>

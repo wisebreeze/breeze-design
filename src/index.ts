@@ -91,6 +91,8 @@ export type { NavItem, NavigationProps } from "./Navigation";
 export { Navigation } from "./Navigation";
 export type { RatingDisplayProps } from "./RatingDisplay";
 export { RatingDisplay } from "./RatingDisplay";
+export type { SwatchSize, SwatchPickerProps } from "./SwatchPicker";
+export { SwatchPicker } from "./SwatchPicker";
 export type { ChoiceSize, RadioProps } from "./Radio";
 export { Radio } from "./Radio";
 export type { CheckboxProps } from "./Checkbox";
