@@ -172,7 +172,7 @@ const useStyles = makeStyles({
   childrenWrap: {
     overflow: "hidden",
     transitionProperty: "max-height",
-    transitionDuration: breeze.duration.normal,
+    transitionDuration: breeze.duration.slow,
     transitionTimingFunction: breeze.ease.standard,
   },
   childrenInner: {
