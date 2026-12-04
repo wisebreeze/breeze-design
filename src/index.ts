@@ -85,6 +85,8 @@ export type { DividerOrientation, DividerVariant, DividerSpacing, DividerProps }
 export { Divider } from "./Divider";
 export type { SpaceDirection, SpaceSize, SpaceAlign, SpaceProps } from "./Space";
 export { Space } from "./Space";
+export type { MasonryGap, MasonryColumns, MasonryProps } from "./Masonry";
+export { Masonry } from "./Masonry";
 export type { ChoiceSize, RadioProps } from "./Radio";
 export { Radio } from "./Radio";
 export type { CheckboxProps } from "./Checkbox";
