@@ -168,6 +168,16 @@ export function Masonry<T>({
   const gapPx = typeof gap === "number" ? gap : GAP_PX[gap];
   const isVirtual = virtual && height != null;
 
+  // Incremental layout cache: remember the last-computed positions and column
+  // heights so appending items only lays out the new tail instead of re-running
+  // over the whole dataset. Invalidated when columns / width / gap change.
+  const layoutCache = useRef<{ positions: Map<string, ItemPos>; colHeights: number[]; dataLen: number; sig: string }>({
+    positions: new Map(),
+    colHeights: [],
+    dataLen: 0,
+    sig: "",
+  });
+
   // Track container width for responsive column count.
   useLayoutEffect(() => {
     const el = rootRef.current;
@@ -183,28 +193,58 @@ export function Masonry<T>({
     return () => ro.disconnect();
   }, [columns]);
 
-  // (Re)compute the layout whenever data, column count, or gap changes.
+  // (Re)compute the layout. Incremental: if only the tail of `data` grew
+  // (same columns/width/gap), reuse the cached positions + column heights and
+  // only place the new items. A signature change (columns/width/gap) or a
+  // shrink forces a full recompute.
   const compute = useCallback(() => {
     const colWidth = containerWidth > 0 && colCount > 1
       ? (containerWidth - gapPx * (colCount - 1)) / colCount
       : containerWidth;
-    const colHeights = new Array(colCount).fill(0);
-    const next = new Map<string, ItemPos>();
+    const sig = `${colCount}:${containerWidth}:${gapPx}`;
 
-    data.forEach((item, index) => {
-      const key = String(itemKey(item, index));
-      // Use measured height if available, otherwise the estimate.
-      const h = heights.current.get(key) ?? estimatedItemHeight;
-      let col = 0;
-      for (let c = 1; c < colCount; c++) {
-        if (colHeights[c] < colHeights[col]) col = c;
+    const cache = layoutCache.current;
+    const canIncrement = cache.sig === sig && cache.dataLen <= data.length && cache.dataLen > 0;
+
+    let next: Map<string, ItemPos>;
+    let colHeights: number[];
+
+    if (canIncrement) {
+      // Reuse everything up to cache.dataLen, only place the new tail.
+      next = new Map(cache.positions);
+      colHeights = [...cache.colHeights];
+      for (let index = cache.dataLen; index < data.length; index += 1) {
+        const item = data[index];
+        const key = String(itemKey(item, index));
+        const h = heights.current.get(key) ?? estimatedItemHeight;
+        let col = 0;
+        for (let c = 1; c < colCount; c += 1) {
+          if (colHeights[c] < colHeights[col]) col = c;
+        }
+        const left = col * (colWidth + gapPx);
+        const top = colHeights[col];
+        next.set(key, { left, top, width: colWidth, index });
+        colHeights[col] = top + h + gapPx;
       }
-      const left = col * (colWidth + gapPx);
-      const top = colHeights[col];
-      next.set(key, { left, top, width: colWidth, index });
-      colHeights[col] = top + h + gapPx;
-    });
+    } else {
+      // Full recompute: columns / width / gap changed, or data shrank.
+      next = new Map();
+      colHeights = new Array(colCount).fill(0);
+      data.forEach((item, index) => {
+        const key = String(itemKey(item, index));
+        const h = heights.current.get(key) ?? estimatedItemHeight;
+        let col = 0;
+        for (let c = 1; c < colCount; c += 1) {
+          if (colHeights[c] < colHeights[col]) col = c;
+        }
+        const left = col * (colWidth + gapPx);
+        const top = colHeights[col];
+        next.set(key, { left, top, width: colWidth, index });
+        colHeights[col] = top + h + gapPx;
+      });
+    }
 
+    layoutCache.current = { positions: next, colHeights, dataLen: data.length, sig };
     setPositions(next);
     const th = Math.max(0, ...colHeights) - gapPx;
     setTotalHeight(th);
@@ -265,8 +305,21 @@ export function Masonry<T>({
     else itemEls.current.delete(key);
   };
 
+  // rAF-throttled scroll: coalesce multiple scroll events into one state
+  // update per frame so high-frequency wheel/touch scrolling doesn't trigger
+  // a re-render per event.
+  const rafId = useRef<number | undefined>(undefined);
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    setScrollTop((e.target as HTMLDivElement).scrollTop);
+    const top = (e.target as HTMLDivElement).scrollTop;
+    if (rafId.current != null) return;
+    rafId.current = requestAnimationFrame(() => {
+      rafId.current = undefined;
+      setScrollTop(top);
+    });
+  }, []);
+
+  useEffect(() => () => {
+    if (rafId.current != null) cancelAnimationFrame(rafId.current);
   }, []);
 
   // Determine which items are visible when virtual scrolling.
