@@ -1333,7 +1333,6 @@ export function Table<Row extends TableRow<Row>>({
                     isFixedLeft && styles.thFixedLeft,
                     isFixedRight && styles.thFixedRight,
                     isLeaf && col.sorter && styles.thSortable,
-                    bordered && firstCol && rowIdx === 0 && styles.tdFirstBordered,
                     cornerTopLeft && styles.cornerTopLeft,
                     cornerTopRight && styles.cornerTopRight,
                   ].filter(Boolean).join(" ");
