@@ -446,6 +446,10 @@ const useStyles = makeStyles({
   tdFirstBordered: { borderLeft: `1px solid ${breeze.color.stroke}` },
   tdStriped: { backgroundColor: breeze.color.surface2, "--breeze-row-bg": breeze.color.surface2 },
   tdSelected: { backgroundColor: breeze.color.brandSoft, "--breeze-row-bg": breeze.color.brandSoft },
+  // Applied to a merged (rowSpan>1) cell when the pointer is over any of the
+  // rows it spans. Mirrors row:hover's background + custom property so fixed
+  // merged cells track the highlight too.
+  tdHover: { backgroundColor: breeze.color.cardHover, "--breeze-row-bg": breeze.color.cardHover },
   tdEditable: { cursor: "text" },
   tdEditing: { padding: "4px 8px" },
   editInput: {
@@ -956,6 +960,12 @@ export function Table<Row extends TableRow<Row>>({
   // ── Editing cell state ──
   const [editing, setEditing] = useState<{ key: string | number; colKey: string } | null>(null);
 
+  // ── Hover row index ──
+  // Tracks which data row the pointer is over so merged (rowSpan>1) cells
+  // light up when any of the rows they span is hovered — CSS :hover can't
+  // cross <tr> boundaries, so we drive it from JS.
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+
   // ── Drag state ──
 
   // ── DnD context integration ──
@@ -1248,6 +1258,13 @@ export function Table<Row extends TableRow<Row>>({
       const fixedStyle: CSSProperties = {};
       if (isFixedLeft) { fixedStyle.left = `${leftOffsets[col.key] ?? 0}px`; }
       if (isFixedRight) { fixedStyle.right = `${rightOffsets[col.key] ?? 0}px`; }
+      // A merged cell (rowSpan>1) lives in the first row it spans but extends
+      // down into the rows below. CSS :hover on a later <tr> won't reach it,
+      // so light it up from JS when the pointer is over any covered row.
+      const spansHover = cellRowSpan && cellRowSpan > 1 &&
+        hoverIndex !== null &&
+        hoverIndex >= displayIndex &&
+        hoverIndex < displayIndex + cellRowSpan;
       const cellClasses = [
         styles.td,
         tdSizeClass,
@@ -1256,6 +1273,7 @@ export function Table<Row extends TableRow<Row>>({
         isFixedRight && styles.tdFixedRight,
         col.editable && styles.tdEditable,
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
+        spansHover && styles.tdHover,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
         isLastRow && !summary && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
         isLastRow && !summary && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
@@ -1303,6 +1321,8 @@ export function Table<Row extends TableRow<Row>>({
         className={rowClasses}
         style={{ ...(rowStyle?.(row, displayIndex) ?? {}), ...(virtual ? { height: `${ROW_HEIGHT}px` } : {}) }}
         onClick={() => onRowClick?.(row, displayIndex)}
+        onMouseEnter={() => setHoverIndex(displayIndex)}
+        onMouseLeave={() => setHoverIndex((cur) => (cur === displayIndex ? null : cur))}
       >
         {cells}
       </tr>
