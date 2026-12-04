@@ -56,6 +56,7 @@ const SAMPLE = [
 export default function ImageDemo() {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [aiProgress, setAiProgress] = useState(35);
 
   const simulateProgress = () => {
     setLoading(true);
@@ -70,6 +71,16 @@ export default function ImageDemo() {
         return p + 10;
       });
     }, 200);
+  };
+
+  const simulateAI = () => {
+    setAiProgress(0);
+    const id = setInterval(() => {
+      setAiProgress((p) => {
+        if (p >= 100) { clearInterval(id); return 100; }
+        return p + 5;
+      });
+    }, 150);
   };
 
   return (
@@ -148,6 +159,28 @@ export default function ImageDemo() {
           <Button size="sm" onClick={simulateProgress}>
             Simulate load
           </Button>
+        </div>
+      </Section>
+
+      <Section title="AI generation placeholder" hint="progress < 100 shows a placeholder until the image is ready. Try different loading types.">
+        <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "flex-start" }}>
+          <Image src={SAMPLE[0]} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={SAMPLE[1]} alt="Text" loading="text" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={SAMPLE[2]} alt="Skeleton" loading="skeleton" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={SAMPLE[3]} alt="Progress bar" loading="progress" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image
+            src={SAMPLE[0]}
+            alt="Custom placeholder"
+            loading="circular"
+            progress={aiProgress}
+            placeholder={<span style={{ fontSize: "14px" }}>✨ Generating...</span>}
+            width={200}
+            height={200}
+            borderRadius="8px"
+          />
+        </div>
+        <div style={{ marginTop: "16px" }}>
+          <Button size="sm" onClick={simulateAI}>Simulate AI generation</Button>
         </div>
       </Section>
 

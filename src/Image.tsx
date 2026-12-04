@@ -16,6 +16,9 @@
  *   - Toolbar: zoom in / out, rotate CW / CCW, flip H / V, download, reset.
  *   - `downloadable={false}` hides the download button.
  *   - Loading state with a spinner; `progress` (0–100) shows a progress bar.
+ *     For AI-generation scenarios, set `progress` < 100 + `loading` to show
+ *     a placeholder (circular ring / text / skeleton / custom) until the
+ *     image is ready; the <img> stays hidden until progress reaches 100.
  *   - Error state with a fallback icon.
  *   - Close button (top-right) + click backdrop + Escape to close.
  */
@@ -44,6 +47,8 @@ import {
 
 // ── Types ─────────────────────────────────────────────────────────────
 
+export type ImageLoadingType = "spinner" | "progress" | "circular" | "text" | "skeleton";
+
 export interface ImageProps {
   /** Image source URL. */
   src: string;
@@ -59,8 +64,26 @@ export interface ImageProps {
   downloadable?: boolean;
   /** Preview caption shown below the image. */
   caption?: ReactNode;
-  /** Loading progress 0–100. When set, a progress bar is shown. */
+  /**
+   * Loading progress 0–100. When set, a progress bar is shown.
+   * Also drives the "circular" / "text" loading types.
+   */
   progress?: number;
+  /**
+   * Loading indicator style while the image hasn't loaded.
+   * - "spinner": indeterminate spinner (default)
+   * - "progress": bottom progress bar (needs `progress`)
+   * - "circular": circular progress ring with percentage (needs `progress`)
+   * - "text": percentage text centered
+   * - "skeleton": shimmering skeleton block
+   */
+  loading?: ImageLoadingType;
+  /**
+   * Placeholder content shown when `progress` is set and < 100 and the
+   * image hasn't loaded yet — e.g. an AI-generation scene where the
+   * image URL isn't ready. Falls back to the loading indicator.
+   */
+  placeholder?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -329,6 +352,51 @@ const useStyles = makeStyles({
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },
+  // Circular progress ring (SVG-based, driven by stroke-dashoffset).
+  circularWrap: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "8px",
+  },
+  circularText: {
+    fontSize: breeze.text.sm,
+    color: breeze.color.text2,
+    fontVariantNumeric: "tabular-nums",
+  },
+  // Percentage text only.
+  textProgress: {
+    fontSize: breeze.text.lg,
+    fontWeight: breeze.weight.semibold,
+    color: breeze.color.text2,
+    fontVariantNumeric: "tabular-nums",
+  },
+  // Shimmering skeleton.
+  skeleton: {
+    position: "absolute",
+    inset: "0",
+    backgroundColor: breeze.color.surface2,
+    backgroundImage: `linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)`,
+    backgroundSize: "200% 100%",
+    animationName: {
+      "0%": { backgroundPositionX: "200%" },
+      "100%": { backgroundPositionX: "-200%" },
+    },
+    animationDuration: "1.5s",
+    animationTimingFunction: breeze.ease.standard,
+    animationIterationCount: "infinite",
+  },
+  // Custom placeholder slot.
+  placeholderWrap: {
+    position: "absolute",
+    inset: "0",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: breeze.color.surface2,
+    color: breeze.color.text3,
+    fontSize: breeze.text.sm,
+  },
   progressBar: {
     position: "absolute",
     bottom: "0",
@@ -398,6 +466,8 @@ export function Image({
   downloadable = true,
   caption,
   progress,
+  loading = "spinner",
+  placeholder,
   className,
   style,
 }: ImageProps) {
@@ -444,16 +514,68 @@ export function Image({
     && previewState.group === resolvedGroup
     && getGroup(resolvedGroup)[previewState.index]?.id === idRef.current;
 
+  // Whether we're in the "generating" phase: progress is set, not yet
+  // complete, and the image hasn't loaded. In this state we show the
+  // placeholder / loading indicator instead of the <img>.
+  const generating = progress !== undefined && progress < 100 && !loaded;
+  const showLoading = !loaded && !error && !generating;
+
+  // Circular progress ring (SVG).
+  const R = 26;
+  const CIRC = 2 * Math.PI * R;
+  const pct = progress ?? 0;
+  const dashOffset = CIRC * (1 - Math.max(0, Math.min(100, pct)) / 100);
+
   return (
     <div
       ref={thumbRef}
       className={[styles.thumb, className].filter(Boolean).join(" ")}
       style={{ width, height, ...style }}
-      onClick={handleClick}
+      onClick={generating ? undefined : handleClick}
     >
-      {!loaded && !error && (
+      {/* Generating / placeholder state (AI image not ready yet) */}
+      {generating && (
         <div className={styles.loadingWrap}>
-          <div className={styles.spinner} />
+          {placeholder ? (
+            <div className={styles.placeholderWrap}>{placeholder}</div>
+          ) : loading === "circular" ? (
+            <div className={styles.circularWrap}>
+              <svg width="64" height="64" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="4" />
+                <circle
+                  cx="32" cy="32" r={R} fill="none"
+                  stroke={breeze.color.brand} strokeWidth="4" strokeLinecap="round"
+                  strokeDasharray={CIRC} strokeDashoffset={dashOffset}
+                  transform="rotate(-90 32 32)"
+                  style={{ transitionProperty: "stroke-dashoffset", transitionDuration: "200ms" }}
+                />
+              </svg>
+              <span className={styles.circularText}>{Math.round(pct)}%</span>
+            </div>
+          ) : loading === "text" ? (
+            <span className={styles.textProgress}>{Math.round(pct)}%</span>
+          ) : loading === "skeleton" ? (
+            <div className={styles.skeleton} />
+          ) : loading === "progress" ? (
+            <div style={{ width: "60%" }}>
+              <div style={{ height: "4px", borderRadius: "2px", backgroundColor: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
+                <div style={{ width: `${pct}%`, height: "100%", backgroundColor: breeze.color.brand, transitionProperty: "width", transitionDuration: "200ms" }} />
+              </div>
+              <div style={{ textAlign: "center", marginTop: "8px", fontSize: breeze.text.xs, color: breeze.color.text3 }}>{Math.round(pct)}%</div>
+            </div>
+          ) : (
+            <div className={styles.spinner} />
+          )}
+        </div>
+      )}
+      {/* Normal loading state (image URL is ready, just fetching) */}
+      {showLoading && (
+        <div className={styles.loadingWrap}>
+          {loading === "skeleton" ? (
+            <div className={styles.skeleton} />
+          ) : (
+            <div className={styles.spinner} />
+          )}
         </div>
       )}
       {error && (
@@ -466,12 +588,14 @@ export function Image({
         src={src}
         alt={alt}
         className={styles.thumbImg}
-        style={{ opacity: loaded && !isPreviewSource ? 1 : 0 }}
+        style={{ opacity: loaded && !generating && !isPreviewSource ? 1 : 0 }}
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
         draggable={false}
       />
-      {progress !== undefined && progress < 100 && (
+      {/* Bottom progress bar (shown in both generating + loading states
+          when loading type isn't explicitly another variant) */}
+      {progress !== undefined && progress < 100 && !generating && loading !== "circular" && loading !== "text" && loading !== "skeleton" && (
         <div className={styles.progressBar} style={{ width: `${progress}%` }} />
       )}
     </div>

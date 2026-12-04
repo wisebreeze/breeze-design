@@ -150,7 +150,7 @@ export type { EmptyProps } from "./Empty";
 export { Empty } from "./Empty";
 export type { DescriptionsProps, DescriptionItemProps } from "./Descriptions";
 export { Descriptions } from "./Descriptions";
-export type { ImageProps } from "./Image";
+export type { ImageProps, ImageLoadingType } from "./Image";
 export { Image, PreviewOverlay } from "./Image";
 export type { DrawerPlacement, DrawerProps } from "./Drawer";
 export { Drawer } from "./Drawer";
