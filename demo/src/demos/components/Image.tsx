@@ -103,7 +103,7 @@ export default function ImageDemo() {
             alt="Sample 1"
             width={200}
             height={150}
-            borderRadius="8px"
+            style={{ borderRadius: "8px" }}
           />
         </div>
       </Section>
@@ -118,7 +118,7 @@ export default function ImageDemo() {
               group="gallery"
               width={160}
               height={120}
-              borderRadius="8px"
+              style={{ borderRadius: "8px" }}
             />
           ))}
         </div>
@@ -131,7 +131,7 @@ export default function ImageDemo() {
           downloadable={false}
           width={200}
           height={150}
-          borderRadius="8px"
+          style={{ borderRadius: "8px" }}
         />
       </Section>
 
@@ -140,11 +140,10 @@ export default function ImageDemo() {
           <Image
             src={SAMPLE[2]}
             alt="Loading"
-            loading={loading}
             progress={progress}
             width={200}
             height={150}
-            borderRadius="8px"
+            style={{ borderRadius: "8px" }}
           />
           <Button size="sm" onClick={simulateProgress}>
             Simulate load
@@ -158,7 +157,7 @@ export default function ImageDemo() {
           alt="Broken"
           width={200}
           height={150}
-          borderRadius="8px"
+          style={{ borderRadius: "8px" }}
         />
       </Section>
     </div>

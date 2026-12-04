@@ -350,7 +350,7 @@ function DynamicFieldsDemo() {
           rules={[{ required: true, message: "Required" }]}
           extra={
             <Button
-              size="small"
+              size="sm"
               variant="default"
               onClick={() => remove(name)}
               style={{ marginLeft: "8px" }}

@@ -114,8 +114,8 @@ export default function EmptyDemo() {
             description="Try adjusting your filters or search terms."
             action={
               <div style={{ display: "flex", gap: "8px" }}>
-                <Button size="small" variant="default">Clear filters</Button>
-                <Button size="small" variant="primary">Search again</Button>
+                <Button size="sm" variant="default">Clear filters</Button>
+                <Button size="sm" variant="primary">Search again</Button>
               </div>
             }
           />

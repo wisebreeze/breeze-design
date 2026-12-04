@@ -135,7 +135,7 @@ export default function DrawerDemo() {
         title="Drawer panel"
         placement={placement}
         loading={loading}
-        size={placement === "top" || placement === "bottom" ? "40%" : 420}
+        size={placement === "top" || placement === "bottom" ? "md" : 420}
         headerLeft={<Tag variant="brand">Draft</Tag>}
         headerRight={
           <Button size="sm" variant="default" onClick={() => setNested(true)}>
