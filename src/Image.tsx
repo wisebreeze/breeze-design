@@ -589,8 +589,6 @@ function PreviewOverlay() {
     // known, so the centred state can never be the first painted frame.
     setFlyIn(STARTING);
 
-    let rafA = 0;
-    let rafB = 0;
     const start = () => {
       const img = imgRef.current;
       if (!img) {
@@ -610,15 +608,26 @@ function PreviewOverlay() {
         setFlyIn(null);
         return;
       }
-      setFlyIn(t);
-      rafA = requestAnimationFrame(() => { rafB = requestAnimationFrame(() => setFlyIn(null)); });
+      // A React state change plus double rAF never guarantees the start
+      // transform is painted — it was being skipped entirely. Drive the
+      // flight with WAAPI: the animation owns the transform from its first
+      // frame, while React renders the final centred state underneath.
+      // CSS transitions sit above animations in the cascade; the .img
+      // transition would otherwise keep interpolating identity -> identity
+      // and mask the flight entirely.
+      img.style.transition = "none";
+      const flight = img.animate(
+        [{ transform: t }, { transform: "none" }],
+        { duration: 250, easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+      );
+      flight.onfinish = () => { img.style.transition = ""; };
+      flight.oncancel = () => { img.style.transition = ""; };
+      setFlyIn(null);
     };
     start();
 
     return () => {
       if (flyInTimer.current !== undefined) window.clearTimeout(flyInTimer.current);
-      cancelAnimationFrame(rafA);
-      cancelAnimationFrame(rafB);
     };
   }, [previewState.visible, previewState.group, previewState.index]);
 
@@ -648,15 +657,15 @@ function PreviewOverlay() {
     const thumb = thumbEl?.getBoundingClientRect();
     if (img && thumb && thumb.width > 0 && thumb.height > 0) {
       const big = img.getBoundingClientRect();
-      // The fly-back transform replaces the full transform string, so its
-      // scale must be relative to the image's natural (untransformed) size,
-      // not the currently-rendered size. naturalWidth is the unscaled base.
-      const nw = img.naturalWidth || big.width;
-      const nh = img.naturalHeight || big.height;
+      // Scale must be relative to the image's CSS layout box, not natural
+      // pixels or the zoomed rect. naturalWidth here would shrink a 384px
+      // preview to 200/800 * 384 = 96px instead of the thumbnail's 200px.
+      const bw = img.offsetWidth || img.naturalWidth || big.width;
+      const bh = img.offsetHeight || img.naturalHeight || big.height;
       const dx = (thumb.left + thumb.width / 2) - (big.left + big.width / 2);
       const dy = (thumb.top + thumb.height / 2) - (big.top + big.height / 2);
-      const sx = thumb.width / nw;
-      const sy = thumb.height / nh;
+      const sx = thumb.width / bw;
+      const sy = thumb.height / bh;
       setFlyBack(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
     }
     setClosing(true);
