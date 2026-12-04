@@ -208,7 +208,16 @@ export function Masonry<T>({
     const sig = `${colCount}:${containerWidth}:${gapPx}`;
 
     const cache = layoutCache.current;
-    const canIncrement = cache.sig === sig && cache.dataLen <= data.length && cache.dataLen > 0;
+    // Only safe when the cached prefix is still the same data. Equal-length
+    // reorders or swaps keep `dataLen <= data.length` true, and would reuse
+    // stale key -> slot entries (old keys never placed, new keys hidden at
+    // 0,0). Verify the prefix by key + index before taking the fast path.
+    const prefixMatches = cache.dataLen > 0 && Array.from({ length: cache.dataLen }, (_, i) => {
+      const key = String(itemKey(data[i], i));
+      const pos = cache.positions.get(key);
+      return pos !== undefined && pos.index === i;
+    }).every(Boolean);
+    const canIncrement = cache.sig === sig && prefixMatches && cache.dataLen <= data.length;
 
     let next: Map<string, ItemPos>;
     let colHeights: number[];
@@ -355,9 +364,12 @@ export function Masonry<T>({
     ? (containerWidth - gapPx * (colCount - 1)) / colCount
     : containerWidth;
 
+  // Items are absolutely positioned, so the root has no intrinsic height.
+  // Without an explicit height the 8-item grid collapses to 0 and its cards
+  // spill over the next section, looking like duplicates of the virtual grid.
   const rootStyle: CSSProperties = isVirtual
     ? { height: `${height}px`, overflowY: "auto" }
-    : {};
+    : { height: totalHeight ? `${totalHeight}px` : undefined };
 
   const innerStyle: CSSProperties = isVirtual
     ? { height: `${totalHeight}px` }
