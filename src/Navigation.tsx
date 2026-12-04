@@ -300,17 +300,30 @@ function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle,
 
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
-  // Context mode: right-click opens a Menu at the cursor with the children.
+  // Context mode: hovering a group pops a Menu with its children.
   const [ctxPos, setCtxPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
+  // Shared close timer so moving the pointer from the nav item to the menu
+  // (crossing the gap between them) doesn't dismiss the menu mid-transition.
+  const closeTimer = useRef<number | undefined>(undefined);
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current != null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+  }, []);
+  const scheduleClose = useCallback(() => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setCtxPos(null), 150);
+  }, [cancelClose]);
+
+  useEffect(() => () => cancelClose(), [cancelClose]);
 
   const showFlyout = collapsed && hasChildren && flyoutPos;
   const useContext = expandMode === "context" && hasChildren && !collapsed;
 
   const handleItemClick = () => {
     if (item.disabled) return;
-    // In context mode, clicking a group does nothing — children come from
-    // the right-click menu. In toggle mode, click expands/collapses.
     if (hasChildren && expandMode === "toggle") onToggle(item.key);
     else if (!hasChildren) onSelect(item);
   };
@@ -318,19 +331,35 @@ function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle,
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!useContext) return;
     e.preventDefault();
+    // Right-click also opens the menu at the cursor.
+    cancelClose();
     setCtxPos({ top: e.clientY, left: e.clientX });
   };
 
   const handleMouseEnter = () => {
-    if (!collapsed || !hasChildren) return;
-    const el = itemRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setFlyoutPos({ top: r.top, left: r.right + 4 });
+    if (collapsed && hasChildren) {
+      const el = itemRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setFlyoutPos({ top: r.top, left: r.right + 4 });
+      return;
+    }
+    // Context mode: hover opens the menu next to the item.
+    if (useContext) {
+      cancelClose();
+      const el = itemRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setCtxPos({ top: r.top, left: r.right + 4 });
+    }
   };
 
   const handleMouseLeave = () => {
-    setFlyoutPos(null);
+    if (collapsed && hasChildren) {
+      setFlyoutPos(null);
+      return;
+    }
+    if (useContext) scheduleClose();
   };
 
   // Build Menu items from the nav children for the context menu.
@@ -395,7 +424,13 @@ function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle,
 
       {/* Context menu — context mode only */}
       {ctxPos && createPortal(
-        <Menu items={menuItems} anchor={ctxPos} onDismiss={() => setCtxPos(null)} />,
+        <Menu
+          items={menuItems}
+          anchor={ctxPos}
+          onDismiss={() => setCtxPos(null)}
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+        />,
         document.body,
       )}
 
