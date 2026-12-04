@@ -422,7 +422,19 @@ const useStyles = makeStyles({
   // horizontal padding so textAlign:center centres the icon, but keep the
   // cell's normal vertical padding/height so the row height matches the
   // data cells. vertical-align:middle on the td handles the vertical axis.
-  tdCenter: { paddingInline: "0", textAlign: "center" },
+  // `&&` is required: the size classes use the `padding` shorthand, which
+  // otherwise wins over logical `paddingInline` in Griffel's atomic order.
+  // The leftover 12px padding shifted selection checkboxes by 1px relative
+  // to the header checkbox. Keep vertical padding untouched (row height).
+  tdCenter: {
+    "&&": {
+      paddingLeft: "0",
+      paddingRight: "0",
+      paddingInlineStart: "0",
+      paddingInlineEnd: "0",
+    },
+    textAlign: "center",
+  },
   // Fixed cells read the row's background via --breeze-row-bg so they track
   // hover / selected / striped states instead of showing a flat surface that
   // masks the row highlight. Falls back to surface when no state is active.
