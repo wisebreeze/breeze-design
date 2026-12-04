@@ -362,8 +362,10 @@ function flattenTree(
         }
       } else {
         result.push(flat);
-        if (!isLeaf && expandedKeys.has(node.key)) {
-          walk(node.children!, level + 1, [...path, node.key], node.key, [...ancestorLast, isLast]);
+        // An expanded branch may have no children yet (async load pending);
+        // nothing to descend into.
+        if (!isLeaf && expandedKeys.has(node.key) && node.children?.length) {
+          walk(node.children, level + 1, [...path, node.key], node.key, [...ancestorLast, isLast]);
         }
       }
     });
