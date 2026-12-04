@@ -171,10 +171,10 @@ export default function ImageDemo() {
 
       <Section title="AI generation placeholder" hint="The image URL isn't available until generation completes. With progress: determinate ring/bar/text. Without progress: indeterminate spinner.">
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "flex-start" }}>
-          <Image src={aiProgress >= 100 ? SAMPLE[0] : ""} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={aiProgress >= 100 ? SAMPLE[1] : ""} alt="Text" loading="text" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={aiProgress >= 100 ? SAMPLE[2] : ""} alt="Skeleton" loading="skeleton" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={aiProgress >= 100 ? SAMPLE[3] : ""} alt="Progress bar" loading="progress" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={aiProgress >= 100 ? SAMPLE[0] : ""} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} style={{ borderRadius: "8px" }} />
+          <Image src={aiProgress >= 100 ? SAMPLE[1] : ""} alt="Text" loading="text" progress={aiProgress} width={200} height={200} style={{ borderRadius: "8px" }} />
+          <Image src={aiProgress >= 100 ? SAMPLE[2] : ""} alt="Skeleton" loading="skeleton" progress={aiProgress} width={200} height={200} style={{ borderRadius: "8px" }} />
+          <Image src={aiProgress >= 100 ? SAMPLE[3] : ""} alt="Progress bar" loading="progress" progress={aiProgress} width={200} height={200} style={{ borderRadius: "8px" }} />
           <Image
             src={aiProgress >= 100 ? SAMPLE[0] : ""}
             alt="Custom placeholder"
@@ -183,10 +183,10 @@ export default function ImageDemo() {
             placeholder={<span style={{ fontSize: "14px" }}>✨ Generating...</span>}
             width={200}
             height={200}
-            borderRadius="8px"
+            style={{ borderRadius: "8px" }}
           />
           {/* Indeterminate: no progress, just spins until src arrives */}
-          <Image src={indeterminateReady ? SAMPLE[1] : ""} alt="Indeterminate" loading="spinner" width={200} height={200} borderRadius="8px" />
+          <Image src={indeterminateReady ? SAMPLE[1] : ""} alt="Indeterminate" loading="spinner" width={200} height={200} style={{ borderRadius: "8px" }} />
         </div>
         <div style={{ marginTop: "16px", display: "flex", gap: "12px" }}>
           <Button size="sm" onClick={simulateAI}>Simulate AI generation</Button>
