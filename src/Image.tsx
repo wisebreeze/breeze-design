@@ -35,6 +35,7 @@ import {
 import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { Spinner } from "./Spinner";
 import {
   DismissRegular,
   ChevronLeftRegular,
@@ -576,7 +577,7 @@ export function Image({
             </div>
           ) : (
             /* Indeterminate: no progress, just spin. */
-            <div className={styles.spinner} />
+            <Spinner size="medium" color={breeze.color.brand} />
           )}
         </div>
       )}
@@ -586,7 +587,7 @@ export function Image({
           {loading === "skeleton" ? (
             <div className={styles.skeleton} />
           ) : (
-            <div className={styles.spinner} />
+            <Spinner size="medium" color={breeze.color.brand} />
           )}
         </div>
       )}
