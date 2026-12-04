@@ -330,14 +330,20 @@ const useStyles = makeStyles({
     transformOrigin: "center top",
   },
   filterDropdownClosing: {
-    animationName: {
-      from: { opacity: "1", transform: "scale(1)" },
-      to: { opacity: "0", transform: "scale(0.96)" },
+    // `&&` so the exit animation reliably wins over the base enter rule,
+    // and `forwards` so the panel stays faded out between the animation
+    // ending and the unmount timer firing (otherwise it flashes back to
+    // opacity 1 for a frame).
+    "&&": {
+      animationName: {
+        from: { opacity: "1", transform: "scale(1)" },
+        to: { opacity: "0", transform: "scale(0.96)" },
+      },
+      animationDuration: breeze.duration.fast,
+      animationTimingFunction: breeze.ease.standard,
+      animationFillMode: "forwards",
+      transformOrigin: "center top",
     },
-    animationDuration: breeze.duration.fast,
-    animationTimingFunction: breeze.ease.standard,
-    transformOrigin: "center top",
-    animationFillMode: "forwards",
   },
   filterHeader: {
     display: "flex",
