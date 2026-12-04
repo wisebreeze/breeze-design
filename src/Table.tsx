@@ -317,10 +317,27 @@ const useStyles = makeStyles({
     zIndex: "1000002",
     minWidth: "200px",
     backgroundColor: breeze.color.elevated,
-    border: `1px solid ${breeze.color.stroke}`,
-    borderRadius: breeze.radius.sm,
+    borderRadius: breeze.radius.md,
     boxShadow: breeze.shadow.lg,
     padding: "8px",
+    overflow: "hidden",
+    animationName: {
+      from: { opacity: "0", transform: "scale(0.96)" },
+      to: { opacity: "1", transform: "scale(1)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.out,
+    transformOrigin: "center top",
+  },
+  filterDropdownClosing: {
+    animationName: {
+      from: { opacity: "1", transform: "scale(1)" },
+      to: { opacity: "0", transform: "scale(0.96)" },
+    },
+    animationDuration: breeze.duration.fast,
+    animationTimingFunction: breeze.ease.standard,
+    transformOrigin: "center top",
+    animationFillMode: "forwards",
   },
   filterHeader: {
     display: "flex",
@@ -666,6 +683,8 @@ function FilterDropdown<Row>({
   // above the trigger when there's no room below; scroll/resize listeners keep
   // it attached to the anchor and re-flip as the table scrolls.
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
   const { placement, placeInitial } = useAnchoredPanel(anchorRef, popRef, open);
 
   useLayoutEffect(() => {
@@ -673,16 +692,30 @@ function FilterDropdown<Row>({
     setOpen(true);
   }, [placeInitial]);
 
+  // Play the exit animation, then unmount after it finishes.
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimer.current) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      onClose();
+      closeTimer.current = undefined;
+    }, 120);
+  }, [onClose]);
+
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+  }, []);
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (popRef.current && !popRef.current.contains(e.target as Node) &&
           anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
-        onClose();
+        closeWithAnimation();
       }
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
-  }, [onClose, anchorRef]);
+  }, [closeWithAnimation, anchorRef]);
 
   const allOpts = col.filters ?? [];
   const opts = col.filterSearch && search
@@ -693,13 +726,13 @@ function FilterDropdown<Row>({
   if (!placement) return null;
   if (col.filterDropdown) {
     return createPortal(
-      <div ref={popRef} className={styles.filterDropdown} style={{ left: placement.left, top: placement.top }}>
+      <div ref={popRef} className={[styles.filterDropdown, closing && styles.filterDropdownClosing].filter(Boolean).join(" ")} style={{ left: placement.left, top: placement.top }}>
         {col.filterDropdown({
           selected: local,
           setSelected: setLocal,
-          confirm: () => { onApply(local); onClose(); },
-          clear: () => { setLocal([]); onApply([]); onClose(); },
-          close: onClose,
+          confirm: () => { onApply(local); closeWithAnimation(); },
+          clear: () => { setLocal([]); onApply([]); closeWithAnimation(); },
+          close: closeWithAnimation,
         })}
       </div>,
       document.body,
@@ -707,10 +740,10 @@ function FilterDropdown<Row>({
   }
 
   return createPortal(
-    <div ref={popRef} className={styles.filterDropdown} style={{ left: placement.left, top: placement.top }}>
+    <div ref={popRef} className={[styles.filterDropdown, closing && styles.filterDropdownClosing].filter(Boolean).join(" ")} style={{ left: placement.left, top: placement.top }}>
       <div className={styles.filterHeader}>
         <span>筛选</span>
-        <button className={styles.filterCloseBtn} onClick={onClose} aria-label="关闭">
+        <button className={styles.filterCloseBtn} onClick={closeWithAnimation} aria-label="关闭">
           <DismissRegular fontSize={12} />
         </button>
       </div>
@@ -748,7 +781,7 @@ function FilterDropdown<Row>({
         <Button
           size="sm"
           variant="default"
-          onClick={() => { setLocal([]); onApply([]); onClose(); }}
+          onClick={() => { setLocal([]); onApply([]); closeWithAnimation(); }}
           style={{ flex: 1 }}
         >
           重置
@@ -756,7 +789,7 @@ function FilterDropdown<Row>({
         <Button
           size="sm"
           variant="primary"
-          onClick={() => { onApply(local); onClose(); }}
+          onClick={() => { onApply(local); closeWithAnimation(); }}
           style={{ flex: 1 }}
         >
           确定
