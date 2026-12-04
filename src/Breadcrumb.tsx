@@ -78,7 +78,8 @@ export interface BreadcrumbProps {
    */
   separator?: ReactNode;
   /** Maximum number of items to show before collapsing the middle into a
-   *  dropdown. Not implemented yet — reserved for future overflow support. */
+   *  dropdown. The first and last (current) items stay visible; the rest
+   *  collapse into a "…" node whose click opens a Menu listing them. */
   maxItems?: number;
   className?: string;
 }
@@ -191,23 +192,51 @@ function DefaultSeparator() {
 export function Breadcrumb({
   items,
   separator,
+  maxItems,
   className,
 }: BreadcrumbProps) {
   const styles = useStyles();
   const defaultSep = separator ?? <DefaultSeparator />;
 
+  // Collapse the middle items into an overflow menu when the trail is long.
+  // Always keep the first item and the last (current) item visible; the rest
+  // go into a "…" node whose click opens a Menu listing them.
+  const overflow = maxItems != null && items.length > maxItems;
+  const visible: BreadcrumbItem[] = overflow
+    ? [items[0], { key: "__overflow", label: "…" }, items[items.length - 1]]
+    : items;
+  const hidden = overflow ? items.slice(1, -1) : [];
+
   return (
     <nav className={`${styles.root} ${className ?? ""}`} aria-label="breadcrumb">
-      {items.map((item, i) => {
-        const isLast = i === items.length - 1;
-        // Per-item separator override. `undefined` falls back to the
-        // Breadcrumb-level default; `null` hides the separator.
+      {visible.map((item, i) => {
+        const isLast = i === visible.length - 1;
         const sep =
           item.separator === undefined
             ? defaultSep
             : item.separator === null
               ? null
               : item.separator;
+        // Inject the overflow menu into the ellipsis item.
+        if (item.key === "__overflow") {
+          const overflowItem: BreadcrumbItem = {
+            ...item,
+            menu: { items: hidden.map((h) => ({
+              key: h.key,
+              label: typeof h.label === "string" ? h.label : String(h.label),
+              icon: h.icon,
+              onClick: () => h.onClick?.(),
+            })) },
+          };
+          return (
+            <BreadcrumbNode
+              key={item.key}
+              item={overflowItem}
+              isCurrent={false}
+              separator={isLast ? null : sep}
+            />
+          );
+        }
         return (
           <BreadcrumbNode
             key={item.key}
