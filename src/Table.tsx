@@ -256,6 +256,11 @@ const useStyles = makeStyles({
     // Reserve the gutter so the header (outside the pane) stays aligned with
     // the body's content box whether or not the bar is present.
     scrollbarGutter: "stable",
+    // Clip the body's bottom corners so the last row's td borderBottom is
+    // cut off at the frame's rounded edge instead of poking out past the
+    // fixed column's corner. overflow:auto + border-radius clips content.
+    borderBottomLeftRadius: breeze.radius.md,
+    borderBottomRightRadius: breeze.radius.md,
     // Thin, translucent scrollbar — overlays the body instead of taking a
     // heavy column. Matches the .breeze-scroll-y style used elsewhere.
     scrollbarWidth: "thin",
@@ -1523,7 +1528,13 @@ export function Table<Row extends TableRow<Row>>({
         <div
           ref={scrollRef}
           className={styles.scrollPane}
-          style={height ? { maxHeight: `${height}px`, overflowY: "auto" } : undefined}
+          style={{
+            ...(height ? { maxHeight: `${height}px`, overflowY: "auto" } : {}),
+            // When a summary follows, the pane's bottom isn't the frame's
+            // bottom — drop the rounded clip so the body meets the summary
+            // flush instead of curving away from it.
+            ...(summary ? { borderBottomLeftRadius: "0", borderBottomRightRadius: "0" } : {}),
+          }}
           onScroll={onScroll}
         >
         <table className={styles.table}>
