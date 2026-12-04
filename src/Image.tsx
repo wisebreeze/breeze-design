@@ -137,9 +137,14 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(0, 0, 0, 0.88)",
-    // Opaque backdrop from the first frame: the preview image starts on top
-    // of the thumbnail, so a fading backdrop would let the page show through
-    // between the two during the fly-in.
+    // Explicit entrance animation: a state-driven transition never played
+    // because the overlay mounted with its final background colour.
+    animationName: {
+      from: { backgroundColor: "rgba(0, 0, 0, 0)" },
+      to: { backgroundColor: "rgba(0, 0, 0, 0.88)" },
+    },
+    animationDuration: "180ms",
+    animationTimingFunction: breeze.ease.out,
   },
   overlayClosing: {
     // Fade the backdrop only, not the image. opacity would propagate to
@@ -188,6 +193,16 @@ const useStyles = makeStyles({
     transitionProperty: "opacity",
     transitionDuration: "180ms",
     transitionTimingFunction: breeze.ease.standard,
+    // Play on mount instead of relying on a later class flip: the controls
+    // stay hidden during the delay, then fade in while the image lands.
+    animationName: {
+      from: { opacity: "0" },
+      to: { opacity: "1" },
+    },
+    animationDuration: "240ms",
+    animationDelay: "120ms",
+    animationTimingFunction: breeze.ease.out,
+    animationFillMode: "backwards",
   },
   chromeShown: { opacity: 1 },
   closeBtn: {
