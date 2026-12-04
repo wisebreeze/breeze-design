@@ -234,10 +234,20 @@ const useStyles = makeStyles({
     color: breeze.color.text,
     fontSize: breeze.text.sm,
   },
+  // The frame clips the table so the outer corners round off: radius on the
+  // scroll container (table itself can't round with border-collapse separate
+  // and sticky headers in the mix). Header cells supply the top corners,
+  // the last body row the bottom ones.
   scrollWrap: {
     overflowX: "auto",
     overflowY: "auto",
+    borderRadius: breeze.radius.md,
+    overflowClipMargin: "0",
   },
+  cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
+  cornerTopRight: { borderTopRightRadius: breeze.radius.md },
+  cornerBottomLeft: { borderBottomLeftRadius: breeze.radius.md },
+  cornerBottomRight: { borderBottomRightRadius: breeze.radius.md },
   table: {
     width: "100%",
     borderCollapse: "separate",
@@ -1097,7 +1107,10 @@ export function Table<Row extends TableRow<Row>>({
     return String(val);
   };
 
+  const lastRowIndex = flatRows.length - 1;
   const renderRow = (flatRow: FlatRow<Row>, displayIndex: number) => {
+    // Bottom row rounds its outer cells so the frame's bottom corners match.
+    const isLastRow = displayIndex === lastRowIndex;
     const { row, key, depth, hasChildren } = flatRow;
     const isSelected = selected.includes(key);
     // When a DndProvider is present, drag state comes from the shared
@@ -1125,7 +1138,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -1142,7 +1155,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -1156,7 +1169,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, isLastRow && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -1179,6 +1192,8 @@ export function Table<Row extends TableRow<Row>>({
         isFixedRight && styles.tdFixedRight,
         col.editable && styles.tdEditable,
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
+        isLastRow && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
+        isLastRow && colIdx === leafCols.length - 1 && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
@@ -1241,6 +1256,10 @@ export function Table<Row extends TableRow<Row>>({
 
   const hasData = flatRows.length > 0;
 
+  // With no leading utility column, the first data column supplies the
+  // top-left corner (the header cells themselves handle the rest).
+  const leadingCount = (draggable ? 1 : 0) + (selection ? 1 : 0) + (expandable ? 1 : 0);
+
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
       {header}
@@ -1266,14 +1285,14 @@ export function Table<Row extends TableRow<Row>>({
                 {/* Leading cells (drag / selection / expand) only on the first header row, rowSpan = full height */}
                 {rowIdx === 0 && draggable && (
                   <th
-                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass, styles.cornerTopLeft].filter(Boolean).join(" ")}
                     style={{ width: "32px" }}
                     rowSpan={maxHeaderDepth + 1}
                   />
                 )}
                 {rowIdx === 0 && selection && (
                   <th
-                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass, !draggable && styles.cornerTopLeft].filter(Boolean).join(" ")}
                     style={{ width: "40px", textAlign: "center" }}
                     rowSpan={maxHeaderDepth + 1}
                   >
@@ -1284,7 +1303,7 @@ export function Table<Row extends TableRow<Row>>({
                 )}
                 {rowIdx === 0 && expandable && (
                   <th
-                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass].filter(Boolean).join(" ")}
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass, !draggable && !selection && styles.cornerTopLeft].filter(Boolean).join(" ")}
                     style={{ width: "40px" }}
                     rowSpan={maxHeaderDepth + 1}
                   />
@@ -1302,6 +1321,12 @@ export function Table<Row extends TableRow<Row>>({
                   if (stickyHeader) {
                     fixedStyle.top = `${rowIdx * HEADER_ROW_H}px`;
                   }
+                  const firstCol = rowNodes[0]?.col.key === col.key;
+                  const lastCol = rowNodes[rowNodes.length - 1]?.col.key === col.key;
+                  const cornerTopLeft =
+                    rowIdx === 0 && firstCol && leadingCount === 0;
+                  const cornerTopRight =
+                    rowIdx === maxHeaderDepth && lastCol;
                   const thClasses = [
                     styles.th,
                     stickyHeader && styles.thSticky,
@@ -1309,6 +1334,8 @@ export function Table<Row extends TableRow<Row>>({
                     isFixedLeft && styles.thFixedLeft,
                     isFixedRight && styles.thFixedRight,
                     isLeaf && col.sorter && styles.thSortable,
+                    cornerTopLeft && styles.cornerTopLeft,
+                    cornerTopRight && styles.cornerTopRight,
                   ].filter(Boolean).join(" ");
                   const hasFilter = isLeaf && col.filters && col.filters.length > 0;
                   const filterActive = !!(filterState[col.key] && filterState[col.key].length > 0);
