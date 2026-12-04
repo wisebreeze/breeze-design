@@ -255,7 +255,6 @@ const useStyles = makeStyles({
     overflowX: "auto",
     overflowY: "auto",
     borderRadius: breeze.radius.md,
-    overflowClipMargin: "0",
   },
   cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
   cornerTopRight: { borderTopRightRadius: breeze.radius.md },
