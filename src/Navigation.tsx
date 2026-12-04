@@ -34,7 +34,6 @@ import {
   cloneElement,
   isValidElement,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -166,13 +165,14 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  // The children wrapper animates its height via max-height. The actual
-  // max-height value is driven by inline style (so it wins over Griffel's
-  // atomic class order); the transition lives here.
+  // Height is animated imperatively to the measured content height. A fixed
+  // max-height (e.g. 1000px) makes short groups finish their visible slide
+  // in a few milliseconds; measuring gives every group the full duration.
   childrenWrap: {
+    height: "0",
     overflow: "hidden",
-    transitionProperty: "max-height",
-    transitionDuration: breeze.duration.slow,
+    transitionProperty: "height",
+    transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
   childrenInner: {
@@ -283,19 +283,54 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
-  // Whether the expand animation has been primed. We render the children
-  // wrapper collapsed on the first paint, then flip to open on the next frame
-  // so the max-height transition runs — even when the group starts open.
-  const [primed, setPrimed] = useState(false);
-  useEffect(() => {
-    if (!hasChildren || !isOpen || primed) return;
-    const id = requestAnimationFrame(() => setPrimed(true));
-    return () => cancelAnimationFrame(id);
-  }, [hasChildren, isOpen, primed]);
-  // Inline maxHeight so it wins over the base class's maxHeight:0 regardless
-  // of Griffel's atomic class order. The transition lives on the class.
-  const animateOpen = isOpen && primed;
-  const childrenStyle: CSSProperties = animateOpen ? { maxHeight: "1000px" } : { maxHeight: "0" };
+  const childrenWrapRef = useRef<HTMLDivElement>(null);
+  const childrenInnerRef = useRef<HTMLDivElement>(null);
+  const animationFrame = useRef<number | undefined>(undefined);
+
+  // Animate to the *measured* content height. A fixed max-height (1000px)
+  // made a 3-item group visibly finish in ~40ms, and kept nested groups from
+  // growing their already-maxed-out parent at all.
+  useLayoutEffect(() => {
+    const wrap = childrenWrapRef.current;
+    const inner = childrenInnerRef.current;
+    if (!hasChildren || !wrap || !inner) return;
+    if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+
+    if (isOpen) {
+      const target = inner.scrollHeight;
+      // Start collapsed even when the group is initially open, so the first
+      // paint is 0 and the height transition has a start frame to run from.
+      wrap.style.height = "0px";
+      void wrap.offsetHeight; // flush the start value before changing it
+      animationFrame.current = requestAnimationFrame(() => {
+        animationFrame.current = undefined;
+        wrap.style.height = `${target}px`;
+      });
+    } else {
+      // `auto` can't transition; pin the current pixel height first.
+      const current = wrap.getBoundingClientRect().height;
+      wrap.style.height = `${current}px`;
+      void wrap.offsetHeight;
+      animationFrame.current = requestAnimationFrame(() => {
+        animationFrame.current = undefined;
+        wrap.style.height = "0px";
+      });
+    }
+
+    return () => {
+      if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+    };
+  }, [hasChildren, isOpen, collapsed]);
+
+  const onChildrenTransitionEnd = useCallback((e: React.TransitionEvent<HTMLDivElement>) => {
+    // transitionend bubbles — a nested group finishing must not settle this
+    // wrapper while its own animation is still running.
+    if (e.target !== e.currentTarget || e.propertyName !== "height") return;
+    if (isOpen && childrenWrapRef.current) {
+      // Back to auto so nested groups expand the parent instead of clipping.
+      childrenWrapRef.current.style.height = "auto";
+    }
+  }, [isOpen]);
   // Shared close timer so moving the pointer from the nav item to the flyout
   // (crossing the gap between them) doesn't dismiss the flyout mid-transition.
   const closeTimer = useRef<number | undefined>(undefined);
@@ -359,8 +394,12 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
       {/* Expanded children (inline, animated) */}
       {hasChildren && !collapsed && (
-        <div className={styles.childrenWrap} style={childrenStyle}>
-          <div className={styles.childrenInner}>
+        <div
+          ref={childrenWrapRef}
+          className={styles.childrenWrap}
+          onTransitionEnd={onChildrenTransitionEnd}
+        >
+          <div ref={childrenInnerRef} className={styles.childrenInner}>
             {item.children!.map((child) => (
               <NavNode
                 key={child.key}
