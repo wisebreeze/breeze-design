@@ -474,8 +474,13 @@ export function Image({
   style,
 }: ImageProps) {
   const styles = useStyles();
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState(false);
+  // Track load state per URL. A boolean + reset effect races with the
+  // browser's load event for cached images: onLoad wins, then the effect
+  // resets it, leaving the spinner on screen forever.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [errorSrc, setErrorSrc] = useState<string | null>(null);
+  const loaded = !!src && loadedSrc === src;
+  const error = !!src && errorSrc === src;
   const [, force] = useState(0);
   const thumbRef = useRef<HTMLDivElement>(null);
   // Stable unique id for this Image instance — used as the registry key
@@ -485,13 +490,6 @@ export function Image({
   // When no group is specified, use the instance id as the group so each
   // standalone image is its own group (no prev/next arrows).
   const resolvedGroup = group ?? idRef.current;
-
-  // Reset load state when src changes (e.g. AI generation restarts:
-  // src goes from a real URL back to "" while progress resets to 0).
-  useEffect(() => {
-    setLoaded(false);
-    setError(false);
-  }, [src]);
 
   // Register this image in its group.
   useEffect(() => {
@@ -603,8 +601,8 @@ export function Image({
         alt={alt}
         className={styles.thumbImg}
         style={{ opacity: loaded && !generating && !isPreviewSource ? 1 : 0 }}
-        onLoad={() => setLoaded(true)}
-        onError={() => { if (src) setError(true); }}
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => { if (src) setErrorSrc(src); }}
         draggable={false}
       />
       {/* Bottom progress bar (shown in both generating + loading states
