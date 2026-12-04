@@ -1139,7 +1139,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -1153,7 +1153,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !summary && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -1167,7 +1167,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !summary && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -1200,8 +1200,8 @@ export function Table<Row extends TableRow<Row>>({
         col.editable && styles.tdEditable,
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
-        isLastRow && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
-        isLastRow && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
+        isLastRow && !summary && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
+        isLastRow && !summary && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
@@ -1408,10 +1408,10 @@ export function Table<Row extends TableRow<Row>>({
           {summary && (
             <tfoot>
               <tr>
-                {draggable && <th className={styles.summaryTd} />}
-                {selection && <th className={styles.summaryTd} />}
-                {expandable && <th className={styles.summaryTd} />}
-                {leafCols.map((col) => {
+                {draggable && <th className={[styles.summaryTd, styles.cornerBottomLeft].join(" ")} />}
+                {selection && <th className={[styles.summaryTd, !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} />}
+                {expandable && <th className={[styles.summaryTd, !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} />}
+                {leafCols.map((col, colIdx) => {
                   const isFixedLeft = (col._fixed ?? col.fixed) === "left";
                   const isFixedRight = (col._fixed ?? col.fixed) === "right";
                   const fixedStyle: CSSProperties = {};
@@ -1420,7 +1420,13 @@ export function Table<Row extends TableRow<Row>>({
                   return (
                     <td
                       key={col.key}
-                      className={[styles.summaryTd, isFixedLeft && styles.tdFixedLeft, isFixedRight && styles.tdFixedRight].filter(Boolean).join(" ")}
+                      className={[
+                        styles.summaryTd,
+                        isFixedLeft && styles.tdFixedLeft,
+                        isFixedRight && styles.tdFixedRight,
+                        colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
+                        colIdx === leafCols.length - 1 && styles.cornerBottomRight,
+                      ].filter(Boolean).join(" ")}
                       style={{ textAlign: col.align, ...fixedStyle, ...(stickyFooter ? { position: "sticky", bottom: "0" } : {}) }}
                     >
                       {summary(data)}
