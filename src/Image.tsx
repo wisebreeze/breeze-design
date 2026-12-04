@@ -535,12 +535,24 @@ function PreviewOverlay() {
   // Wheel zoom.
   const onWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setTransform((t) => {
       const delta = e.deltaY > 0 ? -0.1 : 0.1;
       const scale = Math.max(0.2, Math.min(8, t.scale + delta));
       return { ...t, scale };
     });
   }, []);
+
+  // Lock body scroll while the preview is open so the wheel doesn't
+  // scroll the page behind the overlay.
+  useEffect(() => {
+    if (!previewState.visible) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [previewState.visible]);
 
   // Drag to pan.
   const onPointerDown = useCallback((e: React.PointerEvent) => {
@@ -592,6 +604,14 @@ function PreviewOverlay() {
       className={[styles.overlay, closing ? styles.overlayClosing : ""].join(" ")}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
+      }}
+      onWheel={(e) => {
+        // Block wheel from scrolling the page behind the overlay when
+        // the cursor is over the backdrop (not over the image).
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
     >
       <button
