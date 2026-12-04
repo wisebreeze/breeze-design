@@ -178,19 +178,18 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  // The children wrapper animates its height. We use max-height + opacity
-  // so the slide is reliable across browsers (grid-template-rows: 0fr→1fr
-  // isn't universally interpolatable). max-height is set large enough for
-  // typical menus; overflow:hidden clips while collapsed.
+  // The children wrapper animates its height via max-height. opacity is
+  // kept at 1 so the text stays visible while the height slides shut —
+  // animating opacity alongside max-height makes the text vanish before
+  // the container finishes collapsing.
   childrenWrap: {
     maxHeight: "0",
-    opacity: "0",
     overflow: "hidden",
-    transitionProperty: "max-height, opacity",
+    transitionProperty: "max-height",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
-  childrenWrapOpen: { maxHeight: "1000px", opacity: "1" },
+  childrenWrapOpen: { maxHeight: "1000px" },
   childrenInner: {
     display: "flex",
     flexDirection: "column",
