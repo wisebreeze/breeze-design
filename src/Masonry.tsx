@@ -300,12 +300,46 @@ export function Masonry<T>({
       style={rootStyle}
       onScroll={isVirtual ? onScroll : undefined}
     >
-      <div className={styles.root} style={innerStyle}>
-        {memoData.map((item, index) => {
+      {isVirtual ? (
+        <div className={styles.root} style={innerStyle}>
+          {memoData.map((item, index) => {
+            const key = String(itemKey(item, index));
+            const pos = positions.get(key);
+            if (!pos) {
+              return (
+                <div
+                  key={key}
+                  ref={setItemRef(key)}
+                  data-masonry-key={key}
+                  className={styles.item}
+                  style={{ visibility: "hidden" }}
+                >
+                  {renderItem(item, index)}
+                </div>
+              );
+            }
+            if (visibleKeys && !visibleKeys.has(key)) return null;
+            return (
+              <div
+                key={key}
+                ref={setItemRef(key)}
+                data-masonry-key={key}
+                className={styles.item}
+                style={{
+                  transform: `translate(${pos.left}px, ${pos.top}px)`,
+                  width: `${pos.width}px`,
+                }}
+              >
+                {renderItem(item, index)}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        memoData.map((item, index) => {
           const key = String(itemKey(item, index));
           const pos = positions.get(key);
           if (!pos) {
-            // Not laid out yet — render hidden so it can be measured.
             return (
               <div
                 key={key}
@@ -318,8 +352,6 @@ export function Masonry<T>({
               </div>
             );
           }
-          // Virtual: skip items outside the viewport.
-          if (visibleKeys && !visibleKeys.has(key)) return null;
           return (
             <div
               key={key}
@@ -334,8 +366,8 @@ export function Masonry<T>({
               {renderItem(item, index)}
             </div>
           );
-        })}
-      </div>
+        })
+      )}
     </div>
   );
 }
