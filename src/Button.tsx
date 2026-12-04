@@ -415,6 +415,16 @@ const groupStyles = makeStyles({
     position: "relative",
     ":hover": { zIndex: "1" },
   },
+  // Primary buttons darken on hover (brandHover). In a connected group that
+  // dark fill reads as an unwanted outer border around the whole group, so
+  // keep the base fill and let the inset divider be the only hover feedback.
+  groupItemPrimaryFlat: {
+    ":hover": {
+      "&&": {
+        backgroundColor: "var(--breeze-group-base-bg)",
+      },
+    },
+  },
   groupItemVertical: {
     position: "relative",
     ":hover": { zIndex: "1" },
@@ -487,6 +497,8 @@ export function ButtonGroup({
         const borderless = arr.length > 1 && (
           effectiveVariant === "primary" || effectiveVariant === "text" || effectiveVariant === "link"
         );
+        const flatPrimary = effectiveVariant === "primary";
+        const childProps = (child as ReactElement<ButtonProps>).props;
 
         return cloneElement(child as ReactElement<ButtonProps>, {
           size: size ?? (child as ReactElement<ButtonProps>).props.size,
@@ -497,11 +509,15 @@ export function ButtonGroup({
             // CSS variable consumed by the borderless hover rules below —
             // the divider only lights up on the hovered button.
             ["--breeze-group-divider" as string]: breeze.color.brand,
-            ...(child as ReactElement<ButtonProps>).props.style,
+            ["--breeze-group-base-bg" as string]: flatPrimary
+              ? (childProps.danger ? breeze.color.danger : breeze.color.brand)
+              : undefined,
+            ...childProps.style,
           },
           className: [
-            (child as ReactElement<ButtonProps>).props.className,
+            childProps.className,
             vertical ? styles.groupItemVertical : styles.groupItemHorizontal,
+            flatPrimary && styles.groupItemPrimaryFlat,
             borderless
               ? (vertical
                 ? (isFirst ? styles.groupItemBorderlessFirstVertical
