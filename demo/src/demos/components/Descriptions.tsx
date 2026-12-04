@@ -103,12 +103,13 @@ export default function DescriptionsDemo() {
 
       <Section title="Span" hint="An item with span fills the remaining columns in its row.">
         <Descriptions bordered column={3}>
-          <Descriptions.Item label="Name">Breeze Launcher</Descriptions.Item>
-          <Descriptions.Item label="Version">2.4.0</Descriptions.Item>
+          <Descriptions.Item label="Name">Breeze Design</Descriptions.Item>
+          <Descriptions.Item label="Version">0.0.3</Descriptions.Item>
           <Descriptions.Item label="License">MIT</Descriptions.Item>
           <Descriptions.Item label="Description" span={3}>
-            A lightweight, cross-platform Minecraft launcher built with Wails 3 and React.
-            Supports mod management, instance isolation, and automatic Java detection.
+            A modern React UI library built on design tokens. Token-driven
+            theming with light/dark/system modes and accent-color ramp
+            generation, powered by Griffel CSS-in-JS.
           </Descriptions.Item>
         </Descriptions>
       </Section>
