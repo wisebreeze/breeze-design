@@ -255,10 +255,15 @@ export function Masonry<T>({
     });
   }, [data, itemKey]);
 
-  const setItemRef = useCallback((key: string) => (el: HTMLDivElement | null) => {
+  // Not memoised: each call returns a fresh closure keyed to the item, so
+  // React's ref lifecycle (attach on mount, null on unmount) runs correctly
+  // per item. A shared useCallback here would let one item's unmount null
+  // out the ref for a different item that reused the same closure, leaving
+  // stale DOM in itemEls and producing duplicate/stacked items on re-mount.
+  const setItemRef = (key: string) => (el: HTMLDivElement | null) => {
     if (el) itemEls.current.set(key, el);
     else itemEls.current.delete(key);
-  }, []);
+  };
 
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     setScrollTop((e.target as HTMLDivElement).scrollTop);
