@@ -64,18 +64,24 @@ const useStyles = makeStyles({
     flexShrink: "0",
     borderRadius: breeze.radius.sm,
     cursor: "pointer",
-    border: `2px solid transparent`,
-    transitionProperty: "transform, border-color, box-shadow",
+    border: "none",
+    transitionProperty: "transform, outline-color",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
     padding: "0",
+    // Transparent outline reserves the offset space so the layout doesn't
+    // shift when the selection outline appears.
+    outline: `2px solid transparent`,
+    outlineOffset: "1px",
     ":hover": {
       transform: "scale(1.12)",
     },
     ":focus-visible": {
-      outline: "none",
-      boxShadow: `0 0 0 3px ${breeze.color.brandSoft}`,
+      outlineColor: breeze.color.brandSoft,
     },
+  },
+  swatchSelected: {
+    outlineColor: breeze.color.brand,
   },
   swatchDisabled: {
     cursor: "not-allowed",
@@ -88,30 +94,6 @@ const useStyles = makeStyles({
     color: breeze.color.text2,
   },
 });
-
-// Pick a selection border that contrasts with the swatch's background:
-// dark colours get a white border, light colours get a black one. Parses
-// hex / rgb / rgba; falls back to black for unparseable strings.
-function isLightColor(css: string): boolean {
-  let r = 0, g = 0, b = 0;
-  const hex = css.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (hex) {
-    let h = hex[1];
-    if (h.length === 3) h = h.split("").map((x) => x + x).join("");
-    r = parseInt(h.slice(0, 2), 16);
-    g = parseInt(h.slice(2, 4), 16);
-    b = parseInt(h.slice(4, 6), 16);
-  } else {
-    const rgb = css.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    if (rgb) {
-      r = +rgb[1]; g = +rgb[2]; b = +rgb[3];
-    } else {
-      return false; // named / unknown → treat as dark → white border
-    }
-  }
-  // Relative luminance (sRGB) — the standard perceptual weight.
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
-}
 
 export function SwatchPicker({
   colors,
@@ -155,15 +137,13 @@ export function SwatchPicker({
             disabled={disabled}
             className={[
               styles.swatch,
+              isSelected && styles.swatchSelected,
               disabled && styles.swatchDisabled,
             ].filter(Boolean).join(" ")}
             style={{
               width: `${m.box}px`,
               height: `${m.box}px`,
               backgroundColor: c,
-              // Contrast-aware selection border: white on dark colours,
-              // black on light ones, so it's always visible.
-              ...(isSelected ? { border: `2px solid ${isLightColor(c) ? "#000" : "#fff"}` } : {}),
             }}
             onClick={() => handlePick(c)}
           />
