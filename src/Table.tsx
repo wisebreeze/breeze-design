@@ -37,12 +37,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { Checkbox } from "./Checkbox";
@@ -659,14 +661,17 @@ function FilterDropdown<Row>({
   const popRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
 
-  useEffect(() => {
+  // useLayoutEffect: measure before paint so the dropdown never flashes at
+  // (0, 0). Re-run on every render so the popup tracks the anchor if the
+  // table reflows (scroll / resize / column resize) while open.
+  useLayoutEffect(() => {
     const cell = anchorRef.current;
     if (!cell) return;
     const r = cell.getBoundingClientRect();
     const popW = 220;
     const left = Math.min(r.left, window.innerWidth - popW - 8);
     setPos({ left, top: r.bottom + 4 });
-  }, [anchorRef]);
+  });
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -686,7 +691,7 @@ function FilterDropdown<Row>({
 
   // Custom dropdown render — the table still owns positioning + close.
   if (col.filterDropdown) {
-    return (
+    return createPortal(
       <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
         {col.filterDropdown({
           selected: local,
@@ -695,11 +700,12 @@ function FilterDropdown<Row>({
           clear: () => { setLocal([]); onApply([]); onClose(); },
           close: onClose,
         })}
-      </div>
+      </div>,
+      document.body,
     );
   }
 
-  return (
+  return createPortal(
     <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
       <div className={styles.filterHeader}>
         <span>筛选</span>
@@ -755,7 +761,8 @@ function FilterDropdown<Row>({
           确定
         </Button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
