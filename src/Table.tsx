@@ -418,10 +418,15 @@ const useStyles = makeStyles({
   tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
-  // Leading icon cells (drag handle / checkbox / expand toggle): zero out
-  // the horizontal padding so textAlign:center actually centres the icon
-  // instead of fighting 12px of left+right padding inside a 32-40px cell.
-  tdCenter: { paddingInline: "0", textAlign: "center" },
+  // Leading icon cells (drag handle / checkbox / expand toggle): flex-centre
+  // the icon both axes. textAlign:center + vertical-align:middle on an
+  // inline-flex checkbox drifts as row height changes; flexbox pins it.
+  tdCenter: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingInline: "0",
+  },
   // Fixed cells read the row's background via --breeze-row-bg so they track
   // hover / selected / striped states instead of showing a flat surface that
   // masks the row highlight. Falls back to surface when no state is active.
