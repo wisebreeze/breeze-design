@@ -289,6 +289,12 @@ const useStyles = makeStyles({
     overflow: "hidden",
     position: "relative",
   },
+  // Wraps the header/footer tables so they can be translated to follow the
+  // body's horizontal scroll. overflow:hidden clips the shifted table so the
+  // columns that scrolled out of view don't spill past the frame.
+  scrollSync: {
+    overflow: "hidden",
+  },
   cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
   cornerTopRight: { borderTopRightRadius: breeze.radius.md },
   cornerBottomLeft: { borderBottomLeftRadius: breeze.radius.md },
@@ -1128,6 +1134,10 @@ export function Table<Row extends TableRow<Row>>({
   // non-fixed rows still extend past the fixed column, so rounding would
   // expose their borders through the corner's transparent wedge.
   const [scrollRatio, setScrollRatio] = useState(0);
+  // Horizontal scroll offset in px — mirrored onto the header/footer tables
+  // (which live outside the scroll pane) so they track the body's horizontal
+  // scroll.
+  const [scrollLeft, setScrollLeft] = useState(0);
   const ROW_HEIGHT = 40;
   const visibleCount = virtual && height ? Math.ceil(height / ROW_HEIGHT) + 5 : 0;
   const startIdx = virtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 2) : 0;
@@ -1141,6 +1151,7 @@ export function Table<Row extends TableRow<Row>>({
     if (virtual) setScrollTop(el.scrollTop);
     const max = el.scrollWidth - el.clientWidth;
     setScrollRatio(max > 0 ? el.scrollLeft / max : 0);
+    setScrollLeft(el.scrollLeft);
   }, [virtual]);
 
   // Scrollbar gutter of the body pane, mirrored onto the header/footer wrappers
@@ -1438,6 +1449,7 @@ export function Table<Row extends TableRow<Row>>({
     <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
       {header}
       <div className={styles.scrollWrap}>
+        <div className={styles.scrollSync} style={{ transform: `translateX(${-scrollLeft}px)` }}>
         <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
           <colgroup>
             {draggable && <col style={{ width: "32px" }} />}
@@ -1545,6 +1557,7 @@ export function Table<Row extends TableRow<Row>>({
             ))}
           </thead>
         </table>
+        </div>
 
         <div
           ref={scrollRef}
@@ -1585,6 +1598,7 @@ export function Table<Row extends TableRow<Row>>({
         </div>
 
         {(summary || footer) && (
+        <div className={styles.scrollSync} style={{ transform: `translateX(${-scrollLeft}px)` }}>
         <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
           <colgroup>
             {draggable && <col style={{ width: "32px" }} />}
@@ -1636,6 +1650,7 @@ export function Table<Row extends TableRow<Row>>({
             </tfoot>
           )}
         </table>
+        </div>
         )}
       </div>
 
