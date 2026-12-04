@@ -144,9 +144,12 @@ const useStyles = makeStyles({
     animationDuration: "200ms",
   },
   overlayClosing: {
+    // Fade the backdrop only, not the image. opacity would propagate to
+    // children (including the fly-back image) and dim it; animating
+    // backgroundColor keeps the image fully opaque during close.
     animationName: {
-      from: { opacity: "1" },
-      to: { opacity: "0" },
+      from: { backgroundColor: "rgba(0, 0, 0, 0.88)" },
+      to: { backgroundColor: "rgba(0, 0, 0, 0)" },
     },
     animationDuration: "200ms",
     animationFillMode: "forwards",
