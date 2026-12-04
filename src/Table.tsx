@@ -332,8 +332,8 @@ const useStyles = makeStyles({
   thSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   thMedium: { padding: "10px 12px", fontSize: breeze.text.xs },
   thLarge: { padding: "14px 16px", fontSize: breeze.text.sm },
-  thFixedLeft: { position: "sticky", zIndex: "4" },
-  thFixedRight: { position: "sticky", zIndex: "4" },
+  thFixedLeft: { position: "sticky", zIndex: "4", borderRight: `1px solid ${breeze.color.stroke}` },
+  thFixedRight: { position: "sticky", zIndex: "4", borderLeft: `1px solid ${breeze.color.stroke}` },
   thSortable: { cursor: "pointer" },
   thContent: {
     display: "inline-flex",
@@ -548,8 +548,8 @@ const useStyles = makeStyles({
   // stack above body cells when both axes are frozen. Reusing tdFixedLeft
   // would drop them to zIndex 2 (below the header) because its rule wins the
   // cascade over summaryTd.
-  summaryFixedLeft: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
-  summaryFixedRight: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
+  summaryFixedLeft: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})`, borderRight: `1px solid ${breeze.color.stroke}` },
+  summaryFixedRight: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})`, borderLeft: `1px solid ${breeze.color.stroke}` },
   footerTd: {
     backgroundColor: breeze.color.surface2,
     padding: "10px 12px",
