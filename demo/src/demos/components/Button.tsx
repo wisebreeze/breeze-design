@@ -1,4 +1,4 @@
-import { Button } from "@breeze-design/react";
+import { Button, ButtonGroup } from "@breeze-design/react";
 import { AddRegular, SearchRegular, DeleteRegular, ArrowDownloadRegular } from "@fluentui/react-icons";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -42,6 +42,30 @@ export default function ButtonDemo() {
         <h2 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: 600 }}>States</h2>
         <Row label="disabled"><Button disabled>Disabled</Button></Row>
         <Row label="loading"><Button loading>Loading</Button></Row>
+      </section>
+
+      <section style={{ background: "var(--breeze-surface)", border: "1px solid var(--breeze-stroke)", borderRadius: "12px", padding: "24px", marginTop: "24px" }}>
+        <h2 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: 600 }}>ButtonGroup</h2>
+        <Row label="horizontal">
+          <ButtonGroup>
+            <Button>One</Button>
+            <Button>Two</Button>
+            <Button>Three</Button>
+          </ButtonGroup>
+        </Row>
+        <Row label="primary">
+          <ButtonGroup variant="primary" size="sm">
+            <Button>Save</Button>
+            <Button>Cancel</Button>
+          </ButtonGroup>
+        </Row>
+        <Row label="vertical">
+          <ButtonGroup vertical>
+            <Button>Top</Button>
+            <Button>Middle</Button>
+            <Button>Bottom</Button>
+          </ButtonGroup>
+        </Row>
       </section>
     </div>
   );

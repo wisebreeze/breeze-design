@@ -22,8 +22,8 @@ export {
   useBreezeWindowSize,
   BREEZE_BREAKPOINTS,
 } from "./Provider";
-export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps } from "./Button";
-export { Button } from "./Button";
+export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, ButtonGroupProps } from "./Button";
+export { Button, ButtonGroup } from "./Button";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
 export type { TagVariant, TagProps } from "./Tag";

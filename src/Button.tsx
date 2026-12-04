@@ -26,8 +26,13 @@
  */
 
 import {
+  Children,
+  cloneElement,
   forwardRef,
+  isValidElement,
   type ButtonHTMLAttributes,
+  type CSSProperties,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { makeStyles } from "@griffel/react";
@@ -357,3 +362,97 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     );
   },
 );
+
+// ── ButtonGroup ──────────────────────────────────────────────────────
+
+/**
+ * BreezeButtonGroup — lay out multiple Buttons in a connected row.
+ *
+ * Adjacent buttons share their borders (the inner border between two
+ * buttons collapses to 1px) and only the group's outer corners round off.
+ * Pass `vertical` to stack them instead.
+ *
+ *   - size: applies to every button in the group.
+ *   - variant: applies to every button (each button can still override).
+ *   - vertical: stack vertically; corners round on top/bottom.
+ *
+ * Usage:
+ *   <ButtonGroup>
+ *     <Button>One</Button>
+ *     <Button>Two</Button>
+ *     <Button>Three</Button>
+ *   </ButtonGroup>
+ *
+ *   <ButtonGroup variant="primary" size="sm">
+ *     <Button>Save</Button>
+ *     <Button>Cancel</Button>
+ *   </ButtonGroup>
+ */
+
+export interface ButtonGroupProps {
+  children: ReactNode;
+  /** Size preset applied to every button. */
+  size?: ButtonSize;
+  /** Default variant for buttons that don't set their own. */
+  variant?: ButtonVariant;
+  /** Stack vertically instead of horizontally. */
+  vertical?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const groupStyles = makeStyles({
+  group: {
+    display: "inline-flex",
+    // Collapse inner borders: negative margin pulls buttons together so the
+    // adjacent 1px borders overlap into a single 1px line.
+    // The first/last button keep their outer radius; middle buttons go square.
+  },
+  groupVertical: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+});
+
+export function ButtonGroup({
+  children,
+  size,
+  variant,
+  vertical = false,
+  className,
+  style,
+}: ButtonGroupProps) {
+  const styles = groupStyles();
+  const arr = Children.toArray(children).filter(isValidElement);
+
+  return (
+    <div
+      className={[styles.group, vertical && styles.groupVertical, className]
+        .filter(Boolean)
+        .join(" ")}
+      style={style}
+    >
+      {arr.map((child, i) => {
+        const isFirst = i === 0;
+        const isLast = i === arr.length - 1;
+        // Round only the outer corners; inner corners are square so buttons
+        // join seamlessly. Vertical groups round top/bottom instead of left/right.
+        const radius = vertical
+          ? `${isFirst ? "var(--breeze-radius-sm)" : "0"} 0 0 ${isLast ? "var(--breeze-radius-sm)" : "0"}`
+          : `0 ${isLast ? "var(--breeze-radius-sm)" : "0"} ${isLast ? "var(--breeze-radius-sm)" : "0"} 0`;
+        const margin = vertical
+          ? `${isFirst ? "0" : "-1px"} 0 0 0`
+          : `0 ${isLast ? "0" : "-1px"} 0 0`;
+        return cloneElement(child as ReactElement<ButtonProps>, {
+          size: size ?? (child as ReactElement<ButtonProps>).props.size,
+          variant: variant ?? (child as ReactElement<ButtonProps>).props.variant,
+          style: {
+            borderRadius: radius,
+            margin,
+            ...(child as ReactElement<ButtonProps>).props.style,
+          },
+        });
+      })}
+    </div>
+  );
+}
