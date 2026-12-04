@@ -698,13 +698,18 @@ function PreviewOverlay() {
         </button>
         <div className={styles.toolDivider} />
         <button className={styles.toolBtn} onClick={reset} aria-label="Reset">
-          <span style={{ fontSize: "14px" }}>⟲</span>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M5.5 6.5a6 6 0 1 0 1.8-1.3l.5 1.4A4.5 4.5 0 1 1 6.6 8H9a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5V4.5a.5.5 0 0 1 1 0V7z" />
+          </svg>
         </button>
         {current.downloadable && (
           <>
             <div className={styles.toolDivider} />
             <button className={styles.toolBtn} onClick={download} aria-label="Download">
-              <span style={{ fontSize: "14px" }}>↓</span>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M9.5 3v8.8L6.1 8.4a.5.5 0 0 0-.7.7l4.3 4.3a.5.5 0 0 0 .7 0l4.3-4.3a.5.5 0 0 0-.7-.7l-3.4 3.4V3a.5.5 0 0 0-1 0z" />
+                <path d="M4 15.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5z" />
+              </svg>
             </button>
           </>
         )}
