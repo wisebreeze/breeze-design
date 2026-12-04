@@ -515,10 +515,11 @@ export function Image({
     && getGroup(resolvedGroup)[previewState.index]?.id === idRef.current;
 
   // Whether we're in the "generating" phase: progress is set, not yet
-  // complete, and the image hasn't loaded. In this state we show the
-  // placeholder / loading indicator instead of the <img>.
+  // complete, and the image hasn't loaded. Also true when src is empty
+  // (AI image URL not available yet) — prevents onError from firing on
+  // the empty src and showing the error state.
   const generating = progress !== undefined && progress < 100 && !loaded;
-  const showLoading = !loaded && !error && !generating;
+  const showLoading = !loaded && !error && !generating && !!src;
 
   // Circular progress ring (SVG).
   const R = 26;
@@ -585,12 +586,12 @@ export function Image({
         </div>
       )}
       <img
-        src={src}
+        src={generating ? undefined : src}
         alt={alt}
         className={styles.thumbImg}
         style={{ opacity: loaded && !generating && !isPreviewSource ? 1 : 0 }}
         onLoad={() => setLoaded(true)}
-        onError={() => setError(true)}
+        onError={() => { if (src) setError(true); }}
         draggable={false}
       />
       {/* Bottom progress bar (shown in both generating + loading states

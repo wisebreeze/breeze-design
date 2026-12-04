@@ -162,14 +162,14 @@ export default function ImageDemo() {
         </div>
       </Section>
 
-      <Section title="AI generation placeholder" hint="progress < 100 shows a placeholder until the image is ready. Try different loading types.">
+      <Section title="AI generation placeholder" hint="The image URL isn't available until generation completes. progress < 100 shows the placeholder; at 100 the real src loads.">
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "flex-start" }}>
-          <Image src={SAMPLE[0]} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={SAMPLE[1]} alt="Text" loading="text" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={SAMPLE[2]} alt="Skeleton" loading="skeleton" progress={aiProgress} width={200} height={200} borderRadius="8px" />
-          <Image src={SAMPLE[3]} alt="Progress bar" loading="progress" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={aiProgress >= 100 ? SAMPLE[0] : ""} alt="Circular" loading="circular" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={aiProgress >= 100 ? SAMPLE[1] : ""} alt="Text" loading="text" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={aiProgress >= 100 ? SAMPLE[2] : ""} alt="Skeleton" loading="skeleton" progress={aiProgress} width={200} height={200} borderRadius="8px" />
+          <Image src={aiProgress >= 100 ? SAMPLE[3] : ""} alt="Progress bar" loading="progress" progress={aiProgress} width={200} height={200} borderRadius="8px" />
           <Image
-            src={SAMPLE[0]}
+            src={aiProgress >= 100 ? SAMPLE[0] : ""}
             alt="Custom placeholder"
             loading="circular"
             progress={aiProgress}
