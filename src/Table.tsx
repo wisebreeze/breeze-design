@@ -19,7 +19,7 @@
  *     expanded rows indent under their parent
  *   - Sticky header and/or footer, and sticky left/right columns
  *   - Editable cells: a column with `editable` renders an Input on
- *     double-click; Enter / blur commits, Escape cancels
+ *     single-click; Enter / blur commits, Escape cancels
  *   - Nested tables: a row with `expandable` content renders a sub-row
  *     that can host another Table (or any node)
  *   - Row drag-and-drop reordering through the shared <DndProvider>
@@ -1313,7 +1313,7 @@ export function Table<Row extends TableRow<Row>>({
             ...(col.ellipsis ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {}),
             ...fixedStyle,
           }}
-          onDoubleClick={col.editable ? () => setEditing({ key, colKey: col.key }) : undefined}
+          onClick={col.editable ? () => setEditing({ key, colKey: col.key }) : undefined}
           rowSpan={cellRowSpan && cellRowSpan > 1 ? cellRowSpan : undefined}
           colSpan={cellColSpan > 1 ? cellColSpan : undefined}
         >
