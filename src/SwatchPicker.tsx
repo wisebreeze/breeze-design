@@ -65,7 +65,7 @@ const useStyles = makeStyles({
     borderRadius: breeze.radius.sm,
     cursor: "pointer",
     border: "none",
-    transitionProperty: "transform, outline-color",
+    transitionProperty: "transform, outline-color, width, height",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
     padding: "0",
