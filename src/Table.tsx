@@ -418,6 +418,10 @@ const useStyles = makeStyles({
   tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
+  // Leading icon cells (drag handle / checkbox / expand toggle): zero out
+  // the horizontal padding so textAlign:center actually centres the icon
+  // instead of fighting 12px of left+right padding inside a 32-40px cell.
+  tdCenter: { paddingInline: "0", textAlign: "center" },
   // Fixed cells read the row's background via --breeze-row-bg so they track
   // hover / selected / striped states instead of showing a flat surface that
   // masks the row highlight. Falls back to surface when no state is active.
@@ -1179,7 +1183,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px", textAlign: "center" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -1193,7 +1197,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !summary && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !summary && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -1207,7 +1211,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, tdSizeClass, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !summary && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px", textAlign: "center" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !summary && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -1341,8 +1345,8 @@ export function Table<Row extends TableRow<Row>>({
                 )}
                 {rowIdx === 0 && selection && (
                   <th
-                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass, !draggable && styles.cornerTopLeft].filter(Boolean).join(" ")}
-                    style={{ width: "40px", textAlign: "center" }}
+                    className={[styles.th, stickyHeader && styles.thSticky, thSizeClass, styles.tdCenter, !draggable && styles.cornerTopLeft].filter(Boolean).join(" ")}
+                    style={{ width: "40px" }}
                     rowSpan={maxHeaderDepth + 1}
                   >
                     {selection === "checkbox" ? (
