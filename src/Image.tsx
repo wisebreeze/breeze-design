@@ -178,6 +178,15 @@ const useStyles = makeStyles({
     cursor: "grabbing",
     transitionDuration: "0ms",
   },
+  // Chrome controls (close / arrows / counter / caption / toolbar) fade in
+  // shortly after the image lands and fade out while it flies back.
+  chromeFade: {
+    opacity: 0,
+    transitionProperty: "opacity",
+    transitionDuration: "180ms",
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  chromeShown: { opacity: 1 },
   closeBtn: {
     position: "absolute",
     top: "16px",
@@ -236,9 +245,8 @@ const useStyles = makeStyles({
     transitionProperty: "opacity",
     transitionDuration: breeze.duration.fast,
   },
-  // Fade out the chrome (close btn / arrows / toolbar) on close while
-  // the image stays opaque and flies back.
-  chromeClosing: { opacity: "0" },
+  // Fade the chrome out on close while the image stays opaque and flies back.
+  chromeHidden: { opacity: "0" },
   toolBtn: {
     display: "flex",
     alignItems: "center",
@@ -263,6 +271,7 @@ const useStyles = makeStyles({
   },
   caption: {
     position: "absolute",
+    pointerEvents: "none",
     bottom: "76px",
     left: "50%",
     transform: "translateX(-50%)",
@@ -468,6 +477,9 @@ function PreviewOverlay() {
   // transition on .img plays the fly-in.
   const [flyIn, setFlyIn] = useState<string | null>(null);
   const flyInTimer = useRef<number | undefined>(undefined);
+  const chromeTimer = useRef<number | undefined>(undefined);
+  // Chrome fades in once the image has landed (flyIn cleared + one beat).
+  const [chromeVisible, setChromeVisible] = useState(false);
   const closeTimer = useRef<number | undefined>(undefined);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -475,6 +487,7 @@ function PreviewOverlay() {
   useEffect(() => {
     return () => {
       if (closeTimer.current !== undefined) window.clearTimeout(closeTimer.current);
+      if (chromeTimer.current !== undefined) window.clearTimeout(chromeTimer.current);
     };
   }, []);
 
@@ -489,6 +502,21 @@ function PreviewOverlay() {
     setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
     setImgError(false);
   }, [previewState.group, previewState.index]);
+
+  // Hide the chrome whenever the image starts flying in, and show it once the
+  // 250ms fly-in transition has finished (flyIn back to null).
+  useEffect(() => {
+    if (flyIn) {
+      setChromeVisible(false);
+      if (chromeTimer.current !== undefined) window.clearTimeout(chromeTimer.current);
+      return;
+    }
+    if (!previewState.visible) return;
+    chromeTimer.current = window.setTimeout(() => setChromeVisible(true), 60);
+    return () => {
+      if (chromeTimer.current !== undefined) window.clearTimeout(chromeTimer.current);
+    };
+  }, [flyIn, previewState.visible, previewState.group, previewState.index]);
 
   const list = getGroup(previewState.group);
   const current = list[previewState.index];
@@ -713,7 +741,7 @@ function PreviewOverlay() {
       }}
     >
       <button
-        className={[styles.closeBtn, closing ? styles.chromeClosing : ""].join(" ")}
+        className={[styles.closeBtn, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}
         onClick={(e) => {
           e.stopPropagation();
           requestClose();
@@ -725,9 +753,9 @@ function PreviewOverlay() {
 
       {list.length > 1 && (
         <>
-          <div className={styles.counter}>{previewState.index + 1} / {list.length}</div>
+          <div className={[styles.counter, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}>{previewState.index + 1} / {list.length}</div>
           <button
-            className={[styles.arrow, styles.arrowLeft, closing ? styles.chromeClosing : ""].join(" ")}
+            className={[styles.arrow, styles.arrowLeft, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}
             onClick={(e) => {
               e.stopPropagation();
               goPrev();
@@ -739,7 +767,7 @@ function PreviewOverlay() {
             <ChevronLeftRegular />
           </button>
           <button
-            className={[styles.arrow, styles.arrowRight, closing ? styles.chromeClosing : ""].join(" ")}
+            className={[styles.arrow, styles.arrowRight, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}
             onClick={(e) => {
               e.stopPropagation();
               goNext();
@@ -783,10 +811,10 @@ function PreviewOverlay() {
       </div>
 
       {current.caption && (
-        <div className={styles.caption}>{current.caption}</div>
+        <div className={[styles.caption, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}>{current.caption}</div>
       )}
 
-      <div className={[styles.toolbar, closing ? styles.chromeClosing : ""].join(" ")} onClick={(e) => e.stopPropagation()}>
+      <div className={[styles.toolbar, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")} onClick={(e) => e.stopPropagation()}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M3 9.5h14a.5.5 0 0 1 0 1H3a.5.5 0 0 1 0-1" />
