@@ -27,6 +27,8 @@ import Dialog from "./demos/components/Dialog";
 import Divider from "./demos/components/Divider";
 import Dropdown from "./demos/components/Dropdown";
 import Fab from "./demos/components/Fab";
+import SpaceDemo from "./demos/components/Space";
+import MasonryDemo from "./demos/components/Masonry";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
@@ -138,6 +140,8 @@ const demos: DemoEntry[] = [
   { path: "/tree", title: "Tree", icon: "🌳" },
   { path: "/list", title: "List", icon: "📋" },
   { path: "/toast", title: "Toast", icon: "🍞" },
+  { path: "/space", title: "Space", icon: "␣" },
+  { path: "/masonry", title: "Masonry", icon: "🧱" },
 ];
 
 function Home() {
@@ -262,6 +266,8 @@ export default function App() {
           <Route path="/tree" element={<Tree />} />
           <Route path="/list" element={<ListDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
+          <Route path="/space" element={<SpaceDemo />} />
+          <Route path="/masonry" element={<MasonryDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
