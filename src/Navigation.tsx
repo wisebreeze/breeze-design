@@ -285,6 +285,19 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
   // Collapsed rail: hover pops a flyout with the children.
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
+  // Shared close timer so moving the pointer from the nav item to the flyout
+  // (crossing the gap between them) doesn't dismiss the flyout mid-transition.
+  const closeTimer = useRef<number | undefined>(undefined);
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current != null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+  }, []);
+  const scheduleClose = useCallback(() => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setFlyoutPos(null), 150);
+  }, [cancelClose]);
 
   const showFlyout = collapsed && hasChildren && flyoutPos;
 
@@ -296,6 +309,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
   const handleMouseEnter = () => {
     if (!collapsed || !hasChildren) return;
+    cancelClose();
     const el = itemRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -303,7 +317,7 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
   };
 
   const handleMouseLeave = () => {
-    if (collapsed && hasChildren) setFlyoutPos(null);
+    if (collapsed && hasChildren) scheduleClose();
   };
 
   const itemClasses = [
@@ -354,7 +368,12 @@ function NavNode({ item, level, selected, open, collapsed, onToggle, onSelect }:
 
       {/* Collapsed flyout */}
       {showFlyout && createPortal(
-        <div className={styles.flyout} style={{ top: flyoutPos!.top, left: flyoutPos!.left }} onMouseLeave={handleMouseLeave}>
+        <div
+          className={styles.flyout}
+          style={{ top: flyoutPos!.top, left: flyoutPos!.left }}
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+        >
           <div className={styles.flyoutLabel}>{item.label}</div>
           {item.children!.map((child) => (
             <NavNode
