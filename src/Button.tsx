@@ -410,16 +410,17 @@ const groupStyles = makeStyles({
     alignItems: "stretch",
   },
   // Hover-only divider: the inner edge lights up in the brand colour only
-  // while the pointer is over that button. The base border stays as-is so
-  // the group reads as a single connected bar at rest.
+  // while the pointer is over that button. Use an inset box-shadow so it
+  // sits on top of the button's own border/background regardless of variant
+  // (primary buttons have no border, so a plain borderLeft wouldn't show).
   groupItemHorizontal: {
     ":hover": {
-      borderLeft: `1px solid var(--breeze-group-divider, transparent)`,
+      boxShadow: `inset 1px 0 0 0 var(--breeze-group-divider, transparent)`,
     },
   },
   groupItemVertical: {
     ":hover": {
-      borderTop: `1px solid var(--breeze-group-divider, transparent)`,
+      boxShadow: `inset 0 1px 0 0 var(--breeze-group-divider, transparent)`,
     },
   },
 });
