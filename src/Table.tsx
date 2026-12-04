@@ -289,11 +289,15 @@ const useStyles = makeStyles({
     overflow: "hidden",
     position: "relative",
   },
-  // Wraps the header/footer tables so they can be translated to follow the
-  // body's horizontal scroll. overflow:hidden clips the shifted table so the
-  // columns that scrolled out of view don't spill past the frame.
+  // Wraps the header/footer tables so they scroll horizontally in sync with
+  // the body. overflow-x:auto makes each its own scroll container (so sticky
+  // fixed columns work inside it); the scrollbar is hidden because the body's
+  // bar is the single source of truth for horizontal scrolling.
   scrollSync: {
-    overflow: "hidden",
+    overflowX: "auto",
+    overflowY: "hidden",
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
   },
   cornerTopLeft: { borderTopLeftRadius: breeze.radius.md },
   cornerTopRight: { borderTopRightRadius: breeze.radius.md },
@@ -1138,6 +1142,14 @@ export function Table<Row extends TableRow<Row>>({
   // (which live outside the scroll pane) so they track the body's horizontal
   // scroll.
   const [scrollLeft, setScrollLeft] = useState(0);
+  // Refs to the header/footer scroll containers — their scrollLeft is synced
+  // to the body's so all three panes scroll in lockstep horizontally. Sticky
+  // fixed columns work inside each pane because each is its own scroll
+  // container (transform:translateX would break sticky by establishing a new
+  // containing block).
+  const headerScrollRef = useRef<HTMLDivElement>(null);
+  const summaryScrollRef = useRef<HTMLDivElement>(null);
+  const syncing = useRef(false);
   const ROW_HEIGHT = 40;
   const visibleCount = virtual && height ? Math.ceil(height / ROW_HEIGHT) + 5 : 0;
   const startIdx = virtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 2) : 0;
@@ -1152,7 +1164,25 @@ export function Table<Row extends TableRow<Row>>({
     const max = el.scrollWidth - el.clientWidth;
     setScrollRatio(max > 0 ? el.scrollLeft / max : 0);
     setScrollLeft(el.scrollLeft);
+    // Sync header/footer scroll panes. Guard against feedback loops.
+    if (!syncing.current) {
+      syncing.current = true;
+      if (headerScrollRef.current) headerScrollRef.current.scrollLeft = el.scrollLeft;
+      if (summaryScrollRef.current) summaryScrollRef.current.scrollLeft = el.scrollLeft;
+      syncing.current = false;
+    }
   }, [virtual]);
+
+  // When the user scrolls the header/footer pane directly, sync back to body.
+  const syncFromHeader = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLDivElement;
+    if (syncing.current) return;
+    syncing.current = true;
+    if (scrollRef.current) scrollRef.current.scrollLeft = el.scrollLeft;
+    const target = el === headerScrollRef.current ? summaryScrollRef.current : headerScrollRef.current;
+    if (target) target.scrollLeft = el.scrollLeft;
+    syncing.current = false;
+  }, []);
 
   // Scrollbar gutter of the body pane, mirrored onto the header/footer wrappers
   // so their columns line up with the (narrower) rows.
@@ -1449,7 +1479,11 @@ export function Table<Row extends TableRow<Row>>({
     <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
       {header}
       <div className={styles.scrollWrap}>
-        <div className={styles.scrollSync} style={{ transform: `translateX(${-scrollLeft}px)` }}>
+        <div
+          ref={headerScrollRef}
+          className={styles.scrollSync}
+          onScroll={syncFromHeader}
+        >
         <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
           <colgroup>
             {draggable && <col style={{ width: "32px" }} />}
@@ -1598,7 +1632,11 @@ export function Table<Row extends TableRow<Row>>({
         </div>
 
         {(summary || footer) && (
-        <div className={styles.scrollSync} style={{ transform: `translateX(${-scrollLeft}px)` }}>
+        <div
+          ref={summaryScrollRef}
+          className={styles.scrollSync}
+          onScroll={syncFromHeader}
+        >
         <table className={styles.tableHead} style={gutter ? { paddingRight: `${gutter}px` } : undefined}>
           <colgroup>
             {draggable && <col style={{ width: "32px" }} />}
