@@ -743,6 +743,13 @@ function PreviewOverlay() {
     a.click();
   };
 
+  // Chrome fades in/out through inline styles. Class-based opacity loses to
+  // the arrows' disabled-opacity inline style, so keep both in one place.
+  const chromeStyle = (dimmed = false): CSSProperties => ({
+    opacity: chromeVisible && !closing ? (dimmed ? 0.3 : 1) : 0,
+    transition: `opacity 180ms ${breeze.ease.standard}`,
+  });
+
   if (!previewState.visible || !current) return null;
 
   const imgTransform = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale}) rotate(${transform.rotate}deg) scaleX(${transform.flipH ? -1 : 1}) scaleY(${transform.flipV ? -1 : 1})`;
@@ -762,13 +769,14 @@ function PreviewOverlay() {
           requestClose();
         }}
         aria-label="Close"
+        style={chromeStyle()}
       >
         <DismissRegular />
       </button>
 
       {list.length > 1 && (
         <>
-          <div className={[styles.counter, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}>{previewState.index + 1} / {list.length}</div>
+          <div className={[styles.counter, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")} style={chromeStyle()}>{previewState.index + 1} / {list.length}</div>
           <button
             className={[styles.arrow, styles.arrowLeft, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}
             onClick={(e) => {
@@ -776,7 +784,7 @@ function PreviewOverlay() {
               goPrev();
             }}
             disabled={!hasPrev}
-            style={{ opacity: hasPrev ? 1 : 0.3, cursor: hasPrev ? "pointer" : "not-allowed" }}
+            style={{ ...chromeStyle(!hasPrev), cursor: hasPrev ? "pointer" : "not-allowed" }}
             aria-label="Previous"
           >
             <ChevronLeftRegular />
@@ -788,7 +796,7 @@ function PreviewOverlay() {
               goNext();
             }}
             disabled={!hasNext}
-            style={{ opacity: hasNext ? 1 : 0.3, cursor: hasNext ? "pointer" : "not-allowed" }}
+            style={{ ...chromeStyle(!hasNext), cursor: hasNext ? "pointer" : "not-allowed" }}
             aria-label="Next"
           >
             <ChevronRightRegular />
@@ -826,10 +834,10 @@ function PreviewOverlay() {
       </div>
 
       {current.caption && (
-        <div className={[styles.caption, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")}>{current.caption}</div>
+        <div className={[styles.caption, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")} style={chromeStyle()}>{current.caption}</div>
       )}
 
-      <div className={[styles.toolbar, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")} onClick={(e) => e.stopPropagation()}>
+      <div className={[styles.toolbar, styles.chromeFade, chromeVisible && !closing ? styles.chromeShown : styles.chromeHidden].join(" ")} style={chromeStyle()} onClick={(e) => e.stopPropagation()}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M3 9.5h14a.5.5 0 0 1 0 1H3a.5.5 0 0 1 0-1" />
