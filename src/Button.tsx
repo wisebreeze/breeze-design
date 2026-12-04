@@ -420,14 +420,35 @@ const groupStyles = makeStyles({
     ":hover": { zIndex: "1" },
   },
   // Borderless variants (primary/text/link) have a transparent border, so
-  // draw both inner edges with inset shadows. Bordered buttons use their own
-  // hover border — adding a shadow there doubled the left edge to 2px.
-  groupItemBorderlessHorizontal: {
+  // draw the inner divider with inset shadows. Only the *inner* edge gets a
+  // shadow — first/last items keep their outer edge clean. Bordered buttons
+  // use their own hover border; adding a shadow there doubled the edge to 2px.
+  groupItemBorderlessFirstHorizontal: {
+    ":hover": {
+      boxShadow: `inset -1px 0 0 0 var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemBorderlessLastHorizontal: {
+    ":hover": {
+      boxShadow: `inset 1px 0 0 0 var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemBorderlessMiddleHorizontal: {
     ":hover": {
       boxShadow: `inset 1px 0 0 0 var(--breeze-group-divider, transparent), inset -1px 0 0 0 var(--breeze-group-divider, transparent)`,
     },
   },
-  groupItemBorderlessVertical: {
+  groupItemBorderlessFirstVertical: {
+    ":hover": {
+      boxShadow: `inset 0 -1px 0 0 var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemBorderlessLastVertical: {
+    ":hover": {
+      boxShadow: `inset 0 1px 0 0 var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemBorderlessMiddleVertical: {
     ":hover": {
       boxShadow: `inset 0 1px 0 0 var(--breeze-group-divider, transparent), inset 0 -1px 0 0 var(--breeze-group-divider, transparent)`,
     },
@@ -463,7 +484,9 @@ export function ButtonGroup({
           ? `${isFirst ? "0" : "-1px"} 0 0 0`
           : `0 ${isLast ? "0" : "-1px"} 0 0`;
         const effectiveVariant = (child as ReactElement<ButtonProps>).props.variant ?? variant ?? "default";
-        const borderless = effectiveVariant === "primary" || effectiveVariant === "text" || effectiveVariant === "link";
+        const borderless = arr.length > 1 && (
+          effectiveVariant === "primary" || effectiveVariant === "text" || effectiveVariant === "link"
+        );
 
         return cloneElement(child as ReactElement<ButtonProps>, {
           size: size ?? (child as ReactElement<ButtonProps>).props.size,
@@ -480,7 +503,13 @@ export function ButtonGroup({
             (child as ReactElement<ButtonProps>).props.className,
             vertical ? styles.groupItemVertical : styles.groupItemHorizontal,
             borderless
-              ? (vertical ? styles.groupItemBorderlessVertical : styles.groupItemBorderlessHorizontal)
+              ? (vertical
+                ? (isFirst ? styles.groupItemBorderlessFirstVertical
+                  : isLast ? styles.groupItemBorderlessLastVertical
+                  : styles.groupItemBorderlessMiddleVertical)
+                : (isFirst ? styles.groupItemBorderlessFirstHorizontal
+                  : isLast ? styles.groupItemBorderlessLastHorizontal
+                  : styles.groupItemBorderlessMiddleHorizontal))
               : "",
           ].filter(Boolean).join(" "),
         });
