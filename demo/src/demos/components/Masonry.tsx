@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Masonry, Button, type MasonryGap } from "@breeze-design/react";
 
 interface Post {
@@ -25,6 +25,9 @@ export default function MasonryDemo() {
   const [gap, setGap] = useState<MasonryGap>("md");
   const [nextId, setNextId] = useState(8);
   const [virtual, setVirtual] = useState(false);
+  // Stays above every generated id so appended posts never collide with the
+  // initial 0..499 range (duplicate ids break the masonry keying).
+  const nextBigId = useRef(500);
 
   // Large dataset for the virtual-scroll demo.
   const [bigPosts, setBigPosts] = useState<Post[]>(() => Array.from({ length: 500 }, (_, i) => makePost(i)));
@@ -97,7 +100,17 @@ export default function MasonryDemo() {
         <Button size="sm" variant={virtual ? "primary" : "default"} onClick={() => setVirtual((v) => !v)}>
           {virtual ? "Virtual: on" : "Virtual: off"}
         </Button>
-        <Button size="sm" variant="default" onClick={() => setBigPosts((prev) => [...prev, ...Array.from({ length: 50 }, (_, i) => makePost(prev.length + i))])}>
+        <Button
+          size="sm"
+          variant="default"
+          onClick={() =>
+            setBigPosts((prev) => {
+              const base = nextBigId.current;
+              nextBigId.current += 50;
+              return [...prev, ...Array.from({ length: 50 }, (_, i) => makePost(base + i))];
+            })
+          }
+        >
           +50 more
         </Button>
         <span style={{ fontSize: "13px", color: "var(--breeze-text-2)" }}>{bigPosts.length} items</span>
@@ -107,7 +120,7 @@ export default function MasonryDemo() {
         itemKey={(p) => p.id}
         gap={gap}
         virtual={virtual}
-        height={560}
+        height={420}
         estimatedItemHeight={220}
         renderItem={(p) => (
           <div style={cardStyle(p)}>

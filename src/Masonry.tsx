@@ -106,7 +106,11 @@ const useStyles = makeStyles({
     position: "relative",
     width: "100%",
   },
+  // A fixed-height viewport inside the page: it scrolls its own content and
+  // never stretches past the height it was given (or the window).
   scrollRoot: {
+    maxWidth: "100%",
+    boxSizing: "border-box",
     overflowY: "auto",
     // Thin translucent scrollbar, matching the rest of the system.
     scrollbarWidth: "thin",
@@ -244,6 +248,9 @@ export function Masonry<T>({
       });
     }
 
+    // Last occurrence wins, so the rendering map must match: every key resolves
+    // to exactly one slot (duplicate keys would otherwise stack two live items
+    // on one position and leave the older DOM behind).
     layoutCache.current = { positions: next, colHeights, dataLen: data.length, sig };
     setPositions(next);
     const th = Math.max(0, ...colHeights) - gapPx;
@@ -343,6 +350,11 @@ export function Masonry<T>({
 
   const memoData = useMemo(() => data, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Width a single item receives, mirrored onto not-yet-measured placeholders.
+  const innerWidth = containerWidth > 0 && colCount > 1
+    ? (containerWidth - gapPx * (colCount - 1)) / colCount
+    : containerWidth;
+
   const rootStyle: CSSProperties = isVirtual
     ? { height: `${height}px`, overflowY: "auto" }
     : {};
@@ -370,7 +382,7 @@ export function Masonry<T>({
                   ref={setItemRef(key)}
                   data-masonry-key={key}
                   className={styles.item}
-                  style={{ visibility: "hidden" }}
+                  style={innerWidth ? { visibility: "hidden", width: `${innerWidth}px` } : { visibility: "hidden" }}
                 >
                   {renderItem(item, index)}
                 </div>
@@ -404,7 +416,7 @@ export function Masonry<T>({
                 ref={setItemRef(key)}
                 data-masonry-key={key}
                 className={styles.item}
-                style={{ visibility: "hidden" }}
+                style={innerWidth ? { visibility: "hidden", width: `${innerWidth}px` } : { visibility: "hidden" }}
               >
                 {renderItem(item, index)}
               </div>
