@@ -1325,7 +1325,7 @@ export function Table<Row extends TableRow<Row>>({
                   const cornerTopLeft =
                     rowIdx === 0 && firstCol && leadingCount === 0;
                   const cornerTopRight =
-                    rowIdx === maxHeaderDepth && lastCol;
+                    rowIdx === 0 && lastCol;
                   const thClasses = [
                     styles.th,
                     stickyHeader && styles.thSticky,
