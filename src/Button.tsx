@@ -404,13 +404,23 @@ export interface ButtonGroupProps {
 const groupStyles = makeStyles({
   group: {
     display: "inline-flex",
-    // Collapse inner borders: negative margin pulls buttons together so the
-    // adjacent 1px borders overlap into a single 1px line.
-    // The first/last button keep their outer radius; middle buttons go square.
   },
   groupVertical: {
     flexDirection: "column",
     alignItems: "stretch",
+  },
+  // Hover-only divider: the inner edge lights up in the brand colour only
+  // while the pointer is over that button. The base border stays as-is so
+  // the group reads as a single connected bar at rest.
+  groupItemHorizontal: {
+    ":hover": {
+      borderLeft: `1px solid var(--breeze-group-divider, transparent)`,
+    },
+  },
+  groupItemVertical: {
+    ":hover": {
+      borderTop: `1px solid var(--breeze-group-divider, transparent)`,
+    },
   },
 });
 
@@ -436,19 +446,12 @@ export function ButtonGroup({
       {arr.map((child, i) => {
         const isFirst = i === 0;
         const isLast = i === arr.length - 1;
-        // Round only the outer corners; inner corners are square.
         const borderRadius = vertical
           ? `${isFirst ? R : "0"} ${isFirst ? R : "0"} ${isLast ? R : "0"} ${isLast ? R : "0"}`
           : `${isFirst ? R : "0"} ${isLast ? R : "0"} ${isLast ? R : "0"} ${isFirst ? R : "0"}`;
-        // Pull adjacent buttons together so their borders overlap.
         const margin = vertical
           ? `${isFirst ? "0" : "-1px"} 0 0 0`
           : `0 ${isLast ? "0" : "-1px"} 0 0`;
-        // Brand-coloured divider on the inner edge so the join reads as a
-        // deliberate accent line, not a plain gray seam.
-        const dividerStyle = vertical
-          ? isFirst ? {} : { borderTop: `1px solid ${breeze.color.brand}` }
-          : isFirst ? {} : { borderLeft: `1px solid ${breeze.color.brand}` };
 
         return cloneElement(child as ReactElement<ButtonProps>, {
           size: size ?? (child as ReactElement<ButtonProps>).props.size,
@@ -456,9 +459,15 @@ export function ButtonGroup({
           style: {
             borderRadius,
             margin,
-            ...dividerStyle,
+            // CSS variable consumed by the Button's :hover rule below —
+            // the divider only lights up on the hovered button.
+            ["--breeze-group-divider" as string]: breeze.color.brand,
             ...(child as ReactElement<ButtonProps>).props.style,
           },
+          className: [
+            (child as ReactElement<ButtonProps>).props.className,
+            vertical ? styles.groupItemVertical : styles.groupItemHorizontal,
+          ].filter(Boolean).join(" "),
         });
       })}
     </div>
