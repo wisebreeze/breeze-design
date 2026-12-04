@@ -553,15 +553,21 @@ function PreviewOverlay() {
     });
   }, []);
 
-  // Lock body scroll while the preview is open so the wheel doesn't
-  // scroll the page behind the overlay.
+  // Block wheel from scrolling the page behind the overlay, without
+  // touching body overflow (that would hide the scrollbar and shift
+  // the layout). React's onWheel is passive so we attach a non-passive
+  // native listener to the overlay element while the preview is open.
+  const overlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!previewState.visible) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
+    const el = overlayRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
     };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
   }, [previewState.visible]);
 
   // Drag to pan.
@@ -611,17 +617,10 @@ function PreviewOverlay() {
 
   return createPortal(
     <div
+      ref={overlayRef}
       className={[styles.overlay, closing ? styles.overlayClosing : ""].join(" ")}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
-      }}
-      onWheel={(e) => {
-        // Block wheel from scrolling the page behind the overlay when
-        // the cursor is over the backdrop (not over the image).
-        if (e.target === e.currentTarget) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
       }}
     >
       <button
