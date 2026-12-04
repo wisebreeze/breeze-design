@@ -93,6 +93,8 @@ export type { RatingDisplayProps } from "./RatingDisplay";
 export { RatingDisplay } from "./RatingDisplay";
 export type { SwatchSize, SwatchPickerProps } from "./SwatchPicker";
 export { SwatchPicker } from "./SwatchPicker";
+export type { PopconfirmOkType, PopconfirmProps } from "./Popconfirm";
+export { Popconfirm } from "./Popconfirm";
 export type { ChoiceSize, RadioProps } from "./Radio";
 export { Radio } from "./Radio";
 export type { CheckboxProps } from "./Checkbox";

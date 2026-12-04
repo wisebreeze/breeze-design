@@ -32,6 +32,7 @@ import MasonryDemo from "./demos/components/Masonry";
 import NavigationDemo from "./demos/components/Navigation";
 import RatingDisplayDemo from "./demos/components/RatingDisplay";
 import SwatchPickerDemo from "./demos/components/SwatchPicker";
+import PopconfirmDemo from "./demos/components/Popconfirm";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
@@ -148,6 +149,7 @@ const demos: DemoEntry[] = [
   { path: "/navigation", title: "Navigation", icon: "🧭" },
   { path: "/rating-display", title: "RatingDisplay", icon: "⭐" },
   { path: "/swatch-picker", title: "SwatchPicker", icon: "🎨" },
+  { path: "/popconfirm", title: "Popconfirm", icon: "❓" },
 ];
 
 function Home() {
@@ -277,6 +279,7 @@ export default function App() {
           <Route path="/navigation" element={<NavigationDemo />} />
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
           <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
+          <Route path="/popconfirm" element={<PopconfirmDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
