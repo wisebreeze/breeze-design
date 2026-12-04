@@ -52,6 +52,7 @@ import { Empty } from "./Empty";
 import { Input } from "./Input";
 import { Button } from "./Button";
 import { useDndContext, type DndDropInfo } from "./DndProvider";
+import { useAnchoredPanel } from "./useAnchoredPanel";
 import {
   ChevronRightRegular,
   ChevronDownRegular,
@@ -312,8 +313,8 @@ const useStyles = makeStyles({
   },
   filterActive: { color: breeze.color.brand },
   filterDropdown: {
-    position: "absolute",
-    zIndex: "10",
+    position: "fixed",
+    zIndex: "1000002",
     minWidth: "200px",
     backgroundColor: breeze.color.elevated,
     border: `1px solid ${breeze.color.stroke}`,
@@ -659,19 +660,17 @@ function FilterDropdown<Row>({
   const [local, setLocal] = useState<string[]>(selected);
   const [search, setSearch] = useState("");
   const popRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+  // Mirror DatePicker's open sequence: seed a below placement, then flip open.
+  // The hook measures the real panel on the false→true transition and flips it
+  // above the trigger when there's no room below; scroll/resize listeners keep
+  // it attached to the anchor and re-flip as the table scrolls.
+  const [open, setOpen] = useState(false);
+  const { placement, placeInitial } = useAnchoredPanel(anchorRef, popRef, open);
 
-  // useLayoutEffect: measure before paint so the dropdown never flashes at
-  // (0, 0). Re-run on every render so the popup tracks the anchor if the
-  // table reflows (scroll / resize / column resize) while open.
   useLayoutEffect(() => {
-    const cell = anchorRef.current;
-    if (!cell) return;
-    const r = cell.getBoundingClientRect();
-    const popW = 220;
-    const left = Math.min(r.left, window.innerWidth - popW - 8);
-    setPos({ left, top: r.bottom + 4 });
-  });
+    placeInitial();
+    setOpen(true);
+  }, [placeInitial]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -690,9 +689,10 @@ function FilterDropdown<Row>({
     : allOpts;
 
   // Custom dropdown render — the table still owns positioning + close.
+  if (!placement) return null;
   if (col.filterDropdown) {
     return createPortal(
-      <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
+      <div ref={popRef} className={styles.filterDropdown} style={{ left: placement.left, top: placement.top }}>
         {col.filterDropdown({
           selected: local,
           setSelected: setLocal,
@@ -706,7 +706,7 @@ function FilterDropdown<Row>({
   }
 
   return createPortal(
-    <div ref={popRef} className={styles.filterDropdown} style={{ left: pos.left, top: pos.top }}>
+    <div ref={popRef} className={styles.filterDropdown} style={{ left: placement.left, top: placement.top }}>
       <div className={styles.filterHeader}>
         <span>筛选</span>
         <button className={styles.filterCloseBtn} onClick={onClose} aria-label="关闭">
