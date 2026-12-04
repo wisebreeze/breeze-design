@@ -420,9 +420,11 @@ export function Image({
     registerImage(resolvedGroup, entry);
     const listener = () => force((n) => n + 1);
     groupListeners.add(listener);
+    previewListeners.add(listener);
     return () => {
       unregisterImage(resolvedGroup, idRef.current);
       groupListeners.delete(listener);
+      previewListeners.delete(listener);
     };
   }, [src, alt, caption, downloadable, resolvedGroup]);
 
@@ -436,6 +438,11 @@ export function Image({
   }, []);
 
   const handleClick = () => openPreview(resolvedGroup, idRef.current);
+  // Hide the source thumbnail while its preview is open. The flying image
+  // starts exactly on top of it, so leaving it visible shows a duplicate.
+  const isPreviewSource = previewState.visible
+    && previewState.group === resolvedGroup
+    && getGroup(resolvedGroup)[previewState.index]?.id === idRef.current;
 
   return (
     <div
@@ -459,7 +466,7 @@ export function Image({
         src={src}
         alt={alt}
         className={styles.thumbImg}
-        style={{ opacity: loaded ? 1 : 0 }}
+        style={{ opacity: loaded && !isPreviewSource ? 1 : 0 }}
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
         draggable={false}
@@ -566,11 +573,16 @@ function PreviewOverlay() {
     // Starting transform: scale so the image exactly covers the thumbnail
     // (thumbnail crops with cover, preview fits with contain, so natural
     // size can't be used directly), centred on the thumbnail.
-    const fromThumb = (nw: number, nh: number) => {
+    // Use the *rendered* preview rect, not naturalWidth: the img is clamped
+    // by max-width / max-height, so natural dimensions give the wrong scale
+    // and the fly-in starts slightly off the thumbnail.
+    const fromThumb = (ir: DOMRect) => {
       const t = thumbRect();
-      if (!t) return null;
-      const k = Math.max(t.width / nw, t.height / nh);
-      return `translate(${t.left + t.width / 2 - ocx}px, ${t.top + t.height / 2 - ocy}px) scale(${k})`;
+      if (!t || !ir.width || !ir.height) return null;
+      const k = Math.max(t.width / ir.width, t.height / ir.height);
+      const icx = ir.left + ir.width / 2;
+      const icy = ir.top + ir.height / 2;
+      return `translate(${t.left + t.width / 2 - icx}px, ${t.top + t.height / 2 - icy}px) scale(${k})`;
     };
 
     // Hide the image immediately; it only appears once a start transform is
@@ -592,7 +604,7 @@ function PreviewOverlay() {
         flyInTimer.current = window.setTimeout(start, 30);
         return;
       }
-      const t = fromThumb(nw, nh);
+      const t = fromThumb(img.getBoundingClientRect());
       if (!t) {
         // No thumbnail to fly from: just reveal in place.
         setFlyIn(null);
