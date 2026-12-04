@@ -391,14 +391,17 @@ const useStyles = makeStyles({
   tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
-  tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
-  tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: breeze.color.surface },
+  // Fixed cells read the row's background via --breeze-row-bg so they track
+  // hover / selected / striped states instead of showing a flat surface that
+  // masks the row highlight. Falls back to surface when no state is active.
+  tdFixedLeft: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})` },
+  tdFixedRight: { position: "sticky", zIndex: "2", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface})` },
   // Vertical rules between columns plus the outer left edge (cells only ever
   // declare a right border, so the very first cell would otherwise be open).
   tdBordered: { borderRight: `1px solid ${breeze.color.stroke}` },
   tdFirstBordered: { borderLeft: `1px solid ${breeze.color.stroke}` },
-  tdStriped: { backgroundColor: breeze.color.surface2 },
-  tdSelected: { backgroundColor: breeze.color.brandSoft },
+  tdStriped: { backgroundColor: breeze.color.surface2, "--breeze-row-bg": breeze.color.surface2 },
+  tdSelected: { backgroundColor: breeze.color.brandSoft, "--breeze-row-bg": breeze.color.brandSoft },
   tdEditable: { cursor: "text" },
   tdEditing: { padding: "4px 8px" },
   editInput: {
@@ -412,7 +415,7 @@ const useStyles = makeStyles({
     color: breeze.color.text,
   },
 
-  row: { ":hover": { backgroundColor: breeze.color.cardHover } },
+  row: { ":hover": { backgroundColor: breeze.color.cardHover, "--breeze-row-bg": breeze.color.cardHover } },
   rowDragging: { opacity: "0.5" },
   rowDropTarget: { boxShadow: `inset 0 2px 0 0 ${breeze.color.brand}` },
 
