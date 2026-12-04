@@ -685,8 +685,9 @@ function PreviewOverlay() {
     return () => { previewListeners.delete(listener); };
   }, []);
 
-  // Reset transform + error state when image changes.
-  useEffect(() => {
+  // Reset transform + error state before paint, so the entrance effect
+  // never measures the previous image's zoom/pan rect.
+  useLayoutEffect(() => {
     setTransform({ scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false });
     setImgError(false);
   }, [previewState.group, previewState.index]);
@@ -728,22 +729,19 @@ function PreviewOverlay() {
     const overlay = overlayRef.current;
     if (!overlay) return;
     const or = overlay.getBoundingClientRect();
+    // The image is centred by flexbox, so its *untransformed* layout centre
+    // is the overlay centre. Using the rendered rect here would fold any
+    // zoom/pan into the start frame and shift the flight.
     const ocx = or.left + or.width / 2;
     const ocy = or.top + or.height / 2;
 
-    // Starting transform: scale so the image exactly covers the thumbnail
-    // (thumbnail crops with cover, preview fits with contain, so natural
-    // size can't be used directly), centred on the thumbnail.
-    // Use the *rendered* preview rect, not naturalWidth: the img is clamped
-    // by max-width / max-height, so natural dimensions give the wrong scale
-    // and the fly-in starts slightly off the thumbnail.
-    const fromThumb = (ir: DOMRect) => {
+    // Scale the layout box (not naturalWidth, which ignores max-width) so
+    // the preview starts exactly covering the cropped thumbnail.
+    const fromThumb = (bw: number, bh: number) => {
       const t = thumbRect();
-      if (!t || !ir.width || !ir.height) return null;
-      const k = Math.max(t.width / ir.width, t.height / ir.height);
-      const icx = ir.left + ir.width / 2;
-      const icy = ir.top + ir.height / 2;
-      return `translate(${t.left + t.width / 2 - icx}px, ${t.top + t.height / 2 - icy}px) scale(${k})`;
+      if (!t || !bw || !bh) return null;
+      const k = Math.max(t.width / bw, t.height / bh);
+      return `translate(${t.left + t.width / 2 - ocx}px, ${t.top + t.height / 2 - ocy}px) scale(${k})`;
     };
 
     // Hide the image immediately; it only appears once a start transform is
@@ -763,7 +761,10 @@ function PreviewOverlay() {
         flyInTimer.current = window.setTimeout(start, 30);
         return;
       }
-      const t = fromThumb(img.getBoundingClientRect());
+      const t = fromThumb(
+        img.offsetWidth || img.naturalWidth,
+        img.offsetHeight || img.naturalHeight,
+      );
       if (!t) {
         // No thumbnail to fly from: just reveal in place.
         setFlyIn(null);
@@ -823,8 +824,12 @@ function PreviewOverlay() {
       // preview to 200/800 * 384 = 96px instead of the thumbnail's 200px.
       const bw = img.offsetWidth || img.naturalWidth || big.width;
       const bh = img.offsetHeight || img.naturalHeight || big.height;
-      const dx = (thumb.left + thumb.width / 2) - (big.left + big.width / 2);
-      const dy = (thumb.top + thumb.height / 2) - (big.top + big.height / 2);
+      // big is the transformed rect. Its centre is layout centre + pan, so
+      // subtract the pan; otherwise the flight lands short by exactly x/y.
+      const ocx = big.left + big.width / 2 - transform.x;
+      const ocy = big.top + big.height / 2 - transform.y;
+      const dx = (thumb.left + thumb.width / 2) - ocx;
+      const dy = (thumb.top + thumb.height / 2) - ocy;
       const sx = thumb.width / bw;
       const sy = thumb.height / bh;
       setFlyBack(`translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`);
@@ -835,7 +840,7 @@ function PreviewOverlay() {
       setClosing(false);
       setFlyBack(null);
     }, 260);
-  }, [closing, current]);
+  }, [closing, current, transform.x, transform.y]);
 
   // Keep latest requestClose in a ref so the keyboard effect doesn't re-bind.
   const requestCloseRef = useRef(requestClose);
