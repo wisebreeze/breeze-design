@@ -300,11 +300,24 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the caret at the end of the filled region so typing appends.
+  // Previous filled length, so a caret that was at the fill edge can follow it
+  // forward; a caret the user moved with the arrows stays where it is.
+  const prevFilledRef = useRef(safe.length);
   useEffect(() => {
+    const prev = prevFilledRef.current;
+    prevFilledRef.current = safe.length;
     const el = inputRef.current;
-    if (!el || document.activeElement !== el) return;
-    const pos = Math.min(el.value.length, length);
+    if (!el || document.activeElement !== el) {
+      setCaret(Math.min(safe.length, length));
+      return;
+    }
+    const atOldEdge = (el.selectionStart ?? 0) >= prev;
+    if (!atOldEdge) {
+      // Caret is inside the filled region: leave it, just mirror it.
+      setCaret(el.selectionStart ?? 0);
+      return;
+    }
+    const pos = Math.min(safe.length, length);
     el.setSelectionRange(pos, pos);
     setCaret(pos);
   }, [safe, length]);
@@ -373,6 +386,22 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         return;
       }
 
+      // Printable character: overwrite the cell under the caret and move on.
+      // Handled here (rather than letting the native input rebuild the whole
+      // string) so a caret placed on an earlier cell edits that cell only and
+      // steps forward, instead of the edit jumping to the end.
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const ch = type === "numeric" ? e.key : e.key.toUpperCase();
+        if (PATTERN[type].test(ch)) {
+          e.preventDefault();
+          const chars = safe.split("");
+          chars[pos] = ch;
+          commit(sanitize(chars.join("")));
+          moveCaret(Math.min(pos + 1, el.value.length));
+          return;
+        }
+      }
+
       if (e.key === "ArrowLeft") {
         e.preventDefault();
         moveCaret(pos - 1);
@@ -397,7 +426,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         return;
       }
     },
-    [commit, sanitize, moveCaret],
+    [commit, sanitize, moveCaret, safe, type],
   );
 
   // Keep the tracked caret in sync with user-driven selection changes
