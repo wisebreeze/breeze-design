@@ -237,6 +237,11 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
   const styles = useStyles();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Track real focus state of the hidden input so the active-cell highlight
+  // only shows while the input is actually focused (clicked / tabbed into),
+  // not permanently.
+  const [focused, setFocused] = useState(false);
+
   // Controlled / uncontrolled value handling.
   const isControlled = value !== undefined;
   const [internal, setInternal] = useState(defaultValue);
@@ -444,6 +449,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
       {cells.map((i) => {
         const ch = safe[i] ?? "";
         const isActive =
+          focused &&
           !disabled &&
           (i === safe.length || (i === safe.length - 1 && safe.length === length));
         const filled = ch !== "";
@@ -488,6 +494,8 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         className={styles.hiddenInput}
         aria-label={label}
         maxLength={length}
