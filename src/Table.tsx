@@ -1122,6 +1122,12 @@ export function Table<Row extends TableRow<Row>>({
   // ── Virtual scrolling ──
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
+  // Horizontal scroll position as a 0..1 ratio. Fixed left/right cells round
+  // their bottom corners based on this: left corner only at 0 (left edge),
+  // right corner only at 1 (right edge). At intermediate positions the
+  // non-fixed rows still extend past the fixed column, so rounding would
+  // expose their borders through the corner's transparent wedge.
+  const [scrollRatio, setScrollRatio] = useState(0);
   const ROW_HEIGHT = 40;
   const visibleCount = virtual && height ? Math.ceil(height / ROW_HEIGHT) + 5 : 0;
   const startIdx = virtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 2) : 0;
@@ -1131,7 +1137,10 @@ export function Table<Row extends TableRow<Row>>({
   const offsetY = virtual ? startIdx * ROW_HEIGHT : 0;
 
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    if (virtual) setScrollTop((e.target as HTMLDivElement).scrollTop);
+    const el = e.target as HTMLDivElement;
+    if (virtual) setScrollTop(el.scrollTop);
+    const max = el.scrollWidth - el.clientWidth;
+    setScrollRatio(max > 0 ? el.scrollLeft / max : 0);
   }, [virtual]);
 
   // Scrollbar gutter of the body pane, mirrored onto the header/footer wrappers
@@ -1334,9 +1343,25 @@ export function Table<Row extends TableRow<Row>>({
         spansHover && styles.tdHover,
         isLastRow && summary && styles.tdLastNoBorder,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
-        isLastRow && !summary && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
-        isLastRow && !summary && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
+        isLastRow && !summary && !isFixedLeft && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
+        isLastRow && !summary && !isFixedRight && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
+
+      // Fixed cells in the last row: drive the bottom corner radius from the
+      // horizontal scroll ratio so it transitions smoothly as the user scrolls
+      // to/from the edge. At the edges the corner rounds to match the frame;
+      // away from the edges it's square so non-fixed rows don't bleed through.
+      const cornerTransition = "border-radius 0.18s ease";
+      let cornerStyle: CSSProperties | undefined;
+      if (isLastRow && !summary) {
+        if (isFixedLeft && colIdx === 0 && leadingCount === 0) {
+          const r = scrollRatio <= 0.01 ? breeze.radius.md : 0;
+          cornerStyle = { borderBottomLeftRadius: r, transition: cornerTransition };
+        } else if (isFixedRight && colIdx + cellColSpan === leafCols.length) {
+          const r = scrollRatio >= 0.99 ? breeze.radius.md : 0;
+          cornerStyle = { borderBottomRightRadius: r, transition: cornerTransition };
+        }
+      }
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
       // Tree indent + expand toggle on first leaf column
@@ -1363,6 +1388,7 @@ export function Table<Row extends TableRow<Row>>({
             width: col.width,
             ...(col.ellipsis ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {}),
             ...fixedStyle,
+            ...cornerStyle,
           }}
           onClick={col.editable ? () => setEditing({ key, colKey: col.key }) : undefined}
           rowSpan={cellRowSpan && cellRowSpan > 1 ? cellRowSpan : undefined}
