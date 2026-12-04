@@ -334,7 +334,8 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
         const classes = [
           styles.cell,
           sizeClass,
-          ch ? styles.filled : undefined,
+          // Status wins over the filled border, so an error stays red.
+          ch && !statusClass ? styles.filled : undefined,
           statusClass,
           disabled ? styles.disabled : undefined,
         ]
