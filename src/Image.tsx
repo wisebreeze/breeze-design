@@ -484,6 +484,13 @@ export function Image({
   // standalone image is its own group (no prev/next arrows).
   const resolvedGroup = group ?? idRef.current;
 
+  // Reset load state when src changes (e.g. AI generation restarts:
+  // src goes from a real URL back to "" while progress resets to 0).
+  useEffect(() => {
+    setLoaded(false);
+    setError(false);
+  }, [src]);
+
   // Register this image in its group.
   useEffect(() => {
     const entry: GroupEntry = { id: idRef.current, src, alt, caption, downloadable };
