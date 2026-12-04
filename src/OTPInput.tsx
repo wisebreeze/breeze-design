@@ -144,9 +144,9 @@ const useStyles = makeStyles({
   lg: { width: `${CELL_LG}px`, height: `${CELL_LG}px`, fontSize: breeze.text.xl },
   filled: { border: `1px solid ${breeze.color.strokeStrong}` },
   disabled: { opacity: 0.5, cursor: "not-allowed" },
-  success: { "&&": { border: `1px solid ${breeze.color.success}`, ":focus": { boxShadow: `0 0 0 3px ${breeze.color.successSoft}` } } },
-  warning: { "&&": { border: `1px solid ${breeze.color.warning}`, ":focus": { boxShadow: `0 0 0 3px ${breeze.color.warningSoft}` } } },
-  error: { "&&": { border: `1px solid ${breeze.color.danger}`, ":focus": { boxShadow: `0 0 0 3px ${breeze.color.dangerSoft}` } } },
+  success: { border: `1px solid ${breeze.color.success}`, ":focus": { border: `1px solid ${breeze.color.success}`, boxShadow: `0 0 0 3px ${breeze.color.successSoft}` } },
+  warning: { border: `1px solid ${breeze.color.warning}`, ":focus": { border: `1px solid ${breeze.color.warning}`, boxShadow: `0 0 0 3px ${breeze.color.warningSoft}` } },
+  error: { border: `1px solid ${breeze.color.danger}`, ":focus": { border: `1px solid ${breeze.color.danger}`, boxShadow: `0 0 0 3px ${breeze.color.dangerSoft}` } },
 });
 
 // ── Component ─────────────────────────────────────────────────────────
