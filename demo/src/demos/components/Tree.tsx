@@ -154,12 +154,13 @@ function AsyncTree() {
       treeData={data}
       loadData={async (node) => {
         await new Promise((r) => setTimeout(r, 500));
-        const depth = node.key.split("-").length; // root=1, root-a=2, ...
+        // Depth of the expanded node; its children sit one level deeper, so
+        // nodes at depth 3 are the last level and render as leaves.
+        const depth = node.key.split("-").length;
         const children: TreeNode[] = ["A", "B"].map((suffix) => ({
           key: `${node.key}-${suffix.toLowerCase()}`,
-          title: `${node.title} / ${suffix}`,
-          // Levels 1 and 2 load their own children on expand; level 3 is the
-          // deepest, so it renders as a leaf.
+          // Plain listing-style titles, not a path echo: "Level 2 · A".
+          title: `Level ${depth + 1} · ${suffix}`,
           isLeaf: depth >= 3,
         }));
         // Patch the node in the state tree so the re-render picks up the
