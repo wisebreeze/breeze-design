@@ -27,6 +27,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -482,7 +483,11 @@ export function Image({
   const loaded = !!src && loadedSrc === src;
   const error = !!src && errorSrc === src;
   const [, force] = useState(0);
+  // Delay the spinner: a cached image is ready before the first paint, so
+  // showing a spinner on the initial render only produces a one-frame flash.
+  const [loadingVisible, setLoadingVisible] = useState(false);
   const thumbRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   // Stable unique id for this Image instance — used as the registry key
   // so duplicate srcs don't collide (fly-back lands on the right thumb).
   const idRef = useRef<string>("");
@@ -514,6 +519,16 @@ export function Image({
     };
   }, []);
 
+  // A cached <img> is already complete when React commits it. Detect that
+  // before paint so the spinner is never shown for an image that is ready.
+  useLayoutEffect(() => {
+    if (!src) return;
+    const img = imgRef.current;
+    if (!img || !img.complete) return;
+    if (img.naturalWidth > 0) setLoadedSrc(src);
+    else setErrorSrc(src);
+  }, [src]);
+
   const handleClick = () => openPreview(resolvedGroup, idRef.current);
   // Hide the source thumbnail while its preview is open. The flying image
   // starts exactly on top of it, so leaving it visible shows a duplicate.
@@ -528,7 +543,16 @@ export function Image({
   // In both cases the <img> stays hidden and the placeholder / loading
   // indicator is shown.
   const generating = (!src || (progress !== undefined && progress < 100)) && !loaded;
-  const showLoading = !loaded && !error && !generating && !!src;
+  const showLoading = !loaded && !error && !generating && !!src && loadingVisible;
+
+  useEffect(() => {
+    if (loaded || error || generating || !src) {
+      setLoadingVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setLoadingVisible(true), 100);
+    return () => window.clearTimeout(timer);
+  }, [src, loaded, error, generating]);
 
   // Circular progress ring (SVG).
   const R = 26;
@@ -596,6 +620,7 @@ export function Image({
         </div>
       )}
       <img
+        ref={imgRef}
         key={src || "empty"}
         src={src || undefined}
         alt={alt}
