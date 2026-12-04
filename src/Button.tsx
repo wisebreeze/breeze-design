@@ -424,6 +424,7 @@ export function ButtonGroup({
 }: ButtonGroupProps) {
   const styles = groupStyles();
   const arr = Children.toArray(children).filter(isValidElement);
+  const R = "6px";
 
   return (
     <div
@@ -435,20 +436,27 @@ export function ButtonGroup({
       {arr.map((child, i) => {
         const isFirst = i === 0;
         const isLast = i === arr.length - 1;
-        // Round only the outer corners; inner corners are square so buttons
-        // join seamlessly. Vertical groups round top/bottom instead of left/right.
-        const radius = vertical
-          ? `${isFirst ? "var(--breeze-radius-sm)" : "0"} 0 0 ${isLast ? "var(--breeze-radius-sm)" : "0"}`
-          : `0 ${isLast ? "var(--breeze-radius-sm)" : "0"} ${isLast ? "var(--breeze-radius-sm)" : "0"} 0`;
+        // Round only the outer corners; inner corners are square.
+        const borderRadius = vertical
+          ? `${isFirst ? R : "0"} ${isFirst ? R : "0"} ${isLast ? R : "0"} ${isLast ? R : "0"}`
+          : `${isFirst ? R : "0"} ${isLast ? R : "0"} ${isLast ? R : "0"} ${isFirst ? R : "0"}`;
+        // Pull adjacent buttons together so their borders overlap.
         const margin = vertical
           ? `${isFirst ? "0" : "-1px"} 0 0 0`
           : `0 ${isLast ? "0" : "-1px"} 0 0`;
+        // Brand-coloured divider on the inner edge so the join reads as a
+        // deliberate accent line, not a plain gray seam.
+        const dividerStyle = vertical
+          ? isFirst ? {} : { borderTop: `1px solid ${breeze.color.brand}` }
+          : isFirst ? {} : { borderLeft: `1px solid ${breeze.color.brand}` };
+
         return cloneElement(child as ReactElement<ButtonProps>, {
           size: size ?? (child as ReactElement<ButtonProps>).props.size,
           variant: variant ?? (child as ReactElement<ButtonProps>).props.variant,
           style: {
-            borderRadius: radius,
+            borderRadius,
             margin,
+            ...dividerStyle,
             ...(child as ReactElement<ButtonProps>).props.style,
           },
         });
