@@ -497,6 +497,12 @@ const useStyles = makeStyles({
     // inherit surface2 instead of falling back to surface and showing a gap.
     "--breeze-row-bg": breeze.color.surface2,
   },
+  // Fixed summary cells need the same zIndex as the fixed header (4) so they
+  // stack above body cells when both axes are frozen. Reusing tdFixedLeft
+  // would drop them to zIndex 2 (below the header) because its rule wins the
+  // cascade over summaryTd.
+  summaryFixedLeft: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
+  summaryFixedRight: { position: "sticky", zIndex: "4", backgroundColor: `var(--breeze-row-bg, ${breeze.color.surface2})` },
   footerTd: {
     backgroundColor: breeze.color.surface2,
     padding: "10px 12px",
@@ -1504,8 +1510,8 @@ export function Table<Row extends TableRow<Row>>({
                       key={col.key}
                       className={[
                         styles.summaryTd,
-                        isFixedLeft && styles.tdFixedLeft,
-                        isFixedRight && styles.tdFixedRight,
+                        isFixedLeft && styles.summaryFixedLeft,
+                        isFixedRight && styles.summaryFixedRight,
                         colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
                         colIdx === leafCols.length - 1 && styles.cornerBottomRight,
                       ].filter(Boolean).join(" ")}
