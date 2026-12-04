@@ -83,6 +83,8 @@ export type { LinkTone, LinkProps } from "./Link";
 export { Link } from "./Link";
 export type { DividerOrientation, DividerVariant, DividerSpacing, DividerProps } from "./Divider";
 export { Divider } from "./Divider";
+export type { SpaceDirection, SpaceSize, SpaceAlign, SpaceProps } from "./Space";
+export { Space } from "./Space";
 export type { ChoiceSize, RadioProps } from "./Radio";
 export { Radio } from "./Radio";
 export type { CheckboxProps } from "./Checkbox";
