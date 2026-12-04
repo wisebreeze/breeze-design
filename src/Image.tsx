@@ -163,6 +163,9 @@ const useStyles = makeStyles({
     pointerEvents: "none",
     zIndex: 1,
   },
+  // Mounted image is invisible until its start transform is set, so the
+  // centred state is never painted before the fly-in begins.
+  imgStarting: { opacity: 0 },
   img: {
     maxWidth: "90vw",
     maxHeight: "90vh",
@@ -476,6 +479,8 @@ function PreviewOverlay() {
   // animates to center. Set on open, cleared next frame so the CSS
   // transition on .img plays the fly-in.
   const [flyIn, setFlyIn] = useState<string | null>(null);
+  // Sentinel: mounted, start transform not measured yet -> render invisibly.
+  const STARTING = "__start";
   const flyInTimer = useRef<number | undefined>(undefined);
   const chromeTimer = useRef<number | undefined>(undefined);
   // Chrome fades in once the image has landed (flyIn cleared + one beat).
@@ -523,34 +528,42 @@ function PreviewOverlay() {
   const hasPrev = previewState.index > 0;
   const hasNext = previewState.index < list.length - 1;
 
-  // Entrance fly-in: the preview image starts on top of the thumbnail and
-  // animates to its centered size. The thumbnail crops (object-fit: cover)
-  // while the preview fits (contain), so the start box must be computed from
-  // the image's own aspect ratio — anchoring the scaled image to the
-  // thumbnail's top-left and covering its box.
+  // Entrance fly-in: the preview image starts on the thumbnail and animates
+  // to its centred size. The transition needs the start state to be painted
+  // first, so the first frame renders the image hidden (opacity 0) at the
+  // thumbnail box, and a double rAF later clears the transform to fly center.
+  // Any frame that already shows the centred state would flash, so nothing
+  // is shown until the start transform is known.
   useEffect(() => {
     if (!previewState.visible) return;
-    const entry = current ? thumbRegistry.get(current.id) : undefined;
-    const thumb = entry?.getBoundingClientRect();
-    if (!thumb || thumb.width === 0 || thumb.height === 0) return;
+    const thumbRect = () => {
+      const entry = current ? thumbRegistry.get(current.id) : undefined;
+      const r = entry?.getBoundingClientRect();
+      return r && r.width > 0 && r.height > 0 ? r : null;
+    };
+    const thumb = thumbRect();
     const overlay = overlayRef.current;
     if (!overlay) return;
-    const r = overlay.getBoundingClientRect();
-    const ocx = r.left + r.width / 2;
-    const ocy = r.top + r.height / 2;
+    const or = overlay.getBoundingClientRect();
+    const ocx = or.left + or.width / 2;
+    const ocy = or.top + or.height / 2;
 
-    // Scale the absolutely positioned image so it starts exactly covering
-    // the thumbnail, centred on it.
+    // Starting transform: scale so the image exactly covers the thumbnail
+    // (thumbnail crops with cover, preview fits with contain, so natural
+    // size can't be used directly), centred on the thumbnail.
     const fromThumb = (nw: number, nh: number) => {
-      const k = Math.max(thumb.width / nw, thumb.height / nh);
-      return `translate(${thumb.left + thumb.width / 2 - ocx}px, ${thumb.top + thumb.height / 2 - ocy}px) scale(${k})`;
+      const t = thumbRect();
+      if (!t) return null;
+      const k = Math.max(t.width / nw, t.height / nh);
+      return `translate(${t.left + t.width / 2 - ocx}px, ${t.top + t.height / 2 - ocy}px) scale(${k})`;
     };
 
-    // The <img> mounts in the same commit as the overlay, so it is already
-    // available here; if the browser has decoded it, set the exact thumbnail
-    // box and clear two frames later so the CSS transition plays. Until then
-    // the stand-in covers the overlay, which never reads as "seamless" but
-    // also never flashes the small centered image.
+    // Hide the image immediately; it only appears once a start transform is
+    // known, so the centred state can never be the first painted frame.
+    setFlyIn(STARTING);
+
+    let rafA = 0;
+    let rafB = 0;
     const start = () => {
       const img = imgRef.current;
       if (!img) {
@@ -560,23 +573,25 @@ function PreviewOverlay() {
       const nw = img.naturalWidth;
       const nh = img.naturalHeight;
       if (!nw || !nh) {
-        // Not decoded yet: cover the whole overlay with a stand-in so the
-        // first visible frame never shows the small centered image.
-        setFlyIn(`translate(${thumb.left + thumb.width / 2 - ocx}px, ${thumb.top + thumb.height / 2 - ocy}px) scale(${Math.max(r.width, r.height)})`);
-        flyInTimer.current = window.setTimeout(start, 16);
+        // Undecoded: stay hidden rather than risk a flash; retry.
+        flyInTimer.current = window.setTimeout(start, 30);
         return;
       }
-      setFlyIn(fromThumb(nw, nh));
-      // Refinement: if the stand-in was used, this paints the exact
-      // thumbnail box first; then clear so it animates to center.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setFlyIn(null));
-      });
+      const t = fromThumb(nw, nh);
+      if (!t) {
+        // No thumbnail to fly from: just reveal in place.
+        setFlyIn(null);
+        return;
+      }
+      setFlyIn(t);
+      rafA = requestAnimationFrame(() => { rafB = requestAnimationFrame(() => setFlyIn(null)); });
     };
     start();
 
     return () => {
       if (flyInTimer.current !== undefined) window.clearTimeout(flyInTimer.current);
+      cancelAnimationFrame(rafA);
+      cancelAnimationFrame(rafB);
     };
   }, [previewState.visible, previewState.group, previewState.index]);
 
@@ -792,7 +807,7 @@ function PreviewOverlay() {
             ref={imgRef}
             src={current.src}
             alt={current.alt}
-            className={[styles.img, dragging && !flyBack && !flyIn ? styles.imgDragging : ""].join(" ")}
+            className={[styles.img, flyIn === STARTING && styles.imgStarting, dragging && !flyBack && flyIn === null ? styles.imgDragging : ""].filter(Boolean).join(" ")}
             style={{
               transform: flyBack ?? flyIn ?? imgTransform,
               opacity: switching ? 0 : 1,
