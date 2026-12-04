@@ -9,7 +9,18 @@ interface Person extends TableRow<Person> {
   role: string;
   salary: number;
   children?: Person[];
+  /** Merged-cell spans for the merge demo (see the "Merged cells" section). */
+  rowSpan?: Record<string, number>;
+  colSpan?: Record<string, number>;
 }
+
+const MERGED: Person[] = [
+  // Name spans two rows; City is absorbed by Role's two-column span.
+  { id: "m1", name: "North office", age: 28, city: "Beijing", role: "Beijing / Shanghai", salary: 22000, rowSpan: { name: 2 }, colSpan: { role: 2 } },
+  { id: "m2", name: "", age: 34, city: "", role: "", salary: 18000 },
+  { id: "m3", name: "Carol", age: 25, city: "Shanghai", role: "South", salary: 20000 },
+  { id: "m4", name: "Dave", age: 41, city: "Shenzhen", role: "South", salary: 35000 },
+];
 
 const RAW: Person[] = [
   { id: "1", name: "Alice", age: 28, city: "Beijing", role: "Engineer", salary: 22000 },
@@ -235,6 +246,15 @@ export default function TableDemo() {
             bordered
           />
         </DndProvider>
+      </Section>
+
+      <Section title="Merged cells" hint="Set rowSpan / colSpan per row: Name spans 2 rows; Role spans 2 columns (absorbing City) on the first row.">
+        <Table<Person>
+          data={MERGED}
+          columns={baseColumns.slice(0, 5)}
+          rowKey={(r) => r.id}
+          bordered
+        />
       </Section>
 
       <Section title="Summary footer" hint="A pinned summary row below the body.">

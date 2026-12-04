@@ -9,7 +9,7 @@
  *     `fixed` on a group propagates to all descendants.
  *   - Row selection: single (radio) or multiple (checkbox), with a
  *     select-all header checkbox and selected-row highlighting
- *   - Cell merging via per-row `rowSpan` / `colSpan` on column render
+ *   - Cell merging via per-row `rowSpan` / `colSpan` maps on the data row
  *   - Per-column sorting (asc / desc / off) and filtering. The filter
  *     dropdown uses Breeze Input / Checkbox / Button, with an optional
  *     search box (`filterSearch`), Reset + OK buttons, and a close
@@ -126,6 +126,17 @@ export interface TableRow<Row> {
   key?: string | number;
   /** Child rows for tree-shaped data. */
   children?: Row[];
+  /**
+   * Merged body cells: column key -> how many rows this row's cell spans.
+   * A cell spanning N rows hides the same cell on the next N-1 rendered rows;
+   * combine adjacent `rowSpan` entries to merge horizontally.
+   */
+  rowSpan?: Record<string, number>;
+  /**
+   * Merged body cells: column key -> how many columns this row's cell spans.
+   * Cells of the spanned columns are omitted from this row.
+   */
+  colSpan?: Record<string, number>;
 }
 
 export interface TableSortState {
@@ -1077,6 +1088,22 @@ export function Table<Row extends TableRow<Row>>({
   };
 
   const lastRowIndex = flatRows.length - 1;
+
+  // Cells covered by an earlier row's rowSpan: "displayIndex:colKey" -> true.
+  // Rendering order is array order, so walking forward is enough.
+  const coveredCells = new Set<string>();
+  if (flatRows.some((fr) => fr.row.rowSpan)) {
+    flatRows.forEach((fr, i) => {
+      const spans = fr.row.rowSpan;
+      if (!spans) return;
+      for (const [colKey, n] of Object.entries(spans)) {
+        for (let k = 1; k < n && i + k < flatRows.length; k += 1) {
+          coveredCells.add(`${i + k}:${colKey}`);
+        }
+      }
+    });
+  }
+
   const renderRow = (flatRow: FlatRow<Row>, displayIndex: number) => {
     // Bottom row rounds its outer cells so the frame's bottom corners match.
     const isLastRow = displayIndex === lastRowIndex;
@@ -1139,7 +1166,16 @@ export function Table<Row extends TableRow<Row>>({
     }
 
     // Data columns (leaf columns — group headers render no body cells)
+    // Columns absorbed by an earlier cell's colSpan on this row.
+    const absorbedCols = new Set<string>();
     leafCols.forEach((col, colIdx) => {
+      if (absorbedCols.has(col.key)) return;
+      if (coveredCells.has(`${displayIndex}:${col.key}`)) return;
+      const cellRowSpan = row.rowSpan?.[col.key];
+      const cellColSpan: number = Math.min(row.colSpan?.[col.key] ?? 1, leafCols.length - colIdx);
+      if (cellColSpan > 1) {
+        for (let k = 1; k < cellColSpan; k += 1) absorbedCols.add(leafCols[colIdx + k].key);
+      }
       const isFixedLeft = (col._fixed ?? col.fixed) === "left";
       const isFixedRight = (col._fixed ?? col.fixed) === "right";
       const fixedStyle: CSSProperties = {};
@@ -1155,7 +1191,7 @@ export function Table<Row extends TableRow<Row>>({
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
         isLastRow && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
-        isLastRow && colIdx === leafCols.length - 1 && styles.cornerBottomRight,
+        isLastRow && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
 
       let content: ReactNode = renderCell(row, col, displayIndex, flatRow);
@@ -1185,6 +1221,8 @@ export function Table<Row extends TableRow<Row>>({
             ...fixedStyle,
           }}
           onDoubleClick={col.editable ? () => setEditing({ key, colKey: col.key }) : undefined}
+          rowSpan={cellRowSpan && cellRowSpan > 1 ? cellRowSpan : undefined}
+          colSpan={cellColSpan > 1 ? cellColSpan : undefined}
         >
           {content}
         </td>,
