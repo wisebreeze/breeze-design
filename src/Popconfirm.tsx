@@ -150,7 +150,10 @@ export function Popconfirm({
     onOpenChange(false);
   }, [onCancel, onOpenChange]);
 
-  const defaultIcon = okType === "danger" ? "⚠" : "ℹ";
+  // Only danger gets a default warning icon; otherwise no icon and the
+  // title sits flush at the top-left.
+  const showIcon = icon != null || okType === "danger";
+  const iconNode = icon ?? (okType === "danger" ? "⚠" : null);
   const iconClass = [
     styles.icon,
     okType === "danger" ? styles.iconDanger : styles.iconWarning,
@@ -159,7 +162,7 @@ export function Popconfirm({
   const content = (
     <div>
       <div className={styles.body}>
-        <span className={iconClass}>{icon ?? defaultIcon}</span>
+        {showIcon && <span className={iconClass}>{iconNode}</span>}
         <div className={styles.content}>
           <div className={styles.title}>{title}</div>
           {description && <div className={styles.description}>{description}</div>}
