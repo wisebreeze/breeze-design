@@ -357,6 +357,7 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: "8px",
     padding: "4px 8px",
+    fontSize: breeze.text.xs,
     cursor: "pointer",
     borderRadius: breeze.radius.sm,
     ":hover": { backgroundColor: breeze.color.surface2 },
