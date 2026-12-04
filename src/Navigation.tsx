@@ -178,19 +178,20 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  // The children wrapper animates its height. We use a grid-rows trick
-  // (0fr → 1fr) so we don't need to measure the content height — the browser
-  // interpolates the grid track, and overflow:hidden clips while collapsed.
+  // The children wrapper animates its height. We use max-height + opacity
+  // so the slide is reliable across browsers (grid-template-rows: 0fr→1fr
+  // isn't universally interpolatable). max-height is set large enough for
+  // typical menus; overflow:hidden clips while collapsed.
   childrenWrap: {
-    display: "grid",
-    gridTemplateRows: "0fr",
-    transitionProperty: "grid-template-rows",
+    maxHeight: "0",
+    opacity: "0",
+    overflow: "hidden",
+    transitionProperty: "max-height, opacity",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
-  childrenWrapOpen: { gridTemplateRows: "1fr" },
+  childrenWrapOpen: { maxHeight: "1000px", opacity: "1" },
   childrenInner: {
-    overflow: "hidden",
     display: "flex",
     flexDirection: "column",
     gap: "2px",
