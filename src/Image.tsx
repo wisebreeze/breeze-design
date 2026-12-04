@@ -196,7 +196,7 @@ const useStyles = makeStyles({
     cursor: "pointer",
     fontSize: "20px",
     zIndex: 10,
-    transitionProperty: "background-color",
+    transitionProperty: "background-color, opacity",
     transitionDuration: breeze.duration.fast,
     ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
   },
@@ -216,7 +216,7 @@ const useStyles = makeStyles({
     cursor: "pointer",
     fontSize: "24px",
     zIndex: 10,
-    transitionProperty: "background-color",
+    transitionProperty: "background-color, opacity",
     transitionDuration: breeze.duration.fast,
     ":hover": { backgroundColor: "rgba(255,255,255,0.3)" },
   },
@@ -235,7 +235,12 @@ const useStyles = makeStyles({
     backgroundColor: "rgba(0,0,0,0.6)",
     backdropFilter: "blur(8px)",
     zIndex: 10,
+    transitionProperty: "opacity",
+    transitionDuration: breeze.duration.fast,
   },
+  // Fade out the chrome (close btn / arrows / toolbar) on close while
+  // the image stays opaque and flies back.
+  chromeClosing: { opacity: "0" },
   toolBtn: {
     display: "flex",
     alignItems: "center",
@@ -648,7 +653,7 @@ function PreviewOverlay() {
       }}
     >
       <button
-        className={styles.closeBtn}
+        className={[styles.closeBtn, closing ? styles.chromeClosing : ""].join(" ")}
         onClick={(e) => {
           e.stopPropagation();
           requestClose();
@@ -662,7 +667,7 @@ function PreviewOverlay() {
         <>
           <div className={styles.counter}>{previewState.index + 1} / {list.length}</div>
           <button
-            className={[styles.arrow, styles.arrowLeft].join(" ")}
+            className={[styles.arrow, styles.arrowLeft, closing ? styles.chromeClosing : ""].join(" ")}
             onClick={(e) => {
               e.stopPropagation();
               goPrev();
@@ -674,7 +679,7 @@ function PreviewOverlay() {
             <ChevronLeftRegular />
           </button>
           <button
-            className={[styles.arrow, styles.arrowRight].join(" ")}
+            className={[styles.arrow, styles.arrowRight, closing ? styles.chromeClosing : ""].join(" ")}
             onClick={(e) => {
               e.stopPropagation();
               goNext();
@@ -718,7 +723,7 @@ function PreviewOverlay() {
         <div className={styles.caption}>{current.caption}</div>
       )}
 
-      <div className={styles.toolbar} onClick={(e) => e.stopPropagation()}>
+      <div className={[styles.toolbar, closing ? styles.chromeClosing : ""].join(" ")} onClick={(e) => e.stopPropagation()}>
         <button className={styles.toolBtn} onClick={zoomOut} aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M3 9.5h14a.5.5 0 0 1 0 1H3a.5.5 0 0 1 0-1" />
