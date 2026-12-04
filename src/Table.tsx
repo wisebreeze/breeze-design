@@ -447,6 +447,11 @@ const useStyles = makeStyles({
     verticalAlign: "middle",
     wordBreak: "break-word",
   },
+  // Last body row when a summary follows: drop the bottom border so it
+  // doesn't run under the scrollbar gutter (the summary table pads right
+  // to avoid the gutter, so its corners round off inside the content area
+  // while the body's full-width border would poke out past them).
+  tdLastNoBorder: { borderBottom: "none" },
   tdSmall: { padding: "6px 8px", fontSize: breeze.text.xs },
   tdMedium: { padding: "10px 12px", fontSize: breeze.text.sm },
   tdLarge: { padding: "14px 16px", fontSize: breeze.text.base },
@@ -1259,7 +1264,7 @@ export function Table<Row extends TableRow<Row>>({
     // Drag handle
     if (draggable) {
       cells.push(
-        <td key="__drag" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px" }}>
+        <td key="__drag" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && summary && styles.tdLastNoBorder, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px" }}>
           <span
             className={styles.dragHandle}
             title="拖拽排序"
@@ -1273,7 +1278,7 @@ export function Table<Row extends TableRow<Row>>({
     // Selection cell
     if (selection) {
       cells.push(
-        <td key="__sel" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && !summary && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
+        <td key="__sel" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && styles.tdFirstBordered, isLastRow && summary && styles.tdLastNoBorder, isLastRow && !summary && !draggable && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
           {selection === "checkbox" ? (
             <Checkbox checked={isSelected} onChange={() => toggleRow(key)} />
           ) : (
@@ -1287,7 +1292,7 @@ export function Table<Row extends TableRow<Row>>({
     if (expandable) {
       const isExpanded = expanded.includes(key);
       cells.push(
-        <td key="__expand" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && !summary && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
+        <td key="__expand" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && !draggable && !selection && styles.tdFirstBordered, isLastRow && summary && styles.tdLastNoBorder, isLastRow && !summary && !draggable && !selection && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "40px" }}>
           <span className={styles.expandToggle} onClick={() => toggleExpand(key)}>
             {isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
           </span>
@@ -1327,6 +1332,7 @@ export function Table<Row extends TableRow<Row>>({
         col.editable && styles.tdEditable,
         editing?.key === key && editing?.colKey === col.key && styles.tdEditing,
         spansHover && styles.tdHover,
+        isLastRow && summary && styles.tdLastNoBorder,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
         isLastRow && !summary && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
         isLastRow && !summary && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
