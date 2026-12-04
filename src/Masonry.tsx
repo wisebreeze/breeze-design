@@ -38,7 +38,6 @@ import {
   type ReactNode,
 } from "react";
 import { makeStyles } from "@griffel/react";
-import { breeze } from "./tokens";
 
 export type MasonryGap = "xs" | "sm" | "md" | "lg" | "xl" | "xxl" | number;
 
@@ -68,13 +67,16 @@ export interface MasonryProps<T> {
 // Container-width breakpoints (px). Match the design token scale.
 const BP = { sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 } as const;
 
-const GAP_MAP: Record<Exclude<MasonryGap, number>, string> = {
-  xs: breeze.space.xs,
-  sm: breeze.space.sm,
-  md: breeze.space.md,
-  lg: breeze.space.lg,
-  xl: breeze.space.xl,
-  xxl: breeze.space.xxl,
+// Pixel values for the named gaps. The token CSS variables can't be parsed
+// at layout-compute time (they're "var(--breeze-space-md)" strings), so we
+// mirror the numeric values here. Keep in sync with tokens.css.
+const GAP_PX: Record<Exclude<MasonryGap, number>, number> = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
 };
 
 const DEFAULT_COLUMNS: MasonryColumns = { xs: 2, sm: 2, md: 3, lg: 4, xl: 4, xxl: 5 };
@@ -129,7 +131,7 @@ export function Masonry<T>({
   const [positions, setPositions] = useState<Map<string, ItemPos>>(new Map());
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const gapPx = typeof gap === "number" ? gap : Number.parseFloat(GAP_MAP[gap]);
+  const gapPx = typeof gap === "number" ? gap : GAP_PX[gap];
 
   // Track container width for responsive column count.
   useLayoutEffect(() => {
