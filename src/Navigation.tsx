@@ -45,7 +45,6 @@ import { createPortal } from "react-dom";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { ChevronRightRegular } from "./icons";
-import { Menu, type MenuItem } from "./Menu";
 
 export interface NavItem {
   /** Stable key. Use a path-like key for nested items (e.g. "docs/api"). */
@@ -362,18 +361,6 @@ function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle,
     if (useContext) scheduleClose();
   };
 
-  // Build Menu items from the nav children for the context menu.
-  const menuItems: MenuItem[] = (item.children ?? []).map((child) => ({
-    key: child.key,
-    label: child.label,
-    selected: selected === child.key,
-    disabled: child.disabled,
-    onClick: () => {
-      if (!child.disabled) onSelect(child);
-      setCtxPos(null);
-    },
-  }));
-
   const itemClasses = [
     styles.item,
     isActive && styles.itemActive,
@@ -422,15 +409,31 @@ function NavNode({ item, level, selected, open, collapsed, expandMode, onToggle,
         </div>
       )}
 
-      {/* Context menu — context mode only */}
+      {/* Context menu — context mode only. Renders with the same nav item
+          styling as the inline children / collapsed flyout, so the popover
+          looks like the expanded subtree rather than a separate Menu. */}
       {ctxPos && createPortal(
-        <Menu
-          items={menuItems}
-          anchor={ctxPos}
-          onDismiss={() => setCtxPos(null)}
+        <div
+          className={styles.flyout}
+          style={{ top: ctxPos.top, left: ctxPos.left }}
           onMouseEnter={cancelClose}
           onMouseLeave={scheduleClose}
-        />,
+        >
+          <div className={styles.flyoutLabel}>{item.label}</div>
+          {item.children!.map((child) => (
+            <NavNode
+              key={child.key}
+              item={child}
+              level={1}
+              selected={selected}
+              open={open}
+              collapsed={false}
+              expandMode={expandMode}
+              onToggle={onToggle}
+              onSelect={(it) => { onSelect(it); setCtxPos(null); }}
+            />
+          ))}
+        </div>,
         document.body,
       )}
 
