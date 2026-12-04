@@ -1122,13 +1122,6 @@ export function Table<Row extends TableRow<Row>>({
   // ── Virtual scrolling ──
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
-  // Whether the body is scrolled all the way to the right edge. Fixed right
-  // cells only get their bottom-right corner rounded when this is true: at
-  // any other scroll position the non-fixed rows still extend past the fixed
-  // column, so rounding the fixed cell would expose their borders through
-  // the corner's transparent wedge.
-  const [atRightEdge, setAtRightEdge] = useState(false);
-  const [atLeftEdge, setAtLeftEdge] = useState(true);
   const ROW_HEIGHT = 40;
   const visibleCount = virtual && height ? Math.ceil(height / ROW_HEIGHT) + 5 : 0;
   const startIdx = virtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 2) : 0;
@@ -1138,11 +1131,7 @@ export function Table<Row extends TableRow<Row>>({
   const offsetY = virtual ? startIdx * ROW_HEIGHT : 0;
 
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.target as HTMLDivElement;
-    if (virtual) setScrollTop(el.scrollTop);
-    // 1px tolerance for sub-pixel scrolling.
-    setAtRightEdge(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
-    setAtLeftEdge(el.scrollLeft <= 1);
+    if (virtual) setScrollTop((e.target as HTMLDivElement).scrollTop);
   }, [virtual]);
 
   // Scrollbar gutter of the body pane, mirrored onto the header/footer wrappers
@@ -1345,9 +1334,7 @@ export function Table<Row extends TableRow<Row>>({
         spansHover && styles.tdHover,
         isLastRow && summary && styles.tdLastNoBorder,
         bordered && colIdx === 0 && leadingCount === 0 && styles.tdFirstBordered,
-        isLastRow && !summary && isFixedLeft && atLeftEdge && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
         isLastRow && !summary && !isFixedLeft && colIdx === 0 && leadingCount === 0 && styles.cornerBottomLeft,
-        isLastRow && !summary && isFixedRight && atRightEdge && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
         isLastRow && !summary && !isFixedRight && colIdx + cellColSpan === leafCols.length && styles.cornerBottomRight,
       ].filter(Boolean).join(" ");
 
