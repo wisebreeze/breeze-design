@@ -159,8 +159,8 @@ function AsyncTree() {
         const depth = node.key.split("-").length;
         const children: TreeNode[] = ["A", "B"].map((suffix) => ({
           key: `${node.key}-${suffix.toLowerCase()}`,
-          // Plain listing-style titles, not a path echo: "Level 2 · A".
-          title: `Level ${depth + 1} · ${suffix}`,
+          // Plain listing-style titles, not a path echo: "Level 2 A".
+          title: `Level ${depth + 1} ${suffix}`,
           isLeaf: depth >= 3,
         }));
         // Patch the node in the state tree so the re-render picks up the
