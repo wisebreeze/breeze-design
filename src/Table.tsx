@@ -256,6 +256,20 @@ const useStyles = makeStyles({
     // Reserve the gutter so the header (outside the pane) stays aligned with
     // the body's content box whether or not the bar is present.
     scrollbarGutter: "stable",
+    // Thin, translucent scrollbar — overlays the body instead of taking a
+    // heavy column. Matches the .breeze-scroll-y style used elsewhere.
+    scrollbarWidth: "thin",
+    scrollbarColor: `${breeze.color.stroke} transparent`,
+    "::-webkit-scrollbar": { width: "6px", height: "6px", background: "transparent" },
+    "::-webkit-scrollbar-thumb": {
+      backgroundColor: breeze.color.stroke,
+      borderRadius: "3px",
+    },
+    "::-webkit-scrollbar-thumb:hover": {
+      backgroundColor: breeze.color.strokeStrong,
+    },
+    "::-webkit-scrollbar-track": { background: "transparent" },
+    "::-webkit-scrollbar-button": { display: "none", height: "0", width: "0" },
   },
   // Inline table used by the fixed header/footer wrappers: shaves off the
   // scrollbar gutter so their columns line up with the body rows.
