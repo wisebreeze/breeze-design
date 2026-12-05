@@ -32,6 +32,8 @@ import { Button } from "./Button";
 import { Segmented } from "./Segmented";
 import { Markdown } from "./Markdown";
 import { LinkRegular, ImageRegular, TableRegular } from "./icons";
+import { Dropdown } from "./Dropdown";
+import type { MenuItem } from "./Menu";
 
 export type MarkdownViewMode = "edit" | "split" | "preview";
 
@@ -292,7 +294,7 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
       restoreSelection(start + before.length, start + before.length + selected.length);
     };
 
-    const prefixLines = (kind: "heading" | "quote" | "ul" | "ol") => {
+    const prefixLines = (kind: "heading" | "quote" | "ul" | "ol", headingLevel = 2) => {
       const area = textareaRef.current;
       if (!area) return;
       const start = area.selectionStart;
@@ -304,14 +306,14 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
         .slice(from, to)
         .split("\n")
         .map((line, index) => {
-          if (kind === "heading") return `## ${line}`;
+          if (kind === "heading") return `${"#".repeat(headingLevel)} ${line}`;
           if (kind === "quote") return `> ${line}`;
           if (kind === "ul") return `- ${line}`;
           return `${index + 1}. ${line}`;
         });
       const nextBlock = markers.join("\n");
       commit(draft.slice(0, from) + nextBlock + draft.slice(to));
-      const firstMarker = kind === "ol" ? 3 : 2;
+      const firstMarker = kind === "ol" ? 3 : kind === "heading" ? headingLevel + 1 : 2;
       restoreSelection(start + firstMarker, end + firstMarker);
     };
 
@@ -439,21 +441,40 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
 
         {toolbar && showEditor && (
           <div className={styles.toolbar}>
-            {tools.map((tool) => (
-              <Button
-                key={tool}
-                variant="text"
-                size="sm"
-                // Inline so Button's size class cannot win the padding
-                // declaration through atomic-class order.
-                style={{ minWidth: "30px", paddingInline: "6px", color: breeze.color.text2 }}
-                aria-label={TOOL_META[tool].label}
-                title={TOOL_META[tool].label}
-                onClick={() => runTool(tool)}
-              >
-                {TOOL_META[tool].glyph}
-              </Button>
-            ))}
+            {tools.map((tool) => {
+              if (tool === "heading") {
+                const headingItems: MenuItem[] = [1, 2, 3, 4, 5, 6].map((level) => ({
+                  key: `h${level}`,
+                  label: `Heading ${level}`,
+                  onClick: () => prefixLines("heading", level),
+                }));
+                return (
+                  <Dropdown
+                    key="heading"
+                    items={headingItems}
+                    variant="text"
+                    size="sm"
+                    iconOnly
+                    icon={<span style={{ color: breeze.color.text2 }}>H</span>}
+                  />
+                );
+              }
+              return (
+                <Button
+                  key={tool}
+                  variant="text"
+                  size="sm"
+                  // Inline so Button's size class cannot win the padding
+                  // declaration through atomic-class order.
+                  style={{ minWidth: "30px", paddingInline: "6px", color: breeze.color.text2 }}
+                  aria-label={TOOL_META[tool].label}
+                  title={TOOL_META[tool].label}
+                  onClick={() => runTool(tool)}
+                >
+                  {TOOL_META[tool].glyph}
+                </Button>
+              );
+            })}
           </div>
         )}
 
