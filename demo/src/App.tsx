@@ -77,6 +77,7 @@ import ListDemo from "./demos/components/List";
 import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
 import AppBarDemo from "./demos/components/AppBar";
+import ToolbarDemo from "./demos/components/Toolbar";
 import BottomBarDemo from "./demos/components/BottomBar";
 import BottomSheetDemo from "./demos/components/BottomSheet";
 import ChipsDemo from "./demos/components/Chips";
@@ -160,6 +161,7 @@ const demos: DemoEntry[] = [
   { path: "/timeline", title: "Timeline", icon: "⏱️" },
   { path: "/toast", title: "Toast", icon: "🍞" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
+  { path: "/toolbar", title: "Toolbar", icon: "🛠️" },
   { path: "/tour", title: "Tour", icon: "🧭" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
   { path: "/tree", title: "Tree", icon: "🌳" },
@@ -298,6 +300,7 @@ export default function App() {
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
           <Route path="/app-bar" element={<AppBarDemo />} />
+          <Route path="/toolbar" element={<ToolbarDemo />} />
           <Route path="/bottom-bar" element={<BottomBarDemo />} />
           <Route path="/bottom-sheet" element={<BottomSheetDemo />} />
           <Route path="/chips" element={<ChipsDemo />} />
