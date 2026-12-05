@@ -26,6 +26,8 @@ export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, Button
 export { Button, ButtonGroup } from "./Button";
 export type { AppBarVariant, AppBarProps } from "./AppBar";
 export { AppBar } from "./AppBar";
+export type { BottomBarItemMode, BottomBarItem, BottomBarVariant, BottomBarProps } from "./BottomBar";
+export { BottomBar } from "./BottomBar";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
 export type { TagVariant, TagProps } from "./Tag";

@@ -77,6 +77,7 @@ import ListDemo from "./demos/components/List";
 import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
 import AppBarDemo from "./demos/components/AppBar";
+import BottomBarDemo from "./demos/components/BottomBar";
 
 interface DemoEntry {
   path: string;
@@ -92,6 +93,7 @@ const demos: DemoEntry[] = [
   { path: "/avatar", title: "Avatar", icon: "👤" },
   { path: "/badge", title: "Badge", icon: "🔴" },
   { path: "/breadcrumb", title: "Breadcrumb", icon: "🧭" },
+  { path: "/bottom-bar", title: "BottomBar", icon: "📱" },
   { path: "/button", title: "Button", icon: "🔘" },
   { path: "/card", title: "Card", icon: "💳" },
   { path: "/carousel", title: "Carousel", icon: "🎠" },
@@ -286,6 +288,7 @@ export default function App() {
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
           <Route path="/app-bar" element={<AppBarDemo />} />
+          <Route path="/bottom-bar" element={<BottomBarDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
