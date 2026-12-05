@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
-import { BreezeProvider, Button as BreezeButton, Card, Text, ToastProvider, NotificationProvider } from "@breeze-design/react";
+import { BreezeProvider, Button as BreezeButton, Card, Text, SnackbarProvider, NotificationProvider } from "@breeze-design/react";
 
 import Anchor from "./demos/components/Anchor";
 import Alert from "./demos/components/Alert";
@@ -74,7 +74,7 @@ import FormDemo from "./demos/components/Form";
 import Notification from "./demos/components/Notification";
 import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
-import ToastDemo from "./demos/components/Toast";
+import SnackbarDemo from "./demos/components/Snackbar";
 
 interface DemoEntry {
   path: string;
@@ -142,7 +142,7 @@ const demos: DemoEntry[] = [
   { path: "/text", title: "Text", icon: "✏️" },
   { path: "/time-picker", title: "TimePicker", icon: "🕐" },
   { path: "/timeline", title: "Timeline", icon: "⏱️" },
-  { path: "/toast", title: "Toast", icon: "🍞" },
+  { path: "/snackbar", title: "Snackbar", icon: "🍞" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
   { path: "/tour", title: "Tour", icon: "🧭" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
@@ -183,7 +183,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   return (
     <BreezeProvider mode={dark ? "dark" : "light"} accentColor="#0a6cff">
-      <ToastProvider placement="top-right" maxCount={5} duration={4000} showProgress gap={12} offset={24}>
+      <SnackbarProvider placement="top-right" maxCount={5} duration={4000} showProgress gap={12} offset={24}>
         <NotificationProvider placement="top-right" maxCount={5} duration={5000} showProgress gap={12} offset={24}>
           <div style={{
             minHeight: "100vh",
@@ -202,7 +202,7 @@ function Layout({ children }: { children: React.ReactNode }) {
             {children}
           </div>
         </NotificationProvider>
-      </ToastProvider>
+      </SnackbarProvider>
     </BreezeProvider>
   );
 }
@@ -273,7 +273,7 @@ export default function App() {
           <Route path="/notification" element={<Notification />} />
           <Route path="/tree" element={<Tree />} />
           <Route path="/list" element={<ListDemo />} />
-          <Route path="/toast" element={<ToastDemo />} />
+          <Route path="/snackbar" element={<SnackbarDemo />} />
           <Route path="/space" element={<SpaceDemo />} />
           <Route path="/masonry" element={<MasonryDemo />} />
           <Route path="/navigation" element={<NavigationDemo />} />

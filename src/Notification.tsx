@@ -1,10 +1,10 @@
 /**
  * BreezeNotification — global, stackable notification cards.
  *
- * Same portal + animation + imperative-context approach as Toast, but the
+ * Same portal + animation + imperative-context approach as Snackbar, but the
  * card is wider and holds more: a header row (icon + title + meta + close),
  * a description, an arbitrary `content` slot (lists, code, custom nodes),
- * and a footer with multiple action buttons. Use it where a toast is too
+ * and a footer with multiple action buttons. Use it where a snackbar is too
  * small — download progress with a file list, multi-action confirmations,
  * rich error reports, etc.
  *

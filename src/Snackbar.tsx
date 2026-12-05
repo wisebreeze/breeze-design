@@ -1,16 +1,16 @@
 /**
- * BreezeToast — global, stackable toast notifications.
+ * BreezeSnackbar — global, stackable snackbar notifications.
  *
  * Built on the same portal + animation approach as Tooltip/Dialog, but
- * driven by an imperative context API so any component can fire a toast
+ * driven by an imperative context API so any component can fire a snackbar
  * without lifting state.
  *
  * Features:
  *   - Six status variants (default / info / success / warning / error /
  *     loading), each with a matching icon + accent color (mirrors Alert's
- *     color mapping). Custom icon override per toast.
- *   - Stacking: multiple toasts queue in a corner container. `maxCount`
- *     caps the stack; the oldest is dismissed when exceeded. New toasts
+ *     color mapping). Custom icon override per snackbar.
+ *   - Stacking: multiple snackbars queue in a corner container. `maxCount`
+ *     caps the stack; the oldest is dismissed when exceeded. New snackbars
  *     enter from the placement edge; dismissed ones play an exit anim
  *     before unmount.
  *   - Six placements (top-left / top / top-right / bottom-left / bottom /
@@ -18,22 +18,22 @@
  *   - Auto-dismiss with `duration` (0 = sticky, e.g. for loading). Pause
  *     on hover. Optional progress bar shrinks over the duration.
  *   - Optional action button + closable button.
- *   - Imperative API via `useToast()`:
- *       toast.show("Saved")            // string → title
- *       toast.success({ title, description, duration: 6000 })
- *       toast.error("Upload failed")
- *       toast.loading("Importing…")    // sticky; returns id
- *       toast.dismiss(id)
- *       toast.clear()
+ *   - Imperative API via `useSnackbar()`:
+ *       snackbar.show("Saved")            // string → title
+ *       snackbar.success({ title, description, duration: 6000 })
+ *       snackbar.error("Upload failed")
+ *       snackbar.loading("Importing…")    // sticky; returns id
+ *       snackbar.dismiss(id)
+ *       snackbar.clear()
  *
  * Usage:
- *   <ToastProvider maxCount={5} placement="top-right">
+ *   <SnackbarProvider maxCount={5} placement="top-right">
  *     <App />
- *   </ToastProvider>
+ *   </SnackbarProvider>
  *
  *   function App() {
- *     const toast = useToast();
- *     return <Button onClick={() => toast.success("Done!")}>Save</Button>;
+ *     const snackbar = useSnackbar();
+ *     return <Button onClick={() => snackbar.success("Done!")}>Save</Button>;
  *   }
  */
 
@@ -63,7 +63,7 @@ import {
 
 // ── Types ─────────────────────────────────────────────────────────────
 
-export type ToastType =
+export type SnackbarType =
   | "default"
   | "info"
   | "success"
@@ -71,7 +71,7 @@ export type ToastType =
   | "error"
   | "loading";
 
-export type ToastPlacement =
+export type SnackbarPlacement =
   | "top-left"
   | "top"
   | "top-right"
@@ -79,14 +79,14 @@ export type ToastPlacement =
   | "bottom"
   | "bottom-right";
 
-/** Options accepted by every toast method. */
-export interface ToastOptions {
+/** Options accepted by every snackbar method. */
+export interface SnackbarOptions {
   /** Primary text. When omitted, `description` becomes the body. */
   title?: ReactNode;
   /** Secondary text below the title. */
   description?: ReactNode;
   /** Status variant. Default "default". */
-  type?: ToastType;
+  type?: SnackbarType;
   /** Auto-dismiss ms. 0 = sticky. Provider default applies when omitted. */
   duration?: number;
   /** Show the close button. Default true (false for loading). */
@@ -95,38 +95,38 @@ export interface ToastOptions {
   icon?: ReactNode | null;
   /** Action button on the right. */
   action?: { label: ReactNode; onClick: () => void };
-  /** Custom class on the toast card. */
+  /** Custom class on the snackbar card. */
   className?: string;
-  /** Custom style on the toast card. */
+  /** Custom style on the snackbar card. */
   style?: CSSProperties;
 }
 
-/** The imperative API returned by `useToast()`. */
-export interface ToastApi {
-  /** Show a toast. Accepts a string (→ title) or full options. Returns id. */
-  show: (content: ReactNode | ToastOptions) => string;
-  success: (content: ReactNode | ToastOptions) => string;
-  error: (content: ReactNode | ToastOptions) => string;
-  warning: (content: ReactNode | ToastOptions) => string;
-  info: (content: ReactNode | ToastOptions) => string;
-  loading: (content: ReactNode | ToastOptions) => string;
-  /** Dismiss a single toast by id. */
+/** The imperative API returned by `useSnackbar()`. */
+export interface SnackbarApi {
+  /** Show a snackbar. Accepts a string (→ title) or full options. Returns id. */
+  show: (content: ReactNode | SnackbarOptions) => string;
+  success: (content: ReactNode | SnackbarOptions) => string;
+  error: (content: ReactNode | SnackbarOptions) => string;
+  warning: (content: ReactNode | SnackbarOptions) => string;
+  info: (content: ReactNode | SnackbarOptions) => string;
+  loading: (content: ReactNode | SnackbarOptions) => string;
+  /** Dismiss a single snackbar by id. */
   dismiss: (id: string) => void;
-  /** Dismiss all toasts. */
+  /** Dismiss all snackbars. */
   clear: () => void;
 }
 
-export interface ToastProviderProps {
+export interface SnackbarProviderProps {
   children: ReactNode;
   /** Corner / edge placement of the stack. Default "top-right". */
-  placement?: ToastPlacement;
-  /** Max simultaneous toasts; oldest dismissed when exceeded. Default 5. */
+  placement?: SnackbarPlacement;
+  /** Max simultaneous snackbars; oldest dismissed when exceeded. Default 5. */
   maxCount?: number;
   /** Default auto-dismiss ms. 0 = sticky. Default 4000. */
   duration?: number;
-  /** Show a shrinking progress bar on auto-dismissing toasts. Default false. */
+  /** Show a shrinking progress bar on auto-dismissing snackbars. Default false. */
   showProgress?: boolean;
-  /** Gap between stacked toasts in px. Default 12. */
+  /** Gap between stacked snackbars in px. Default 12. */
   gap?: number;
   /** Offset from the viewport edge in px. Default 24. */
   offset?: number;
@@ -134,7 +134,7 @@ export interface ToastProviderProps {
 
 // ── Internal model ────────────────────────────────────────────────────
 
-interface ToastItem extends Required<Omit<ToastOptions, "icon" | "action" | "className" | "style" | "title" | "description">> {
+interface SnackbarItem extends Required<Omit<SnackbarOptions, "icon" | "action" | "className" | "style" | "title" | "description">> {
   id: string;
   title?: ReactNode;
   description?: ReactNode;
@@ -153,7 +153,7 @@ const LOADING_DURATION = 0;
 const DEFAULT_MAX_COUNT = 5;
 const EXIT_MS = 240;
 
-const TYPE_ICON: Record<ToastType, ReactNode> = {
+const TYPE_ICON: Record<SnackbarType, ReactNode> = {
   default: null,
   info: <InfoCircleRegular />,
   success: <CheckmarkCircleRegular />,
@@ -162,7 +162,7 @@ const TYPE_ICON: Record<ToastType, ReactNode> = {
   loading: <Spinner size="small" />,
 };
 
-const TYPE_COLOR: Record<ToastType, string> = {
+const TYPE_COLOR: Record<SnackbarType, string> = {
   default: breeze.color.text2,
   info: breeze.color.accent,
   success: breeze.color.success,
@@ -221,7 +221,7 @@ const useStyles = makeStyles({
     alignItems: "flex-end",
   },
 
-  toast: {
+  snackbar: {
     pointerEvents: "auto",
     display: "flex",
     alignItems: "flex-start",
@@ -240,12 +240,12 @@ const useStyles = makeStyles({
     overflow: "hidden",
     position: "relative",
     // Enter animation: slide from the placement edge + fade in.
-    // The slide direction is driven by --toast-dx / --toast-dy set on
+    // The slide direction is driven by --snackbar-dx / --snackbar-dy set on
     // the container per placement.
     animationName: {
       from: {
         opacity: "0",
-        transform: "translate(var(--toast-dx, 0), var(--toast-dy, 0)) scale(0.96)",
+        transform: "translate(var(--snackbar-dx, 0), var(--snackbar-dy, 0)) scale(0.96)",
       },
       to: {
         opacity: "1",
@@ -257,12 +257,12 @@ const useStyles = makeStyles({
     animationFillMode: "forwards",
   },
 
-  toastExit: {
+  snackbarExit: {
     animationName: {
       from: { opacity: "1", transform: "translate(0, 0) scale(1)" },
       to: {
         opacity: "0",
-        transform: "translate(var(--toast-dx, 0), var(--toast-dy, 0)) scale(0.96)",
+        transform: "translate(var(--snackbar-dx, 0), var(--snackbar-dy, 0)) scale(0.96)",
       },
     },
     animationDuration: `${EXIT_MS}ms`,
@@ -359,35 +359,35 @@ const useStyles = makeStyles({
 
 // ── Context ───────────────────────────────────────────────────────────
 
-const ToastContext = createContext<ToastApi | null>(null);
+const SnackbarContext = createContext<SnackbarApi | null>(null);
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
 let idCounter = 0;
 function nextId(): string {
   idCounter += 1;
-  return `toast-${Date.now()}-${idCounter}`;
+  return `snackbar-${Date.now()}-${idCounter}`;
 }
 
-/** Normalize a string-or-options argument into full ToastOptions. */
+/** Normalize a string-or-options argument into full SnackbarOptions. */
 function normalize(
-  content: ReactNode | ToastOptions,
-  type: ToastType,
-): ToastOptions {
+  content: ReactNode | SnackbarOptions,
+  type: SnackbarType,
+): SnackbarOptions {
   if (
     content != null &&
     typeof content === "object" &&
     !Array.isArray(content) &&
     !isValidElement(content)
   ) {
-    return { type, ...(content as ToastOptions) };
+    return { type, ...(content as SnackbarOptions) };
   }
   return { type, title: content as ReactNode };
 }
 
 // ── Provider ──────────────────────────────────────────────────────────
 
-export function ToastProvider({
+export function SnackbarProvider({
   children,
   placement = "top-right",
   maxCount = DEFAULT_MAX_COUNT,
@@ -395,9 +395,9 @@ export function ToastProvider({
   showProgress = false,
   gap = 12,
   offset = 24,
-}: ToastProviderProps) {
+}: SnackbarProviderProps) {
   const styles = useStyles();
-  const [items, setItems] = useState<ToastItem[]>([]);
+  const [items, setItems] = useState<SnackbarItem[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   // ── Dismiss (with exit animation) ──
@@ -426,14 +426,14 @@ export function ToastProvider({
 
   // ── Show ──
   const show = useCallback(
-    (content: ReactNode | ToastOptions, forcedType?: ToastType) => {
+    (content: ReactNode | SnackbarOptions, forcedType?: SnackbarType) => {
       const opts = normalize(content, forcedType ?? "default");
       const type = opts.type ?? "default";
       const isLoading = type === "loading";
       const dur = opts.duration ?? (isLoading ? LOADING_DURATION : duration);
       const id = nextId();
 
-      const item: ToastItem = {
+      const item: SnackbarItem = {
         id,
         title: opts.title,
         description: opts.description,
@@ -478,7 +478,7 @@ export function ToastProvider({
   );
 
   // ── Imperative API ──
-  const api = useMemo<ToastApi>(
+  const api = useMemo<SnackbarApi>(
     () => ({
       show: (c) => show(c),
       success: (c) => show(c, "success"),
@@ -503,7 +503,7 @@ export function ToastProvider({
 
   // ── Placement → container class + slide offset vars ──
   const placementClass = useMemo(() => {
-    const map: Record<ToastPlacement, string> = {
+    const map: Record<SnackbarPlacement, string> = {
       "top-left": styles.cTopLeft,
       top: styles.cTop,
       "top-right": styles.cTopRight,
@@ -524,10 +524,10 @@ export function ToastProvider({
     const dy =
       placement.startsWith("top") ? "-16px" :
       placement.startsWith("bottom") ? "16px" : "0px";
-    return { "--toast-dx": dx, "--toast-dy": dy } as CSSProperties;
+    return { "--snackbar-dx": dx, "--snackbar-dy": dy } as CSSProperties;
   }, [placement]);
 
-  // Container offset: apply via padding so toasts respect the gap from
+  // Container offset: apply via padding so snackbars respect the gap from
   // the viewport edge.
   const containerStyle = useMemo<CSSProperties>(() => {
     const base: CSSProperties = { gap: `${gap}px` };
@@ -538,7 +538,7 @@ export function ToastProvider({
     return base;
   }, [placement, gap, offset]);
 
-  // Pause-on-hover state per toast id.
+  // Pause-on-hover state per snackbar id.
   const [paused, setPaused] = useState<Set<string>>(new Set());
   const handleEnter = useCallback((id: string) => {
     setPaused((prev) => {
@@ -572,7 +572,7 @@ export function ToastProvider({
   );
 
   return (
-    <ToastContext.Provider value={api}>
+    <SnackbarContext.Provider value={api}>
       {children}
       {typeof document !== "undefined" &&
         createPortal(
@@ -581,7 +581,7 @@ export function ToastProvider({
             style={{ ...containerStyle, ...slideVars }}
           >
             {items.map((item) => (
-              <ToastCard
+              <SnackbarCard
                 key={item.id}
                 item={item}
                 showProgress={showProgress}
@@ -594,14 +594,14 @@ export function ToastProvider({
           </div>,
           document.body,
         )}
-    </ToastContext.Provider>
+    </SnackbarContext.Provider>
   );
 }
 
-// ── Single toast card ─────────────────────────────────────────────────
+// ── Single snackbar card ─────────────────────────────────────────────────
 
-interface ToastCardProps {
-  item: ToastItem;
+interface SnackbarCardProps {
+  item: SnackbarItem;
   showProgress: boolean;
   paused: boolean;
   onDismiss: (id: string) => void;
@@ -609,14 +609,14 @@ interface ToastCardProps {
   onLeave: (id: string, remaining: number) => void;
 }
 
-function ToastCard({
+function SnackbarCard({
   item,
   showProgress,
   paused,
   onDismiss,
   onEnter,
   onLeave,
-}: ToastCardProps) {
+}: SnackbarCardProps) {
   const styles = useStyles();
   const startTimeRef = useRef<number>(Date.now());
   const remainingRef = useRef<number>(item.duration);
@@ -644,8 +644,8 @@ function ToastCard({
     onDismiss(item.id);
   }, [item.action, item.id, onDismiss]);
 
-  const cardClasses = [styles.toast];
-  if (isExiting) cardClasses.push(styles.toastExit);
+  const cardClasses = [styles.snackbar];
+  if (isExiting) cardClasses.push(styles.snackbarExit);
   if (item.className) cardClasses.push(item.className);
 
   const cardStyle: CSSProperties = {
@@ -719,19 +719,19 @@ function ToastCard({
 // ── Hook ──────────────────────────────────────────────────────────────
 
 /**
- * Access the toast API. Must be called inside a <ToastProvider>.
+ * Access the snackbar API. Must be called inside a <SnackbarProvider>.
  *
  * @example
- * const toast = useToast();
- * toast.success("Profile saved");
- * const id = toast.loading("Uploading…");
+ * const snackbar = useSnackbar();
+ * snackbar.success("Profile saved");
+ * const id = snackbar.loading("Uploading…");
  * // later:
- * toast.dismiss(id);
+ * snackbar.dismiss(id);
  */
-export function useToast(): ToastApi {
-  const ctx = useContext(ToastContext);
+export function useSnackbar(): SnackbarApi {
+  const ctx = useContext(SnackbarContext);
   if (!ctx) {
-    throw new Error("useToast must be used within a <ToastProvider>");
+    throw new Error("useSnackbar must be used within a <SnackbarProvider>");
   }
   return ctx;
 }

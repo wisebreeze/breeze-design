@@ -1,10 +1,10 @@
 import { useState } from "react";
 import {
-  ToastProvider,
-  useToast,
+  SnackbarProvider,
+  useSnackbar,
   Button,
   Segmented,
-  type ToastPlacement,
+  type SnackbarPlacement,
 } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
@@ -66,7 +66,7 @@ const PLACEMENT_OPTIONS = [
 
 /** Status / rich content / stacking — all share one fixed-placement provider. */
 function FixedPlacementDemos() {
-  const toast = useToast();
+  const snackbar = useSnackbar();
   return (
     <>
       <Section
@@ -74,27 +74,27 @@ function FixedPlacementDemos() {
         hint="Six built-in types: default, info, success, warning, error, loading. Each carries a matching icon and accent color on the left border."
       >
         <div style={btnRow}>
-          <Button onClick={() => toast.show("A neutral message")}>
+          <Button onClick={() => snackbar.show("A neutral message")}>
             Default
           </Button>
-          <Button onClick={() => toast.info("Here is some information")}>
+          <Button onClick={() => snackbar.info("Here is some information")}>
             Info
           </Button>
-          <Button onClick={() => toast.success("Changes saved successfully")}>
+          <Button onClick={() => snackbar.success("Changes saved successfully")}>
             Success
           </Button>
-          <Button onClick={() => toast.warning("This action cannot be undone")}>
+          <Button onClick={() => snackbar.warning("This action cannot be undone")}>
             Warning
           </Button>
-          <Button onClick={() => toast.error("Failed to upload the file")}>
+          <Button onClick={() => snackbar.error("Failed to upload the file")}>
             Error
           </Button>
           <Button
             onClick={() => {
-              const id = toast.loading("Importing data…");
+              const id = snackbar.loading("Importing data…");
               setTimeout(() => {
-                toast.dismiss(id);
-                toast.success("Import complete");
+                snackbar.dismiss(id);
+                snackbar.success("Import complete");
               }, 2500);
             }}
           >
@@ -110,7 +110,7 @@ function FixedPlacementDemos() {
         <div style={btnRow}>
           <Button
             onClick={() =>
-              toast.show({
+              snackbar.show({
                 title: "New version available",
                 description: "Breeze Design v0.4.0 was just released.",
                 duration: 8000,
@@ -121,13 +121,13 @@ function FixedPlacementDemos() {
           </Button>
           <Button
             onClick={() =>
-              toast.warning({
+              snackbar.warning({
                 title: "Unsaved changes",
                 description: "You have 3 unsaved fields. Leave anyway?",
                 duration: 0,
                 action: {
                   label: "Discard",
-                  onClick: () => toast.success("Changes discarded"),
+                  onClick: () => snackbar.success("Changes discarded"),
                 },
               })
             }
@@ -136,7 +136,7 @@ function FixedPlacementDemos() {
           </Button>
           <Button
             onClick={() =>
-              toast.error({
+              snackbar.error({
                 title: "Network error",
                 description: "Check your connection and try again.",
                 closable: true,
@@ -145,20 +145,20 @@ function FixedPlacementDemos() {
           >
             Closable error
           </Button>
-          <Button onClick={() => toast.clear()}>Clear all</Button>
+          <Button onClick={() => snackbar.clear()}>Clear all</Button>
         </div>
       </Section>
 
       <Section
         title="Stacking"
-        hint="Fire multiple toasts rapidly — they stack with a gap. The stack is capped at maxCount (5 here); the oldest is dismissed when exceeded."
+        hint="Fire multiple snackbars rapidly — they stack with a gap. The stack is capped at maxCount (5 here); the oldest is dismissed when exceeded."
       >
         <div style={btnRow}>
           <Button
             onClick={() => {
               for (let i = 0; i < 7; i++) {
                 setTimeout(() => {
-                  toast.info(`Message ${i + 1} of 7`);
+                  snackbar.info(`Message ${i + 1} of 7`);
                 }, i * 150);
               }
             }}
@@ -167,9 +167,9 @@ function FixedPlacementDemos() {
           </Button>
           <Button
             onClick={() => {
-              toast.success("Task A done");
-              setTimeout(() => toast.success("Task B done"), 300);
-              setTimeout(() => toast.success("Task C done"), 600);
+              snackbar.success("Task A done");
+              setTimeout(() => snackbar.success("Task B done"), 300);
+              setTimeout(() => snackbar.success("Task C done"), 600);
             }}
           >
             Stagger 3
@@ -181,18 +181,18 @@ function FixedPlacementDemos() {
 }
 
 /** Placement demo — owns its own provider so switching placement only
- *  affects this section's toasts, not the rest of the page. */
+ *  affects this section's snackbars, not the rest of the page. */
 function PlacementDemo() {
-  const [placement, setPlacement] = useState<ToastPlacement>("top-right");
+  const [placement, setPlacement] = useState<SnackbarPlacement>("top-right");
   return (
     <Section
       title="Placement"
-      hint="Pick a corner/edge, then fire a toast. Each placement re-mounts a local provider so the toast appears exactly where selected."
+      hint="Pick a corner/edge, then fire a snackbar. Each placement re-mounts a local provider so the snackbar appears exactly where selected."
     >
       <div style={{ ...btnRow, marginBottom: "16px" }}>
         <Segmented
           value={placement}
-          onChange={(v) => setPlacement(v as ToastPlacement)}
+          onChange={(v) => setPlacement(v as SnackbarPlacement)}
           options={PLACEMENT_OPTIONS}
         />
         <span style={{ fontSize: "13px", color: "var(--breeze-text-3)" }}>
@@ -201,7 +201,7 @@ function PlacementDemo() {
       </div>
       {/* key forces remount when placement changes so the provider picks
           up the new value cleanly. */}
-      <ToastProvider
+      <SnackbarProvider
         key={placement}
         placement={placement}
         maxCount={5}
@@ -211,23 +211,23 @@ function PlacementDemo() {
         offset={24}
       >
         <PlacementDemoInner placement={placement} />
-      </ToastProvider>
+      </SnackbarProvider>
     </Section>
   );
 }
 
-function PlacementDemoInner({ placement }: { placement: ToastPlacement }) {
-  const toast = useToast();
+function PlacementDemoInner({ placement }: { placement: SnackbarPlacement }) {
+  const snackbar = useSnackbar();
   return (
     <div style={btnRow}>
-      <Button onClick={() => toast.info(`Toast at ${placement}`)}>
+      <Button onClick={() => snackbar.info(`Snackbar at ${placement}`)}>
         Fire at {placement}
       </Button>
     </div>
   );
 }
 
-export default function ToastDemo() {
+export default function SnackbarDemo() {
   return (
     <div style={{ padding: "32px 24px", maxWidth: "900px", margin: "0 auto" }}>
       <h1
@@ -238,7 +238,7 @@ export default function ToastDemo() {
           color: "var(--breeze-text)",
         }}
       >
-        Toast
+        Snackbar
       </h1>
       <p
         style={{
@@ -247,11 +247,11 @@ export default function ToastDemo() {
           color: "var(--breeze-text-2)",
         }}
       >
-        Global, stackable toast notifications with status variants,
+        Global, stackable snackbar notifications with status variants,
         auto-dismiss, pause-on-hover, and six placements.
       </p>
 
-      {/* The app-level ToastProvider (top-right) serves these sections. */}
+      {/* The app-level SnackbarProvider (top-right) serves these sections. */}
       <FixedPlacementDemos />
 
       {/* Placement section owns its own provider to switch the stack corner. */}
