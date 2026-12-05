@@ -210,21 +210,39 @@ const useStyles = makeStyles({
     border: "none", backgroundColor: "transparent",
     fontSize: breeze.text.sm, color: breeze.color.text,
     cursor: "pointer", userSelect: "none",
-    transitionProperty: "background-color",
-    transitionDuration: breeze.duration.fast,
-    ":hover": { backgroundColor: breeze.color.brandSoft },
+    // Hover paints a circle right behind the day number (30px, same size as
+    // the chip) instead of tinting the whole rectangular cell, which read as
+    // a heavy square block. The pseudo-element is centred on the chip and
+    // sits under it, so the pointer can be anywhere in the cell.
+    "::before": {
+      content: '""',
+      position: "absolute",
+      top: "4px",
+      left: "50%",
+      width: "30px",
+      height: "30px",
+      marginLeft: "-15px",
+      borderRadius: breeze.radius.full,
+      backgroundColor: "transparent",
+      transitionProperty: "background-color",
+      transitionDuration: breeze.duration.fast,
+      pointerEvents: "none",
+    },
+    ":hover::before": { backgroundColor: breeze.color.brandSoft },
   },
+  // The range band tints the whole cell.
   cellFullBand: {
     "&&": { backgroundColor: breeze.color.brandSoft },
-    "&&:hover": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 18%, transparent)` },
   },
   cellFullOtherMonth: { color: breeze.color.text3 },
   cellFullDisabled: {
     color: breeze.color.text3,
     cursor: "not-allowed",
-    "&&:hover": { backgroundColor: "transparent" },
+    "&&:hover::before": { backgroundColor: "transparent" },
   },
   dayChip: {
+    position: "relative",
+    zIndex: 1,
     display: "inline-flex", alignItems: "center", justifyContent: "center",
     width: "30px", height: "30px", borderRadius: breeze.radius.full,
     lineHeight: "1", flexShrink: 0,
@@ -235,6 +253,7 @@ const useStyles = makeStyles({
     backgroundColor: breeze.color.brand,
     color: breeze.color.textOnBrand,
     fontWeight: breeze.weight.semibold,
+    "&&:hover": { backgroundColor: breeze.color.brandHover, color: breeze.color.textOnBrand },
   },
   dayChipToday: {
     boxShadow: `inset 0 0 0 1px ${breeze.color.brand}`,
@@ -393,25 +412,44 @@ export function CalendarPanel({
   }, [rangeMode, rangeStart, rangeEnd, hoveredDate, selectingRange]);
 
   // ── Shared header ──────────────────────────────────────────────────
-  const header = (
-    <div className={full ? styles.headerFull : styles.header}>
-      <span
-        className={full ? styles.headerLabelFull : styles.headerLabel}
-        onClick={() => changeMode(panelMode === "date" ? "month" : panelMode === "month" ? "year" : "date")}
-      >
-        {headerLabel}
-      </span>
-      <div className={full ? styles.headerNav : undefined}>
-        {full && onToday && (
+  // Compact keeps the picker's centred layout (arrow – label – arrow). Full
+  // puts the label on the left and groups Today + arrows on the right, so the
+  // two arrows have to live in one flex row instead of stacking as blocks.
+  const prevBtn = (
+    <button type="button" className={full ? styles.headerBtnFull : styles.headerBtn} onClick={goPrev}>
+      <ChevronLeftRegular fontSize={full ? 16 : 14} />
+    </button>
+  );
+  const nextBtn = (
+    <button type="button" className={full ? styles.headerBtnFull : styles.headerBtn} onClick={goNext}>
+      <ChevronRightRegular fontSize={full ? 16 : 14} />
+    </button>
+  );
+  const label = (
+    <span
+      className={full ? styles.headerLabelFull : styles.headerLabel}
+      onClick={() => changeMode(panelMode === "date" ? "month" : panelMode === "month" ? "year" : "date")}
+    >
+      {headerLabel}
+    </span>
+  );
+
+  const header = full ? (
+    <div className={styles.headerFull}>
+      {label}
+      <div className={styles.headerNav}>
+        {onToday && (
           <button type="button" className={styles.todayBtn} onClick={onToday}>Today</button>
         )}
-        <button type="button" className={full ? styles.headerBtnFull : styles.headerBtn} onClick={goPrev}>
-          <ChevronLeftRegular fontSize={full ? 16 : 14} />
-        </button>
-        <button type="button" className={full ? styles.headerBtnFull : styles.headerBtn} onClick={goNext}>
-          <ChevronRightRegular fontSize={full ? 16 : 14} />
-        </button>
+        {prevBtn}
+        {nextBtn}
       </div>
+    </div>
+  ) : (
+    <div className={styles.header}>
+      {prevBtn}
+      {label}
+      {nextBtn}
     </div>
   );
 
