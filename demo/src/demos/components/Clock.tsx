@@ -52,7 +52,7 @@ export default function ClockDemo() {
       </Section>
 
       <Section title="Stopwatch" hint="A 0–59 seconds dial with a 30-minute register below the centre; click the small dial to set minutes (0–30).">
-        <Clock views={["second"]} nest="stopwatch" value={stopwatch} onChange={setStopwatch} size={260} />
+        <Clock views={["second"]} nest="stopwatch" value={stopwatch} onChange={setStopwatch} size={320} />
       </Section>
 
       <Section title="Nested minutes inside hours" hint="nest='minute': the inner ring picks minutes, the outer dial picks the hour.">

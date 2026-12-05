@@ -284,9 +284,11 @@ export function Clock({
   const radius = size / 2;
   const innerRadius = radius * INNER_RATIO;
   // Stopwatch uses a small counter sub-dial instead of the concentric ring.
-  const subRadius = radius * 0.3;
-  const subX = radius;              // centred horizontally
-  const subY = radius + radius * 0.5; // half-way down the lower half
+  // Register: sized so it clears the 6 label (radius - 30 - ~10) and pokes
+  // slightly past the rim, the way a stopwatch register is set into the face.
+  const subRadius = radius * 0.38;
+  const subX = radius;
+  const subY = radius + radius * 0.52 + subRadius * 0.15;
 
   const pick = useCallback((e: { clientX: number; clientY: number }, level: "outer" | "inner") => {
     const el = dialRef.current;
@@ -380,6 +382,8 @@ export function Clock({
           {numbers !== "none" &&
             Array.from({ length: 12 }, (_, i) => {
               const n = i + 1;
+              // Stopwatch register covers 6 o'clock; skip that label.
+              if (nest === "stopwatch" && n === 6) return null;
               const p = polar(radius - 30, n * 30);
               return (
                 <span key={n} className={styles.num} style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
@@ -453,6 +457,35 @@ export function Clock({
               transitionDuration: breeze.duration.fast,
             }}
           >
+            {/* Minute labels at 0 / 10 / 20 (a 30-minute register). */}
+            {[
+              { v: 0, deg: 0 },
+              { v: 10, deg: 120 },
+              { v: 20, deg: 240 },
+            ].map(({ v, deg }) => {
+              const lr = subRadius - 11;
+              const p = polar(lr, deg);
+              return (
+                <span
+                  key={v}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    width: 18,
+                    marginLeft: -9,
+                    marginTop: -6,
+                    textAlign: "center",
+                    fontSize: 9,
+                    lineHeight: "12px",
+                    color: breeze.color.text2,
+                    transform: `translate(${p.x}px, ${p.y}px)`,
+                  }}
+                >
+                  {v}
+                </span>
+              );
+            })}
             {/* 2.5-minute graduations (12 minor ticks around the 30-min dial) */}
             {Array.from({ length: 12 }, (_, i) => (
               <span
