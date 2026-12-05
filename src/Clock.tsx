@@ -6,23 +6,20 @@
  *   - hour   : 12 positions round the rim (afternoon hours stay in the 12-23
  *              range when the current value is already PM)
  *   - minute : 60 ticks round the rim
- *   - second : same dial via the view tabs, or as an inner ring
+ *   - second : same dial via the view tabs
  *
  * `numbers`: "all" draws ticks + 1..12, "numbers" removes the ticks and keeps
  * only the labels, "none" keeps only the ticks.
  *
- * Nesting (`nest`): a smaller dial inside the main one.
- *   - nest="minute"   : inner ring picks minutes, outer picks hours
- *   - nest="stopwatch": outer dial picks 0-59 seconds (second hand only), and a small 30-minute
- *                       counter dial sits below the centre (a classic
- *                       stopwatch register: 0-30, driving `minute`)
+ * Nesting (`nest="stopwatch"`): the dial reads 0-59 seconds (second hand
+ * only) and a small 30-minute register sits below the centre, the way a
+ * stopwatch carries its chronograph register; clicking it sets `minute`.
  *
  * Live mode (`readOnly`, optional `date`): hands show the given time (or a
  * ticking wall clock) and the second hand sweeps continuously.
  *
  * Usage:
  *   <Clock views={["hour", "minute"]} value={t} onChange={setT} />
- *   <Clock views={["hour"]} nest="minute" />
  *   <Clock readOnly />
  */
 
@@ -42,13 +39,10 @@ export type ClockView = "hour" | "minute" | "second";
 /** "all" = ticks + 1..12 labels, "numbers" = labels only, "none" = ticks only. */
 export type ClockNumbers = "all" | "numbers" | "none";
 /**
- * Inner dial layout:
- *   - "minute" : inner ring picks minutes (outer picks hours)
- *   - "stopwatch": small 30-minute counter dial at the bottom centre, the way
- *                  a stopwatch carries its chronograph register; the outer
- *                  dial picks seconds 0-59.
+ * "stopwatch": a small 30-minute counter dial below the centre, the way a
+ * stopwatch carries its chronograph register; the main dial picks seconds.
  */
-export type ClockNest = "minute" | "stopwatch";
+export type ClockNest = "stopwatch";
 
 export interface ClockValue {
   hour: number;
@@ -72,7 +66,7 @@ export interface ClockProps {
   /** Face marks: "all" (ticks + numbers), "numbers" (numbers only), "none"
    *  (ticks only). Default "all". */
   numbers?: ClockNumbers;
-  /** Render an inner dial for stopwatch-style nesting. */
+  /** Render the stopwatch layout: seconds face + 30-minute register. */
   nest?: ClockNest;
   /** Show a time instead of editing it. */
   readOnly?: boolean;
@@ -90,7 +84,6 @@ export interface ClockProps {
 
 const DEG = 360;
 const TICK = 6;
-const INNER_RATIO = 0.62;
 
 function polar(radius: number, deg: number) {
   const rad = (deg * Math.PI) / 180;
@@ -125,18 +118,6 @@ const useStyles = makeStyles({
     },
   },
   interactive: { cursor: "crosshair" },
-  innerRing: {
-    position: "absolute",
-    borderRadius: breeze.radius.full,
-    border: `1px dashed ${breeze.color.stroke}`,
-    cursor: "pointer",
-    transitionProperty: "background-color, border-color",
-    transitionDuration: breeze.duration.fast,
-  },
-  innerRingActive: {
-    border: `1px dashed ${breeze.color.brandStroke}`,
-    backgroundColor: breeze.color.brandSoft,
-  },
   tick: {
     position: "absolute",
     left: "50%",
@@ -239,8 +220,8 @@ export function Clock({
   const dialRef = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState<ClockValue>(defaultValue);
   const [innerView, setInnerView] = useState<ClockView>(views[0]);
-  // Which level the next click edits: the outer hand, or the nested ring.
-  const [ring, setRing] = useState<"outer" | "inner">("outer");
+  // Whether the last interaction was on the 30-minute register.
+  const [onRegister, setOnRegister] = useState(false);
 
   const current = value ?? inner;
   const activeView = activeProp ?? (views.includes(innerView) ? innerView : views[0]);
@@ -271,41 +252,32 @@ export function Clock({
     onChange?.(next);
   };
 
-  // The nested unit edited by the inner ring, and the unit the outer dial edits.
-  const innerUnit: ClockNest | null = nest ?? null;
-  // The unit the inner ring edits (stopwatch's register lives on `minute`).
-  const innerEditUnit: ClockView | null =
-    innerUnit === "stopwatch" ? "minute" : innerUnit;
-  const outerUnit: ClockView =
-    nest === "minute" ? "hour"
-    : nest === "stopwatch" ? "second"
-    : activeView;
+  const stopwatch = nest === "stopwatch";
+  // The unit the main dial edits; the register below always edits minutes.
+  const outerUnit: ClockView = stopwatch ? "second" : activeView;
 
   const radius = size / 2;
-  const innerRadius = radius * INNER_RATIO;
   // Stopwatch register: centred halfway between the main centre and the
   // dial's bottom edge.
   const subRadius = radius * 0.19;
   const subX = radius;
   const subY = radius + radius * 0.5;
 
-  const pick = useCallback((e: { clientX: number; clientY: number }, locked?: "outer" | "inner") => {
+  const pick = useCallback((e: { clientX: number; clientY: number }, locked?: "outer" | "register") => {
     const el = dialRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
     const angle = angleAt(cx, cy, e.clientX, e.clientY);
 
-    // Stopwatch register: a 0-30 minute counter sub-dial below centre. Clicks
-    // inside it drive `minute` (0-30) instead of the main dial. Once a drag
-    // starts, `locked` keeps the whole gesture on the dial it began on, so
-    // dragging across the register does not hand control over mid-drag.
-    if (innerUnit === "stopwatch" && locked !== "outer") {
+    // Stopwatch register: a 30-minute counter below the centre. A gesture
+    // that starts inside it stays on it, so dragging the seconds hand across
+    // does not hand control over mid-drag.
+    if (stopwatch && locked !== "outer") {
       const subDist = Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY));
       if (subDist <= subRadius) {
-        setRing("inner");
+        setOnRegister(true);
         const subAngle = angleAt(r.left + subX, r.top + subY, e.clientX, e.clientY);
         // Labels start at 30 on top and count down clockwise to 0 (one turn
         // per 30 minutes): top = 30, 120deg = 20, 240deg = 10.
@@ -313,15 +285,8 @@ export function Clock({
         return;
       }
     }
+    setOnRegister(false);
 
-    const isInner = !!innerUnit && innerUnit !== "stopwatch" && locked !== "outer" && dist <= innerRadius;
-    setRing(isInner ? "inner" : "outer");
-
-    if (isInner) {
-      const v = Math.round(angle / TICK) % 60;
-      update(innerEditUnit === "minute" ? { minute: v } : { second: v });
-      return;
-    }
     if (outerUnit === "hour") {
       const h = Math.round(angle / 30) % 12;
       // Keep the 24h half: afternoon values stay in 12-23.
@@ -330,10 +295,10 @@ export function Clock({
       update({ minute: Math.round(angle / TICK) % 60 });
     } else {
       // Stopwatch face is rotated half a turn: 0s sits where 6 is.
-      const a = nest === "stopwatch" ? angle + 180 : angle;
+      const a = stopwatch ? angle + 180 : angle;
       update({ second: Math.round(a / TICK) % 60 });
     }
-  }, [innerUnit, innerRadius, outerUnit, current.hour, subX, subY, subRadius, nest]);
+  }, [stopwatch, outerUnit, current.hour, subX, subY, subRadius]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly) return;
@@ -341,18 +306,15 @@ export function Clock({
     if (!el) return;
     // Decide the target once, from where the press landed.
     const r = el.getBoundingClientRect();
-    const inSub = innerUnit === "stopwatch"
+    const inSub = stopwatch
       && Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY)) <= subRadius;
-    const inInner = !!innerUnit && innerUnit !== "stopwatch"
-      && Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) <= innerRadius;
-    const target = inSub || inInner ? "inner" : "outer";
-    pick(e, target);
+    pick(e, inSub ? "register" : "outer");
     el.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly || !(e.buttons & 1)) return;
     // Keep dragging whichever dial the press started on.
-    pick(e, ring);
+    pick(e, onRegister ? "register" : "outer");
   };
 
   // Hand angles: smaller units creep the hour/minute hands like a real
@@ -363,8 +325,8 @@ export function Clock({
   const showSecond = views.includes("second") || readOnly || nest === "stopwatch" || time.second !== undefined;
 
   const handColor = (unit: ClockView) =>
-    !readOnly && unit === (ring === "inner" ? innerEditUnit : outerUnit) ? accent : breeze.color.text;
-  const activeInner = !readOnly && ring === "inner";
+    !readOnly && unit === outerUnit ? accent : breeze.color.text;
+  const activeInner = !readOnly && onRegister;
 
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
@@ -376,7 +338,7 @@ export function Clock({
         onPointerMove={onPointerMove}
         tabIndex={readOnly ? -1 : 0}
         role={readOnly ? "img" : "slider"}
-        aria-label={readOnly ? "Clock" : LABEL[ring === "inner" && innerEditUnit ? innerEditUnit : outerUnit]}
+        aria-label={readOnly ? "Clock" : LABEL[onRegister && stopwatch ? "minute" : outerUnit]}
         aria-valuemin={0}
         aria-valuemax={outerUnit === "hour" ? 23 : 59}
         aria-valuenow={outerUnit === "hour" ? time.hour : outerUnit === "minute" ? time.minute : Math.round(time.second ?? 0)}
@@ -416,45 +378,7 @@ export function Clock({
           />
         )}
 
-        {innerUnit && innerUnit !== "stopwatch" && (
-          <div
-            className={[styles.innerRing, activeInner && styles.innerRingActive].filter(Boolean).join(" ")}
-            style={{
-              width: innerRadius * 2,
-              height: innerRadius * 2,
-              left: radius - innerRadius,
-              top: radius - innerRadius,
-            }}
-            aria-hidden="true"
-          >
-            {/* The needle rotates inside the (stationary) ring. */}
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                transitionProperty: "transform",
-                transitionDuration: breeze.duration.normal,
-                transitionTimingFunction: breeze.ease.out,
-                transform: `rotate(${innerUnit === "minute" ? minuteDeg : secondDeg}deg)`,
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  bottom: "50%",
-                  width: 2,
-                  height: innerRadius * 0.72,
-                  marginLeft: -1,
-                  borderRadius: breeze.radius.full,
-                  backgroundColor: accent,
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {innerUnit === "stopwatch" && (
+        {stopwatch && (
           <div
             aria-hidden="true"
             style={{
@@ -557,7 +481,7 @@ export function Clock({
               aria-selected={v === outerUnit}
               className={[styles.tab, v === outerUnit && styles.tabActive].filter(Boolean).join(" ")}
               onClick={() => {
-                setRing("outer");
+                setOnRegister(false);
                 setView(v);
               }}
             >

@@ -23,7 +23,6 @@ export default function ClockDemo() {
   const [hms, setHms] = useState<ClockValue>({ hour: 14, minute: 10, second: 20 });
   const [ticks, setTicks] = useState<ClockValue>({ hour: 7, minute: 45 });
   const [stopwatch, setStopwatch] = useState<ClockValue>({ hour: 3, minute: 12, second: 0 });
-  const [hourOnly, setHourOnly] = useState<ClockValue>({ hour: 8, minute: 0 });
   const [view, setView] = useState<ClockView>("hour");
 
   return (
@@ -31,7 +30,7 @@ export default function ClockDemo() {
       <header style={{ marginBottom: "32px" }}>
         <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--breeze-text)" }}>Clock</h1>
         <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--breeze-text-2)" }}>
-          Analog dial; pick hours, minutes and seconds, with optional tick-only faces and nested dials.
+          Analog dial; pick hours, minutes and seconds, with optional tick-only faces and a stopwatch register.
         </p>
       </header>
 
@@ -53,10 +52,6 @@ export default function ClockDemo() {
 
       <Section title="Stopwatch" hint="A 0–59 seconds dial with a 30-minute register below the centre; click the small dial to set minutes (0–30).">
         <Clock views={["second"]} nest="stopwatch" value={stopwatch} onChange={setStopwatch} size={320} />
-      </Section>
-
-      <Section title="Nested minutes inside hours" hint="nest='minute': the inner ring picks minutes, the outer dial picks the hour.">
-        <Clock views={["hour"]} nest="minute" value={hourOnly} onChange={setHourOnly} />
       </Section>
 
       <Section title="Live clock" hint="readOnly shows the time; the second hand sweeps continuously.">
