@@ -61,6 +61,14 @@ const useStyles = makeStyles({
     right: "24px",
     zIndex: "100",
   },
+  // Absolute-positioned — for demos / isolated containers. The parent
+  // must be position: relative. Offset matches the fixed variant.
+  floatingAbsolute: {
+    position: "absolute",
+    bottom: "24px",
+    right: "24px",
+    zIndex: "100",
+  },
   // Icon-only: circular (width = height = 56px, no horizontal padding).
   iconOnly: {
     width: "56px",
@@ -117,10 +125,13 @@ export interface FabProps {
   /** Accessibility label. */
   "aria-label": string;
   /**
-   * Float fixed to the bottom-right corner. Default true. Set false when
-   * placing the Fab inside a FabGroup (the group owns the fixed position).
+   * Positioning mode.
+   *   - "fixed" (default): fixed to the bottom-right of the viewport.
+   *   - "absolute": absolute-positioned relative to the nearest
+   *     positioned ancestor (use for demos / isolated containers).
+   *   - false: no positioning, flows in normal layout (for FabGroup).
    */
-  floating?: boolean;
+  floating?: "fixed" | "absolute" | false;
   /** Override position. Default: fixed bottom-right. */
   style?: React.CSSProperties;
   className?: string;
@@ -134,7 +145,7 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
     visible,
     onClick,
     "aria-label": ariaLabel,
-    floating = true,
+    floating = "fixed",
     style,
     className,
   },
@@ -163,7 +174,8 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
 
   const classes = [
     styles.root,
-    floating && styles.floating,
+    floating === "fixed" && styles.floating,
+    floating === "absolute" && styles.floatingAbsolute,
     isIconOnly && styles.iconOnly,
     variant === "standard" ? styles.standard : styles.primary,
     className,
@@ -229,15 +241,27 @@ export interface FabGroupProps {
   gap?: number;
   /** Offset from the viewport edges in px. Default 24. */
   offset?: number;
+  /**
+   * Positioning mode.
+   *   - "fixed" (default): fixed to the viewport corner.
+   *   - "absolute": absolute-positioned relative to the nearest
+   *     positioned ancestor (use for demos / isolated containers).
+   */
+  floating?: "fixed" | "absolute";
   className?: string;
   style?: React.CSSProperties;
 }
 
 const groupUseStyles = makeStyles({
   group: {
-    position: "fixed",
     zIndex: "100",
     display: "inline-flex",
+  },
+  groupFixed: {
+    position: "fixed",
+  },
+  groupAbsolute: {
+    position: "absolute",
   },
   vertical: {
     flexDirection: "column",
@@ -257,6 +281,7 @@ export function FabGroup({
   direction = "vertical",
   gap = 12,
   offset = 24,
+  floating = "fixed",
   className,
   style,
 }: FabGroupProps) {
@@ -270,6 +295,7 @@ export function FabGroup({
 
   const classes = [
     styles.group,
+    floating === "fixed" ? styles.groupFixed : styles.groupAbsolute,
     placementClass,
     direction === "vertical" ? styles.vertical : styles.horizontal,
     className,
