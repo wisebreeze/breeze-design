@@ -78,6 +78,7 @@ import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
 import AppBarDemo from "./demos/components/AppBar";
 import BottomBarDemo from "./demos/components/BottomBar";
+import BottomSheetDemo from "./demos/components/BottomSheet";
 import ChipsDemo from "./demos/components/Chips";
 
 interface DemoEntry {
@@ -95,6 +96,7 @@ const demos: DemoEntry[] = [
   { path: "/badge", title: "Badge", icon: "🔴" },
   { path: "/breadcrumb", title: "Breadcrumb", icon: "🧭" },
   { path: "/bottom-bar", title: "BottomBar", icon: "📱" },
+  { path: "/bottom-sheet", title: "BottomSheet", icon: "📋" },
   { path: "/button", title: "Button", icon: "🔘" },
   { path: "/card", title: "Card", icon: "💳" },
   { path: "/carousel", title: "Carousel", icon: "🎠" },
@@ -291,6 +293,7 @@ export default function App() {
           <Route path="/toast" element={<ToastDemo />} />
           <Route path="/app-bar" element={<AppBarDemo />} />
           <Route path="/bottom-bar" element={<BottomBarDemo />} />
+          <Route path="/bottom-sheet" element={<BottomSheetDemo />} />
           <Route path="/chips" element={<ChipsDemo />} />
         </Routes>
       </Layout>

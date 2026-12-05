@@ -28,6 +28,8 @@ export type { AppBarVariant, AppBarProps } from "./AppBar";
 export { AppBar } from "./AppBar";
 export type { BottomBarItemMode, BottomBarItem, BottomBarVariant, BottomBarProps } from "./BottomBar";
 export { BottomBar } from "./BottomBar";
+export type { BottomSheetProps } from "./BottomSheet";
+export { BottomSheet } from "./BottomSheet";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
 export type { ChipsProps } from "./Chips";
