@@ -26,7 +26,7 @@ export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, Button
 export { Button, ButtonGroup } from "./Button";
 export type { TopBarVariant, TopBarProps } from "./TopBar";
 export { TopBar } from "./TopBar";
-export type { LayoutSidebarMode, LayoutProps } from "./Layout";
+export type { LayoutSidebarMode, LayoutSidebarEdge, LayoutSidebarSpan, LayoutProps } from "./Layout";
 export { Layout } from "./Layout";
 export type { ToolbarDisplayMode, ToolbarSize, ToolbarItem, ToolbarProps } from "./Toolbar";
 export { Toolbar } from "./Toolbar";
