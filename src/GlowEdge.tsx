@@ -1,17 +1,17 @@
 /**
  * BreezeGlowEdge — animated gradient light beams along element edges.
  *
- * Renders one or more moving gradient "comet" lines along the edges of a
- * container. Each beam is a linear-gradient segment that travels along
- * its edge on a loop, producing a flowing-light effect commonly used for
- * highlight borders, loading states, and decorative accents.
+ * Renders one or more moving gradient "comet" lines that orbit the entire
+ * border of a container. Each beam follows a rounded-rectangle motion path,
+ * so it turns the card corners instead of stopping at a straight edge.
  *
  * Features:
- *   - Multiple beams per edge, each with its own color, width, duration,
+ *   - Multiple beams, each with its own color, length, thickness, duration,
  *     direction, and delay.
- *   - Four edges: top / right / bottom / left.
- *   - Beams are pure CSS animations (transform + opacity) — no JS loop,
- *     no canvas, GPU-friendly.
+ *   - `edge` picks where on the perimeter the beam starts (top / right /
+ *     bottom / left); every beam then loops the whole border.
+ *   - The path is generated from the measured box and corner radius, so it
+ *     stays correct on resize.
  *   - The container clips overflow so beams stay within the rounded rect.
  *
  * Usage:
@@ -27,7 +27,14 @@
  *   </GlowEdge>
  */
 
-import { type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { makeStyles } from "@griffel/react";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -35,7 +42,7 @@ import { makeStyles } from "@griffel/react";
 export type GlowEdgeSide = "top" | "right" | "bottom" | "left";
 
 export interface GlowBeam {
-  /** Which edge the beam travels along. */
+  /** Where on the perimeter the beam starts its loop. */
   edge: GlowEdgeSide;
   /** Gradient start color. */
   from: string;
@@ -86,65 +93,15 @@ const useStyles = makeStyles({
     position: "relative",
     zIndex: "1",
   },
-  // Beam base — position is set per-edge via inline style.
-  beamTop: {
+  // Each beam is a gradient segment pinned to a rounded-rect motion path
+  // generated from the measured box. The path makes it turn the corners
+  // instead of stopping at a straight edge.
+  beam: {
     position: "absolute",
     top: "0",
     left: "0",
-    height: "2px",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
-  },
-  beamBottom: {
-    position: "absolute",
-    bottom: "0",
-    left: "0",
-    height: "2px",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
-  },
-  beamLeft: {
-    position: "absolute",
-    left: "0",
-    top: "0",
-    width: "2px",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
-  },
-  beamRight: {
-    position: "absolute",
-    right: "0",
-    top: "0",
-    width: "2px",
-    animationTimingFunction: "linear",
-    animationIterationCount: "infinite",
-  },
-  // Animation name classes. Each beam travels from one end to the other;
-  // the clip layer hides overflow. We use a large translate value so the
-  // beam fully exits regardless of container size.
-  animRight: {
-    animationName: {
-      from: { transform: "translateX(-100%)" },
-      to: { transform: "translateX(100vw)" },
-    },
-  },
-  animLeft: {
-    animationName: {
-      from: { transform: "translateX(100vw)" },
-      to: { transform: "translateX(-100%)" },
-    },
-  },
-  animDown: {
-    animationName: {
-      from: { transform: "translateY(-100%)" },
-      to: { transform: "translateY(100vh)" },
-    },
-  },
-  animUp: {
-    animationName: {
-      from: { transform: "translateY(100vh)" },
-      to: { transform: "translateY(-100%)" },
-    },
+    pointerEvents: "none",
+    willChange: "offset-distance",
   },
 });
 
@@ -159,60 +116,122 @@ export function GlowEdge({
   style,
 }: GlowEdgeProps) {
   const styles = useStyles();
+  const clipRef = useRef<HTMLDivElement>(null);
+  const beamEls = useRef<(HTMLDivElement | null)[]>([]);
+  const animations = useRef<Animation[]>([]);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+
+  // Motion paths are pixel-based, so they have to be rebuilt when the box
+  // resizes. The clip layer is the path's containing block.
+  useLayoutEffect(() => {
+    const el = clipRef.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    animations.current.forEach((a) => a.cancel());
+    animations.current = [];
+    const { w, h } = size;
+    if (!w || !h) return;
+
+    beams.forEach((beam, i) => {
+      const el = beamEls.current[i];
+      if (!el) return;
+      const thickness = beam.thickness ?? 2;
+      const duration = beam.duration ?? 3000;
+      const delay = beam.delay ?? 0;
+      const reverse = beam.reverse ?? false;
+      const inset = thickness / 2;
+      const bw = Math.max(0, w - inset * 2);
+      const bh = Math.max(0, h - inset * 2);
+      const r = Math.min(Math.max(0, radius - inset), Math.min(bw, bh) / 2);
+      const x = inset;
+      const y = inset;
+
+      // Rounded rectangle: four straight runs joined by quarter-circle arcs.
+      // offset-path follows the arcs, so the beam turns the card corners.
+      const d = [
+        `M ${x + r} ${y}`,
+        `H ${x + bw - r}`,
+        `A ${r} ${r} 0 0 1 ${x + bw} ${y + r}`,
+        `V ${y + bh - r}`,
+        `A ${r} ${r} 0 0 1 ${x + bw - r} ${y + bh}`,
+        `H ${x + r}`,
+        `A ${r} ${r} 0 0 1 ${x} ${y + bh - r}`,
+        `V ${y + r}`,
+        `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+        "Z",
+      ].join(" ");
+
+      el.style.offsetPath = `path("${d}")`;
+      el.style.offsetRotate = "auto";
+      el.style.offsetAnchor = "center";
+
+      const topRun = bw - 2 * r;
+      const sideRun = bh - 2 * r;
+      const arc = (Math.PI * r) / 2;
+      const perimeter = 2 * topRun + 2 * sideRun + 4 * arc;
+      const starts: Record<GlowEdgeSide, number> = {
+        top: 0,
+        right: topRun + arc,
+        bottom: topRun + arc + sideRun + arc,
+        left: topRun + arc + sideRun + arc + topRun + arc,
+      };
+      const start = perimeter > 0 ? (starts[beam.edge] / perimeter) * 100 : 0;
+
+      const anim = el.animate(
+        [
+          { offsetDistance: `${start}%` },
+          { offsetDistance: `${start + 100}%` },
+        ],
+        {
+          duration,
+          delay,
+          iterations: Infinity,
+          easing: "linear",
+          direction: reverse ? "reverse" : "normal",
+        },
+      );
+      animations.current.push(anim);
+    });
+
+    return () => {
+      animations.current.forEach((a) => a.cancel());
+      animations.current = [];
+    };
+  }, [size, beams, radius]);
 
   return (
     <div
       className={[styles.root, className].filter(Boolean).join(" ")}
       style={{ borderRadius: `${radius}px`, ...style }}
     >
-      <div className={styles.clip} style={{ borderRadius: `${radius}px` }}>
+      <div ref={clipRef} className={styles.clip} style={{ borderRadius: `${radius}px` }}>
         {beams.map((beam, i) => {
           const {
-            edge,
             from,
             to,
             width = 60,
             thickness = 2,
-            duration = 3000,
-            delay = 0,
-            reverse = false,
           } = beam;
-
-          const isHorizontal = edge === "top" || edge === "bottom";
-          const gradient = isHorizontal
-            ? `linear-gradient(to right, transparent, ${from}, ${to}, transparent)`
-            : `linear-gradient(to bottom, transparent, ${from}, ${to}, transparent)`;
-
-          // Pick the position class and animation class.
-          const posClass =
-            edge === "top" ? styles.beamTop :
-            edge === "bottom" ? styles.beamBottom :
-            edge === "left" ? styles.beamLeft :
-            styles.beamRight;
-
-          const animClass =
-            isHorizontal
-              ? (reverse ? styles.animLeft : styles.animRight)
-              : (reverse ? styles.animUp : styles.animDown);
-
           const beamStyle: CSSProperties = {
-            background: gradient,
-            animationDuration: `${duration}ms`,
-            animationDelay: `${delay}ms`,
+            // The beam rotates with the path, so a single horizontal gradient
+            // reads correctly on all four edges and through the corners.
+            background: `linear-gradient(to right, transparent, ${from}, ${to}, transparent)`,
+            width: `${width}px`,
+            height: `${thickness}px`,
           };
-
-          if (isHorizontal) {
-            beamStyle.width = `${width}px`;
-            beamStyle.height = `${thickness}px`;
-          } else {
-            beamStyle.height = `${width}px`;
-            beamStyle.width = `${thickness}px`;
-          }
 
           return (
             <div
               key={i}
-              className={[posClass, animClass].join(" ")}
+              ref={(el) => { beamEls.current[i] = el; }}
+              className={styles.beam}
               style={beamStyle}
               aria-hidden
             />
