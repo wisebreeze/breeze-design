@@ -23,6 +23,7 @@ import Checkbox from "./demos/components/Checkbox";
 import Collapse from "./demos/components/Collapse";
 import ContextMenu from "./demos/components/ContextMenu";
 import DatePicker from "./demos/components/DatePicker";
+import Calendar from "./demos/components/Calendar";
 import Dialog from "./demos/components/Dialog";
 import Divider from "./demos/components/Divider";
 import Dropdown from "./demos/components/Dropdown";
@@ -112,6 +113,7 @@ const demos: DemoEntry[] = [
   { path: "/color-picker", title: "ColorPicker", icon: "🎨" },
   { path: "/context-menu", title: "ContextMenu", icon: "🖱️" },
   { path: "/date-picker", title: "DatePicker", icon: "📅" },
+  { path: "/calendar", title: "Calendar", icon: "🗓️" },
   { path: "/descriptions", title: "Descriptions", icon: "📋" },
   { path: "/dialog", title: "Dialog", icon: "🪟" },
   { path: "/divider", title: "Divider", icon: "➖" },
@@ -248,6 +250,7 @@ export default function App() {
           <Route path="/collapse" element={<Collapse />} />
           <Route path="/context-menu" element={<ContextMenu />} />
           <Route path="/date-picker" element={<DatePicker />} />
+          <Route path="/calendar" element={<Calendar />} />
           <Route path="/dialog" element={<Dialog />} />
           <Route path="/divider" element={<Divider />} />
           <Route path="/dropdown" element={<Dropdown />} />

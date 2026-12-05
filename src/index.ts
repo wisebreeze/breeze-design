@@ -146,6 +146,16 @@ export type { TransferItem, TransferDirection, TransferProps } from "./Transfer"
 export { Transfer } from "./Transfer";
 export type { DatePickerType, DatePickerSize, DatePickerAppearance, DatePickerStatus, DatePickerPreset, DatePickerProps, RangePickerProps } from "./DatePicker";
 export { DatePicker } from "./DatePicker";
+export type {
+  CalendarSelectionMode,
+  CalendarVariant,
+  CalendarRange,
+  CalendarCellContext,
+  CalendarProps,
+} from "./Calendar";
+export { Calendar } from "./Calendar";
+export type { CalendarPickerType, CalendarLayout, CalendarCellInfo, CalendarPanelProps } from "./CalendarPanel";
+export { CalendarPanel, isSameDate, isDateDisabled } from "./CalendarPanel";
 export { BreezeDate, breezeDate } from "./utils/dateUtils";
 export type { BreezeDateUnit } from "./utils/dateUtils";
 export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePickerPreset, DisabledTimeOptions, TimePickerProps, TimeRangePickerProps } from "./TimePicker";
