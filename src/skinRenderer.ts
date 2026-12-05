@@ -281,12 +281,13 @@ function poseAngles(pose: SkinPose, time: number, id: PartId): [number, number] 
       return [0, 0];
     }
     case "sneak": {
-      // A crouch reads as a gentle, uniform forward lean. Every joint has
-      // its own pivot, so mixing signs or large angles pulls the parts apart.
-      if (id === "head") return [0, 0.18];
-      if (id === "body") return [0, 0.12];
-      if (id === "rightArm" || id === "leftArm") return [0, 0.12];
-      if (id === "rightLeg" || id === "leftLeg") return [0, -0.06];
+      // Lean the upper body forward but keep the legs planted. The body's
+      // pivot is at the hips and its vertices sit above it, so a positive
+      // angle tips the chest forward; the legs' vertices sit below their
+      // hip pivots, so any non-zero angle would swing the feet forward.
+      if (id === "head") return [0, 0.2];
+      if (id === "body") return [0, 0.16];
+      if (id === "rightArm" || id === "leftArm") return [0, 0.1];
       return [0, 0];
     }
     case "idle": {
