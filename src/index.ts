@@ -28,6 +28,8 @@ export type { AppBarVariant, AppBarProps } from "./AppBar";
 export { AppBar } from "./AppBar";
 export type { ToolbarDisplayMode, ToolbarSize, ToolbarItem, ToolbarProps } from "./Toolbar";
 export { Toolbar } from "./Toolbar";
+export type { PullToRefreshProps } from "./PullToRefresh";
+export { PullToRefresh } from "./PullToRefresh";
 export type { BottomBarItemMode, BottomBarItem, BottomBarVariant, BottomBarProps } from "./BottomBar";
 export { BottomBar } from "./BottomBar";
 export type { BottomSheetProps } from "./BottomSheet";

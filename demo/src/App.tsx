@@ -33,6 +33,7 @@ import NavigationDemo from "./demos/components/Navigation";
 import RatingDisplayDemo from "./demos/components/RatingDisplay";
 import SwatchPickerDemo from "./demos/components/SwatchPicker";
 import PopconfirmDemo from "./demos/components/Popconfirm";
+import PullToRefreshDemo from "./demos/components/PullToRefresh";
 import Input from "./demos/components/Input";
 import InputAI from "./demos/components/InputAI";
 import InputNumber from "./demos/components/InputNumber";
@@ -135,6 +136,7 @@ const demos: DemoEntry[] = [
   { path: "/otp-input", title: "OTPInput", icon: "🔐" },
   { path: "/pagination", title: "Pagination", icon: "📄" },
   { path: "/popconfirm", title: "Popconfirm", icon: "❓" },
+  { path: "/pull-to-refresh", title: "PullToRefresh", icon: "🔄" },
   { path: "/popover", title: "Popover", icon: "🫧" },
   { path: "/progress", title: "Progress", icon: "📶" },
   { path: "/qrcode", title: "QRCode", icon: "🔳" },
@@ -298,6 +300,7 @@ export default function App() {
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
           <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
+          <Route path="/pull-to-refresh" element={<PullToRefreshDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
           <Route path="/app-bar" element={<AppBarDemo />} />
           <Route path="/toolbar" element={<ToolbarDemo />} />
