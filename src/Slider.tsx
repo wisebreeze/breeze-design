@@ -1,53 +1,45 @@
 /**
- * BreezeSlider — range slider with brand-filled track and draggable thumb.
+ * BreezeSlider — range slider with brand fill, multiple thumbs, marks and
+ * tooltips.
  *
- * Design:
- *   - Thin pill track (surface2) with a brand-colored fill portion from
- *     the left edge to the thumb position.
- *   - Circular thumb (elevated white with soft shadow) that scales up on
- *     hover and drag for a tactile feel.
- *   - Full keyboard support: ArrowLeft/Right (±step), ArrowUp/Down
- *     (±step), Home (min), End (max), PageUp/Down (±step×10).
- *   - Mouse + touch drag via pointer events (works inside Fluent Dialogs
- *     because the thumb is a real DOM element, not a portal).
- *   - ARIA slider role with valuemin/valuemax/valuenow/aria-disabled.
+ * Features:
+ *   - Single value, or a multi-thumb range (`range` + `value: number[]`).
+ *   - Horizontal or vertical (`orientation`); `reverse` flips the value
+ *     direction without touching the value itself.
+ *   - `addable` range sliders insert a new thumb when the empty track is
+ *     clicked and released, up to `maxThumbs`.
+ *   - Individual thumbs can be frozen with `disabledThumbs` (sorted index).
+ *   - `tooltip` shows the value above (horizontal) or beside (vertical) the
+ *     active thumb.
+ *   - `marks` renders named ticks plus text labels under / right of track.
+ *   - Automatic step dots when `step` splits the range into 2–20 intervals
+ *     (suppressed when `marks` is set).
+ *   - Keyboard on the focused track: arrows (±step), PageUp/Down (±step×10),
+ *     Home/End. The operation targets the last hovered/dragged thumb.
  *
  * Usage:
- *   <Slider
- *     min={0}
- *     max={100}
- *     step={1}
- *     value={42}
- *     onChange={setVal}
- *   />
+ *   <Slider value={42} onChange={setVal} />
+ *
+ *   <Slider range value={[20, 80]} onChange={setRange} tooltip />
+ *
+ *   <Slider range addable value={prices} onChange={setPrices} maxThumbs={4} />
  *
  *   <Slider
- *     min={0}
- *     max={100}
- *     step={5}
- *     value={brightness}
- *     onChange={setBrightness}
- *     showValue
- *     formatValue={(v) => `${v}%`}
- *   />
- *
- *   <Slider
- *     min={0}
- *     max={duration}
- *     step={0.1}
- *     value={position}
- *     onChange={seek}
- *     variant="thin"
- *     size="sm"
+ *     orientation="vertical"
+ *     length={200}
+ *     reverse
+ *     value={v}
+ *     onChange={setV}
+ *     marks={{ 0: "0°", 50: "50°", 100: "100°" }}
  *   />
  */
 
 import {
-  useCallback,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
@@ -80,17 +72,15 @@ const useStyles = makeStyles({
     fontVariantNumeric: "tabular-nums",
     userSelect: "none",
   },
-  // The track wrapper is the full-width hit area. It establishes the
-  // positioning context for the track bar and the thumb.
+  // Full hit area and the positioning context for track, thumbs, ticks and
+  // tooltips. `touchAction: none` keeps vertical drags from scrolling.
   trackWrapper: {
     position: "relative",
     display: "flex",
     alignItems: "center",
-    height: "28px",
+    justifyContent: "center",
     cursor: "pointer",
     touchAction: "none",
-    // Suppress the browser's default focus outline on the track wrapper.
-    // Focus is indicated by the thumb's white border instead.
     outline: "none",
     "&:focus-visible": {
       outline: "none",
@@ -100,34 +90,26 @@ const useStyles = makeStyles({
     cursor: "default",
     opacity: 0.4,
   },
-  // The visible track bar: a thin pill. The fill overlay sits on top of
-  // the left portion, clipped by width.
   track: {
     position: "relative",
-    width: "100%",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.surface2,
     overflow: "hidden",
   },
   fill: {
     position: "absolute",
-    insetBlock: 0,
-    insetInlineStart: 0,
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.brand,
     transitionProperty: "background-color",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
   },
-  // The thumb is positioned absolutely relative to the track wrapper,
-  // centered on the value position via translateX(-50%).
   thumb: {
     position: "absolute",
-    top: "50%",
+    boxSizing: "border-box",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.elevated,
     border: `2px solid ${breeze.color.brand}`,
-    transform: "translate(-50%, -50%)",
     cursor: "grab",
     transitionProperty: "width, height, border-color, box-shadow",
     transitionDuration: breeze.duration.fast,
@@ -139,21 +121,15 @@ const useStyles = makeStyles({
   thumbDragging: {
     cursor: "grabbing",
   },
-  // Step tick marks rendered on the track when `step` produces a reasonable
-  // number of intervals (2–20). Rendered ABOVE the fill so ticks stay visible
-  // on both the unfilled and filled portions.
-  //
-  // Two shapes by variant:
-  //  - tickDot  (default/thick variant): a small centered circle, like beads
-  //    on a string. Reads as a discrete step point without cutting the track.
-  //  - tickLine (thin variant): a full-height vertical line — on a 2-3px rail
-  //    this is the only shape legible at that height.
-  // Color is set inline per-tick: passed ticks (on the brand fill) use white,
-  // upcoming ticks (on the surface2 track) use text3 — both contrast against
-  // their background.
+  thumbDisabled: {
+    cursor: "not-allowed",
+    border: `2px solid ${breeze.color.strokeStrong}`,
+    backgroundColor: breeze.color.surface2,
+    opacity: 0.7,
+  },
+  // Automatic step dots / lines, drawn on top of the fill.
   tickDot: {
     position: "absolute",
-    top: "50%",
     width: "4px",
     height: "4px",
     borderRadius: breeze.radius.full,
@@ -161,7 +137,7 @@ const useStyles = makeStyles({
     transform: "translate(-50%, -50%)",
     pointerEvents: "none",
   },
-  tickLine: {
+  tickLineH: {
     position: "absolute",
     top: "0",
     height: "100%",
@@ -170,169 +146,379 @@ const useStyles = makeStyles({
     transform: "translateX(-50%)",
     pointerEvents: "none",
   },
+  tickLineV: {
+    position: "absolute",
+    left: "0",
+    width: "100%",
+    height: "2px",
+    opacity: 0.8,
+    transform: "translateY(-50%)",
+    pointerEvents: "none",
+  },
+  // Named marks: a rule on the track plus a text label outside it.
+  markLineH: {
+    position: "absolute",
+    top: "0",
+    height: "100%",
+    width: "2px",
+    backgroundColor: breeze.color.text3,
+    opacity: 0.55,
+    transform: "translateX(-50%)",
+    pointerEvents: "none",
+  },
+  markLineV: {
+    position: "absolute",
+    left: "0",
+    width: "100%",
+    height: "2px",
+    backgroundColor: breeze.color.text3,
+    opacity: 0.55,
+    transform: "translateY(-50%)",
+    pointerEvents: "none",
+  },
+  markLabelH: {
+    position: "absolute",
+    top: "calc(100% + 6px)",
+    transform: "translateX(-50%)",
+    fontSize: breeze.text.xs,
+    color: breeze.color.text3,
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  },
+  markLabelV: {
+    position: "absolute",
+    left: "calc(100% + 8px)",
+    transform: "translateY(-50%)",
+    fontSize: breeze.text.xs,
+    color: breeze.color.text3,
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  },
+  tooltip: {
+    position: "absolute",
+    zIndex: 2,
+    padding: "2px 6px",
+    borderRadius: breeze.radius.sm,
+    backgroundColor: breeze.color.text,
+    color: breeze.color.surface,
+    fontSize: breeze.text.xs,
+    fontWeight: breeze.weight.medium,
+    fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  },
+  tooltipH: {
+    transform: "translate(-50%, -100%)",
+  },
+  tooltipV: {
+    transform: "translate(0, -50%)",
+  },
 });
 
-// Track height + thumb diameter per variant × size.
+// Track thickness + thumb diameter per variant × size, in px.
 //
-// "default" — thick pill track (12–20px) with a small thumb (60–70% of
-//              track height) that sits INSIDE the track like a bead in a
-//              capsule. The thumb never protrudes above or below the
-//              track. Suitable for settings panels (volume, brightness).
-// "thin"    — slim 2–3px rail with a proportionally larger thumb
-//              (5–7× the track height) that protrudes above and below,
-//              matching the Material-style "handle over a thin rail"
-//              look (e.g. media seek bars).
+// "default" — thick pill track with a small thumb that sits inside it.
+// "thin"    — slim rail with a proportionally larger thumb that protrudes.
 const SIZE_METRICS = {
   default: {
-    sm: { trackHeight: "16px", thumbSize: "10px" },
-    md: { trackHeight: "20px", thumbSize: "12px" },
-    lg: { trackHeight: "24px", thumbSize: "14px" },
+    sm: { track: 16, thumb: 10 },
+    md: { track: 20, thumb: 12 },
+    lg: { track: 24, thumb: 14 },
   },
   thin: {
-    sm: { trackHeight: "2px", thumbSize: "10px" },
-    md: { trackHeight: "2px", thumbSize: "14px" },
-    lg: { trackHeight: "3px", thumbSize: "18px" },
+    sm: { track: 2, thumb: 10 },
+    md: { track: 2, thumb: 14 },
+    lg: { track: 3, thumb: 18 },
   },
 } as const;
 
 export type SliderSize = "sm" | "md" | "lg";
 export type SliderVariant = "default" | "thin";
+export type SliderOrientation = "horizontal" | "vertical";
 
-// ── Component ─────────────────────────────────────────────────────────
+// ── Props ─────────────────────────────────────────────────────────────
 
-export interface SliderProps {
-  /** Minimum value. */
-  min: number;
-  /** Maximum value. */
-  max: number;
+interface SliderBaseProps {
+  /** Minimum value. Defaults to 0. */
+  min?: number;
+  /** Maximum value. Defaults to 100. */
+  max?: number;
   /** Step increment. Defaults to 1. */
   step?: number;
-  /** Current value. */
-  value: number;
-  /** Called with the new value (already snapped to step) on every change. */
-  onChange: (value: number) => void;
   /** Optional label shown above the track. */
   label?: string;
-  /** When true, shows the current value on the right side of the header. */
+  /** Shows the current value(s) on the right side of the header. */
   showValue?: boolean;
-  /** Custom formatter for the displayed value, e.g. `(v) => `${v}%``. */
+  /** Custom formatter for the header value and the tooltip. */
   formatValue?: (value: number) => string;
   /** Visual size. */
   size?: SliderSize;
-  /** Visual variant: "default" (chunky track) or "thin" (slim rail + larger thumb ratio). */
+  /** "default" (chunky track) or "thin" (slim rail). */
   variant?: SliderVariant;
-  /** Disables interaction and dims the slider. */
+  /** Track direction. Defaults to "horizontal". */
+  orientation?: SliderOrientation;
+  /** Flips the value direction (right-to-left, or top-to-bottom). */
+  reverse?: boolean;
+  /** Track length. Numbers are px; defaults to 100% / 160px when vertical. */
+  length?: number | string;
+  /** Shows a value bubble while a thumb is hovered or dragged. */
+  tooltip?: boolean;
+  /** Named tick marks with labels, keyed by value. */
+  marks?: Record<number, ReactNode>;
+  /** Disables the whole slider. */
   disabled?: boolean;
   className?: string;
 }
 
-export function Slider({
-  min,
-  max,
-  step = 1,
-  value,
-  onChange,
-  label,
-  showValue = false,
-  formatValue,
-  size = "md",
-  variant = "default",
-  disabled = false,
-  className,
-}: SliderProps) {
+export interface SingleSliderProps extends SliderBaseProps {
+  /** Current value. */
+  value: number;
+  /** Called with the new value (already snapped to step). */
+  onChange: (value: number) => void;
+  range?: false;
+}
+
+export interface RangeSliderProps extends SliderBaseProps {
+  /** Current values. Rendered and reported in ascending order. */
+  value: number[];
+  /** Called with the full sorted value list. */
+  onChange: (values: number[]) => void;
+  range: true;
+  /** Indices (in sorted order) of thumbs that cannot be moved. */
+  disabledThumbs?: number[];
+  /** Clicking empty track creates a new thumb on pointer release. */
+  addable?: boolean;
+  /** Upper bound on thumbs when `addable` is on. Defaults to 5. */
+  maxThumbs?: number;
+}
+
+export type SliderProps = SingleSliderProps | RangeSliderProps;
+
+// ── Component ─────────────────────────────────────────────────────────
+
+export function Slider(props: SliderProps) {
+  const {
+    min = 0,
+    max = 100,
+    step = 1,
+    label,
+    showValue = false,
+    formatValue,
+    size = "md",
+    variant = "default",
+    orientation = "horizontal",
+    reverse = false,
+    length,
+    tooltip = false,
+    marks,
+    disabled = false,
+    className,
+  } = props;
+
   const styles = useStyles();
-  const metrics = SIZE_METRICS[variant][size];
-  const trackWrapperRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const [hovered, setHovered] = useState(false);
+  const vertical = orientation === "vertical";
+  const m = SIZE_METRICS[variant][size];
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
 
-  // Clamp + snap the incoming value to the step grid.
-  const clampedValue = Math.min(max, Math.max(min, value));
-  const snappedValue = snapToStep(clampedValue, min, step);
-  const pct = max > min ? (snappedValue - min) / (max - min) : 0;
+  const rangeProps = props.range === true ? props : null;
+  const isRange = rangeProps !== null;
+  const rawValues = isRange ? (props.value as number[]) : [props.value as number];
+  const values = isRange ? [...rawValues].sort((a, b) => a - b) : rawValues;
+  const disabledThumbs = rangeProps?.disabledThumbs ?? [];
+  const addable = rangeProps?.addable === true;
+  const maxThumbs = rangeProps?.maxThumbs ?? 5;
 
-  // ── Thumb sizing ──────────────────────────────────────────────
-  // For the default (thick) variant, the thumb is ALWAYS the enlarged
-  // size — no hover/drag size change. For the thin variant, the thumb
-  // enlarges on hover/drag but positioning uses the base size.
-  const baseThumbSize = parseFloat(metrics.thumbSize);
-  const isDefault = variant === "default";
-  const effectiveThumbSize = isDefault ? baseThumbSize + 4 : baseThumbSize;
-  const visualThumbSize = isDefault
-    ? baseThumbSize + 4
-    : dragging || hovered
-      ? baseThumbSize + 4
-      : baseThumbSize;
-  const halfEffective = effectiveThumbSize / 2;
+  const isThumbDisabled = (index: number) =>
+    disabled || disabledThumbs.includes(index);
 
-  // ── Pointer drag ───────────────────────────────────────────────
-  // Convert a client X coordinate to a value, snapped to step.
-  // The thumb travel range is inset by half the thumb width on each
-  // side so the thumb never overflows the track.
-  const clientXToValue = useCallback(
-    (clientX: number) => {
-      const el = trackWrapperRef.current;
-      if (!el) return snappedValue;
-      const rect = el.getBoundingClientRect();
-      const usableWidth = rect.width - effectiveThumbSize;
-      if (usableWidth <= 0) return snappedValue;
-      const ratio = Math.min(
-        1,
-        Math.max(0, (clientX - rect.left - halfEffective) / usableWidth),
-      );
-      const raw = min + ratio * (max - min);
-      return snapToStep(raw, min, step);
-    },
-    [min, max, step, snappedValue, effectiveThumbSize, halfEffective],
+  // ── Geometry ────────────────────────────────────────────────────
+  // Thumbs are positioned with `effThumb` at all times; the thin variant
+  // grows visually on hover/drag without shifting its center.
+  const effThumb = variant === "default" ? m.thumb + 4 : m.thumb;
+  const half = effThumb / 2;
+  const visualThumb =
+    variant === "default"
+      ? m.thumb + 4
+      : dragging !== null || hovered !== null
+        ? m.thumb + 4
+        : m.thumb;
+
+  const clampValue = (v: number) => Math.min(max, Math.max(min, v));
+
+  /** Value → 0..1 position along the visual axis (reverse applied). */
+  const posOf = (v: number) => {
+    const raw = max > min ? (clampValue(v) - min) / (max - min) : 0;
+    return reverse ? 1 - raw : raw;
+  };
+
+  /** Distance from the start edge (left / bottom) for a position. */
+  const insetStart = (pos: number) =>
+    `calc(${half}px + ${pos} * (100% - ${effThumb}px))`;
+  /** Distance from the end edge (right / top) for a position. */
+  const insetEnd = (pos: number) =>
+    `calc(${half}px + ${1 - pos} * (100% - ${effThumb}px))`;
+
+  const positions = values.map(posOf);
+  const activeIndex = dragging ?? hovered ?? 0;
+
+  // ── Pointer ─────────────────────────────────────────────────────
+  const ratioFromPointer = (clientX: number, clientY: number) => {
+    const el = wrapperRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    const travel = vertical ? rect.height - effThumb : rect.width - effThumb;
+    if (travel <= 0) return 0;
+    let ratio = vertical
+      ? 1 - (clientY - rect.top - half) / travel
+      : (clientX - rect.left - half) / travel;
+    ratio = Math.min(1, Math.max(0, ratio));
+    return reverse ? 1 - ratio : ratio;
+  };
+
+  const valueFromRatio = (ratio: number) =>
+    snapToStep(min + ratio * (max - min), min, step);
+
+  const emit = (next: number[]) => {
+    if (props.range === true) props.onChange(next);
+    else props.onChange(next[0]);
+  };
+
+  // Neighbour thumbs bound the drag so thumbs can never cross; the sorted
+  // order (and therefore the index) stays stable.
+  const setThumbValue = (index: number, value: number) => {
+    const lower = isRange && index > 0 ? values[index - 1] : min;
+    const upper = isRange && index < values.length - 1 ? values[index + 1] : max;
+    const next = [...values];
+    next[index] = Math.min(upper, Math.max(lower, value));
+    emit(next);
+  };
+
+  const nearestIndex = (ratio: number) => {
+    let best = 0;
+    let bestDist = Infinity;
+    positions.forEach((pos, i) => {
+      const d = Math.abs(pos - ratio);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    return best;
+  };
+
+  const insertAtValue = (value: number) => {
+    const at = values.findIndex((v) => v >= value);
+    return at === -1 ? values.length : at;
+  };
+
+  // Set on pointerdown over empty track, resolved on pointerup: a press and
+  // release without movement inserts exactly one thumb.
+  const pendingAdd = useRef<{ value: number; x: number; y: number; moved: boolean } | null>(
+    null,
   );
+
+  const beginDrag = (index: number) => {
+    setDragging(index);
+    wrapperRef.current?.focus();
+  };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (disabled) return;
-    // Only respond to primary pointer (left mouse / touch / pen).
     if (e.button !== 0 && e.pointerType === "mouse") return;
     e.preventDefault();
-    // Focus the track so keyboard navigation (arrows, Home, End) works
-    // immediately after a pointer drag. preventDefault above blocks the
-    // browser's default focus-on-pointerdown, so we focus manually.
-    (e.currentTarget as HTMLDivElement).focus();
-    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
-    setDragging(true);
-    const v = clientXToValue(e.clientX);
-    if (v !== snappedValue) onChange(v);
+
+    const target = wrapperRef.current;
+    if (!target) return;
+    target.setPointerCapture(e.pointerId);
+
+    const thumbEl = (e.target as HTMLElement).closest("[data-slider-thumb]");
+    if (thumbEl) {
+      const index = Number(thumbEl.getAttribute("data-slider-thumb"));
+      if (isThumbDisabled(index)) return;
+      beginDrag(index);
+      return;
+    }
+
+    const ratio = ratioFromPointer(e.clientX, e.clientY);
+    const value = valueFromRatio(ratio);
+
+    if (addable && values.length < maxThumbs) {
+      pendingAdd.current = { value, x: e.clientX, y: e.clientY, moved: false };
+      beginDrag(nearestIndex(ratio));
+      return;
+    }
+
+    const index = nearestIndex(ratio);
+    if (isThumbDisabled(index)) return;
+    beginDrag(index);
+    setThumbValue(index, value);
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging || disabled) return;
-    const v = clientXToValue(e.clientX);
-    if (v !== snappedValue) onChange(v);
+    if (disabled || dragging === null) return;
+    const pending = pendingAdd.current;
+
+    if (pending) {
+      const dist = Math.hypot(e.clientX - pending.x, e.clientY - pending.y);
+      if (pending.moved || dist <= 4) return;
+      // Dragged past the click threshold: insert now and hand the pointer to
+      // the new thumb so the drag continues.
+      pending.moved = true;
+      const insertAt = insertAtValue(pending.value);
+      if (isThumbDisabled(insertAt)) return;
+      const next = [...values];
+      next.splice(insertAt, 0, pending.value);
+      emit(next);
+      setDragging(insertAt);
+      return;
+    }
+
+    setThumbValue(dragging, valueFromRatio(ratioFromPointer(e.clientX, e.clientY)));
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
-    setDragging(false);
+    const target = wrapperRef.current;
+    if (target?.hasPointerCapture(e.pointerId)) {
+      target.releasePointerCapture(e.pointerId);
+    }
+    const pending = pendingAdd.current;
+    if (pending && !pending.moved && !disabled) {
+      const insertAt = insertAtValue(pending.value);
+      if (!isThumbDisabled(insertAt)) {
+        const next = [...values];
+        next.splice(insertAt, 0, pending.value);
+        emit(next);
+      }
+    }
+    pendingAdd.current = null;
+    setDragging(null);
   };
 
-  // ── Keyboard ───────────────────────────────────────────────────
+  // ── Keyboard ────────────────────────────────────────────────────
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
-    let next = snappedValue;
+    const index = activeIndex;
+    if (isThumbDisabled(index)) return;
+
     const bigStep = step * 10;
+    let next = values[index];
     switch (e.key) {
       case "ArrowLeft":
       case "ArrowDown":
-        next = snappedValue - step;
+        next -= step;
         break;
       case "ArrowRight":
       case "ArrowUp":
-        next = snappedValue + step;
+        next += step;
         break;
       case "PageDown":
-        next = snappedValue - bigStep;
+        next -= bigStep;
         break;
       case "PageUp":
-        next = snappedValue + bigStep;
+        next += bigStep;
         break;
       case "Home":
         next = min;
@@ -344,50 +530,78 @@ export function Slider({
         return;
     }
     e.preventDefault();
-    next = snapToStep(Math.min(max, Math.max(min, next)), min, step);
-    if (next !== snappedValue) onChange(next);
+    setThumbValue(index, clampValue(snapToStep(next, min, step)));
   };
 
-  // Thumb center position: inset by halfEffective on each side so the
-  // full circle stays within the track at 0% and 100%.
-  //   left = halfEffective + pct × (100% − effectiveThumbSize)
-  const thumbInsetLeft = `calc(${halfEffective}px + ${pct} * (100% - ${effectiveThumbSize}px))`;
-
-  // Fill extends to the thumb's RIGHT edge (center + halfEffective),
-  // fully covering under the thumb. The thumb sits on top, hiding the
-  // fill's rounded right cap.
-  const fillWidth = `calc(${effectiveThumbSize}px + ${pct} * (100% - ${effectiveThumbSize}px))`;
-
-  const trackStyle: CSSProperties = { height: metrics.trackHeight };
-  const fillStyle: CSSProperties = { width: fillWidth };
-  const thumbStyle: CSSProperties = {
-    width: `${visualThumbSize}px`,
-    height: `${visualThumbSize}px`,
-    left: thumbInsetLeft,
-    // When the slider has focus, show a semi-transparent outer ring
-    // around the thumb (a focus halo) instead of recoloring the border.
-    ...(focused ? { boxShadow: `0 0 0 4px ${breeze.color.brandSoft}` } : {}),
-  };
-
-  const displayValue = formatValue
-    ? formatValue(snappedValue)
-    : String(snappedValue);
-
-  // ── Step tick marks ───────────────────────────────────────────
-  // Render ticks only when `step` produces a reasonable number of
-  // intervals (2–20). Too few (≤1) means no visible granularity; too
-  // many (>20) clutters the track into a solid bar.
-  const tickCount = step > 0 ? Math.round((max - min) / step) : 0;
-  const showTicks = tickCount >= 2 && tickCount <= 20;
-  // Ticks align with the thumb's travel range: the thumb center moves
-  // from halfEffective to width - halfEffective, so each tick at index i
-  // sits at that same proportional position.
-  const tickPositions = showTicks
-    ? Array.from({ length: tickCount + 1 }, (_, i) => i / tickCount)
+  // ── Ticks & marks ───────────────────────────────────────────────
+  const markEntries = marks
+    ? Object.entries(marks)
+        .map(([k, node]) => ({ value: Number(k), node }))
+        .filter((mark) => Number.isFinite(mark.value))
+        .sort((a, b) => a.value - b.value)
     : [];
 
+  const tickCount = step > 0 ? Math.round((max - min) / step) : 0;
+  const showTicks = markEntries.length === 0 && tickCount >= 2 && tickCount <= 20;
+  const tickValues = showTicks
+    ? Array.from({ length: tickCount + 1 }, (_, i) => min + i * step)
+    : [];
+
+  // ── Layout ──────────────────────────────────────────────────────
+  const lengthValue =
+    typeof length === "number"
+      ? `${length}px`
+      : (length ?? (vertical ? "160px" : "100%"));
+
+  const wrapperStyle: CSSProperties = vertical
+    ? {
+        width: `${Math.max(m.track, effThumb) + 8}px`,
+        height: lengthValue,
+        ...(markEntries.length ? { marginRight: "56px" } : {}),
+      }
+    : {
+        width: lengthValue,
+        height: "28px",
+        ...(markEntries.length ? { marginBottom: "22px" } : {}),
+      };
+
+  const trackStyle: CSSProperties = vertical
+    ? { width: `${m.track}px`, height: "100%" }
+    : { width: "100%", height: `${m.track}px` };
+
+  // The fill spans the lowest thumb to the highest one; a single slider
+  // fills from the track start. Insets omit the half-thumb so the fill's
+  // own rounded cap sits flush with the thumb edge.
+  const fillStart = isRange ? positions[0] : 0;
+  const fillEnd = positions[positions.length - 1];
+  const fillInsetStart = (pos: number) =>
+    `calc(${pos} * (100% - ${effThumb}px))`;
+  const fillInsetEnd = (pos: number) =>
+    `calc(${1 - pos} * (100% - ${effThumb}px))`;
+  const fillStyle: CSSProperties = vertical
+    ? {
+        bottom: fillInsetStart(fillStart),
+        top: fillInsetEnd(fillEnd),
+        left: 0,
+        right: 0,
+      }
+    : {
+        left: fillInsetStart(fillStart),
+        right: fillInsetEnd(fillEnd),
+        top: 0,
+        bottom: 0,
+      };
+
+  const formatOne = (v: number) => (formatValue ? formatValue(v) : String(v));
+  const displayValue = isRange
+    ? values.map(formatOne).join(" – ")
+    : formatOne(values[0]);
+
   return (
-    <div className={`${styles.root} ${className ?? ""}`}>
+    <div
+      className={`${styles.root} ${className ?? ""}`}
+      style={vertical ? { width: "fit-content" } : undefined}
+    >
       {(label || showValue) && (
         <div className={styles.header}>
           {label ? <span className={styles.label}>{label}</span> : <span />}
@@ -395,16 +609,14 @@ export function Slider({
         </div>
       )}
       <div
-        ref={trackWrapperRef}
-        className={`${styles.trackWrapper} ${
-          disabled ? styles.trackWrapperDisabled : ""
-        }`}
+        ref={wrapperRef}
+        className={`${styles.trackWrapper} ${disabled ? styles.trackWrapperDisabled : ""}`}
+        style={wrapperStyle}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onPointerLeave={() => setHovered(null)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onKeyDown={handleKeyDown}
@@ -412,31 +624,125 @@ export function Slider({
         tabIndex={disabled ? -1 : 0}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuenow={snappedValue}
+        aria-valuenow={values[0]}
         aria-valuetext={displayValue}
         aria-disabled={disabled}
+        aria-orientation={orientation}
         aria-label={label}
       >
         <div className={styles.track} style={trackStyle}>
-          <div
-            className={styles.fill}
-            style={fillStyle}
-          />
-          {tickPositions.map((pos, i) => (
-            <div
-              key={i}
-              className={isDefault ? styles.tickDot : styles.tickLine}
-              style={{
-                left: `calc(${halfEffective}px + ${pos} * (100% - ${effectiveThumbSize}px))`,
-                backgroundColor: pos <= pct ? breeze.color.textOnBrand : breeze.color.text3,
-              }}
-            />
-          ))}
+          <div className={styles.fill} style={fillStyle} />
+
+          {tickValues.map((tickValue) => {
+            const pos = posOf(tickValue);
+            const passed = tickValue <= values[values.length - 1];
+            const color = passed ? breeze.color.textOnBrand : breeze.color.text3;
+            const isDot = variant === "default";
+            return (
+              <div
+                key={`tick-${tickValue}`}
+                className={
+                  isDot ? styles.tickDot : vertical ? styles.tickLineV : styles.tickLineH
+                }
+                style={
+                  vertical
+                    ? {
+                        top: insetEnd(pos),
+                        left: isDot ? "50%" : 0,
+                        backgroundColor: color,
+                      }
+                    : {
+                        left: insetStart(pos),
+                        top: isDot ? "50%" : 0,
+                        backgroundColor: color,
+                      }
+                }
+              />
+            );
+          })}
+
+          {markEntries.map((mark) =>
+            vertical ? (
+              <div
+                key={`line-${mark.value}`}
+                className={styles.markLineV}
+                style={{ top: insetEnd(posOf(mark.value)) }}
+              />
+            ) : (
+              <div
+                key={`line-${mark.value}`}
+                className={styles.markLineH}
+                style={{ left: insetStart(posOf(mark.value)) }}
+              />
+            ),
+          )}
         </div>
-        <div
-          className={`${styles.thumb} ${dragging ? styles.thumbDragging : ""}`}
-          style={thumbStyle}
-        />
+
+        {markEntries.map((mark) =>
+          vertical ? (
+            <span
+              key={`label-${mark.value}`}
+              className={styles.markLabelV}
+              style={{ top: insetEnd(posOf(mark.value)) }}
+            >
+              {mark.node}
+            </span>
+          ) : (
+            <span
+              key={`label-${mark.value}`}
+              className={styles.markLabelH}
+              style={{ left: insetStart(posOf(mark.value)) }}
+            >
+              {mark.node}
+            </span>
+          ),
+        )}
+
+        {values.map((value, index) => {
+          const pos = positions[index];
+          const thumbDisabled = isThumbDisabled(index);
+          const positionStyle: CSSProperties = vertical
+            ? { top: insetEnd(pos), left: "50%", transform: "translate(-50%, -50%)" }
+            : { left: insetStart(pos), top: "50%", transform: "translate(-50%, -50%)" };
+
+          return (
+            <div
+              key={index}
+              data-slider-thumb={index}
+              className={`${styles.thumb} ${
+                dragging === index ? styles.thumbDragging : ""
+              } ${thumbDisabled ? styles.thumbDisabled : ""}`}
+              style={{
+                ...positionStyle,
+                width: `${visualThumb}px`,
+                height: `${visualThumb}px`,
+                ...(focused && index === activeIndex && !thumbDisabled
+                  ? { boxShadow: `0 0 0 4px ${breeze.color.brandSoft}` }
+                  : {}),
+              }}
+              onMouseEnter={() => setHovered(index)}
+              aria-hidden="true"
+            />
+          );
+        })}
+
+        {tooltip &&
+          values.map((value, index) => {
+            if (dragging !== index && hovered !== index) return null;
+            const pos = positions[index];
+            const positionStyle: CSSProperties = vertical
+              ? { top: insetEnd(pos), right: `calc(50% + ${half + 10}px)` }
+              : { left: insetStart(pos), top: `calc(50% - ${half + 10}px)` };
+            return (
+              <span
+                key={`tooltip-${index}`}
+                className={`${styles.tooltip} ${vertical ? styles.tooltipV : styles.tooltipH}`}
+                style={positionStyle}
+              >
+                {formatOne(value)}
+              </span>
+            );
+          })}
       </div>
     </div>
   );
