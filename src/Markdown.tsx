@@ -11,7 +11,9 @@
 
 import {
   forwardRef,
+  useCallback,
   type CSSProperties,
+  type MouseEvent,
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
@@ -188,11 +190,34 @@ export const useMarkdownStyles = makeStyles({
 export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
   function Markdown({ value, className, style }, ref) {
     const styles = useMarkdownStyles();
+
+    // Intercept clicks on footnote links (both the inline reference and the
+    // "↩" back-link in the footnotes section) and smooth-scroll to the target
+    // instead of the browser's instant jump. The hash target lives inside
+    // this same container, so we resolve it via getElementById.
+    const handleClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement;
+      const anchor = target.closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href.startsWith("#")) return;
+      // Only smooth-scroll for footnote links (class breeze-fn-ref or the
+      // ↩ back-link whose href starts with #fnref-).
+      const isFnRef = anchor.classList.contains("breeze-fn-ref");
+      const isFnBack = href.startsWith("#fnref-");
+      if (!isFnRef && !isFnBack) return;
+      const dest = document.getElementById(href.slice(1));
+      if (!dest) return;
+      e.preventDefault();
+      dest.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, []);
+
     return (
       <div
         ref={ref}
         className={[styles.root, className].filter(Boolean).join(" ")}
         style={style}
+        onClick={handleClick}
       >
         {value.trim() ? renderMarkdown(value) : (
           <p className={styles.empty}>Nothing to preview</p>
