@@ -121,8 +121,16 @@ const useStyles = makeStyles({
   thumbDragging: {
     cursor: "grabbing",
   },
+  // A frozen thumb sits on top of the draggable ones: when values collide,
+  // the "locked" ring must stay visible instead of being covered by a thumb
+  // that was dragged onto it. Layer order is applied inline (z-index 3) so
+  // it does not depend on Griffel's atomic class order.
   thumbDisabled: {
     cursor: "not-allowed",
+    // Pointer events fall through to whatever sits underneath: when a
+    // draggable thumb is parked on the same value, it stays grabbable even
+    // though the locked ring is drawn above it.
+    pointerEvents: "none",
     border: `2px solid ${breeze.color.strokeStrong}`,
     backgroundColor: breeze.color.surface2,
     opacity: 0.7,
@@ -196,7 +204,7 @@ const useStyles = makeStyles({
   },
   tooltip: {
     position: "absolute",
-    zIndex: 2,
+    zIndex: 5,
     padding: "2px 6px",
     borderRadius: breeze.radius.sm,
     backgroundColor: breeze.color.text,
@@ -716,6 +724,9 @@ export function Slider(props: SliderProps) {
                 ...positionStyle,
                 width: `${visualThumb}px`,
                 height: `${visualThumb}px`,
+                // Inline so the locked ring always wins over a draggable
+                // thumb resting on the same value.
+                zIndex: thumbDisabled ? 3 : dragging === index ? 2 : 1,
                 ...(focused && index === activeIndex && !thumbDisabled
                   ? { boxShadow: `0 0 0 4px ${breeze.color.brandSoft}` }
                   : {}),
