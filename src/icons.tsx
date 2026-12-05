@@ -125,16 +125,16 @@ export const PersonRegular = svg(
   "M10 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 8.5c3.6 0 6.5 2.02 6.5 4.5v1a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-1c0-2.48 2.9-4.5 6.5-4.5z",
 );
 
-// Link — two interlocking rounded-rectangle links (chain link).
-// Path data from @fluentui/system-icons (Link20Regular, MIT).
+// Link — two interlocking chain links.
+// Path data extracted verbatim from @fluentui/system-icons Link20Regular (MIT).
 export const LinkRegular = svg(
-  "M10.5 4a3.5 3.5 0 0 1 .67 6.93l-.01-1.05A2.5 2.5 0 0 0 10.5 5h-3a2.5 2.5 0 0 0 0 5h1.5a.5.5 0 0 1 0 1h-1.5a3.5 3.5 0 0 1 0-7h3zM9.5 16a3.5 3.5 0 0 1-.67-6.93l.01 1.05A2.5 2.5 0 0 0 9.5 15h3a2.5 2.5 0 0 0 0-5h-1.5a.5.5 0 0 1 0-1h1.5a3.5 3.5 0 0 1 0 7h-3z",
+  "M8 6a.5.5 0 0 1 .09 1H6a3 3 0 0 0-.2 6H8a.5.5 0 0 1 .09 1H6a4 4 0 0 1-.22-8H8m6 0a4 4 0 0 1 .22 8H12a.5.5 0 0 1-.09-1H14a3 3 0 0 0 .2-6H12a.5.5 0 0 1-.09-1H14M6 9.5h8a.5.5 0 0 1 .09 1H6a.5.5 0 0 1-.09-1zh8z",
 );
 
-// Image — picture frame with a sun and mountains.
-// Path data from @fluentui/system-icons (Image20Regular, MIT).
+// Image — picture frame with a sun and a mountain ridge.
+// Path data extracted verbatim from @fluentui/system-icons Image20Regular (MIT).
 export const ImageRegular = svg(
-  "M6 3a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6zm8 1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8zM7.5 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 14v-1.29l2.65-2.65a1.5 1.5 0 0 1 2.12 0L11.5 11.79l1.94-1.94a1.5 1.5 0 0 1 2.12 0L16 10.29V14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z",
+  "M14 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m-1 0a.5.5 0 1 0-1 0 .5.5 0 0 0 1 0M3 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm3-2a2 2 0 0 0-2 2v8q0 .56.28 1.02l4.67-4.59a1.5 1.5 0 0 1 2.1 0l4.67 4.59Q16 14.56 16 14V6a2 2 0 0 0-2-2zm0 12h8a2 2 0 0 0 1.01-.27l-4.66-4.58a.5.5 0 0 0-.7 0l-4.66 4.58A2 2 0 0 0 6 16",
 );
 
 // Table — a 2×2 grid drawn as thin filled lines so it stays crisp at
