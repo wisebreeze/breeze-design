@@ -59,6 +59,7 @@ const PLACEMENT_OPTIONS = [
   { label: "↖", value: "top-left" },
   { label: "↑", value: "top" },
   { label: "↗", value: "top-right" },
+  { label: "◎", value: "center" },
   { label: "↙", value: "bottom-left" },
   { label: "↓", value: "bottom" },
   { label: "↘", value: "bottom-right" },
@@ -190,7 +191,7 @@ function PlacementDemo() {
   return (
     <Section
       title="Placement"
-      hint="Pick a corner/edge, then fire a toast. Each placement re-mounts a local provider so the toast appears exactly where selected."
+      hint="Pick a corner/edge or the center, then fire a toast. Center stacks in the middle of the viewport and switches the card to a vertical layout — icon above, text centered below."
     >
       <div style={{ ...btnRow, marginBottom: "16px" }}>
         <Segmented
@@ -227,6 +228,53 @@ function PlacementDemoInner({ placement }: { placement: ToastPlacement }) {
   );
 }
 
+/** Centered stack — icon above the message, accent edge on top. */
+function CenterDemoInner() {
+  const toast = useToast();
+  return (
+    <div style={btnRow}>
+      <Button onClick={() => toast.show("A neutral message")}>Default</Button>
+      <Button onClick={() => toast.info("Here is some information")}>Info</Button>
+      <Button onClick={() => toast.success("Changes saved successfully")}>Success</Button>
+      <Button
+        onClick={() =>
+          toast.show({
+            title: "New version available",
+            description: "Breeze Design v0.4.0 was just released.",
+            duration: 8000,
+          })
+        }
+      >
+        Title + description
+      </Button>
+      <Button
+        onClick={() => {
+          const id = toast.loading("Importing data…");
+          setTimeout(() => {
+            toast.dismiss(id);
+            toast.success("Import complete");
+          }, 2200);
+        }}
+      >
+        Loading → Success
+      </Button>
+    </div>
+  );
+}
+
+function CenterDemo() {
+  return (
+    <Section
+      title="Centered"
+      hint='placement="center" pins the stack to the middle of the viewport. The card flips to a column layout — icon above, text centered below — and the accent edge moves from the left side to the top.'
+    >
+      <ToastProvider placement="center" maxCount={3} duration={2600} gap={10}>
+        <CenterDemoInner />
+      </ToastProvider>
+    </Section>
+  );
+}
+
 export default function ToastDemo() {
   return (
     <div style={{ padding: "32px 24px", maxWidth: "900px", margin: "0 auto" }}>
@@ -257,6 +305,8 @@ export default function ToastDemo() {
       </ToastProvider>
 
       <PlacementDemo />
+
+      <CenterDemo />
     </div>
   );
 }

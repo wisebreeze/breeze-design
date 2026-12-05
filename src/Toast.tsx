@@ -9,7 +9,9 @@
  *   - No pause-on-hover (consistent with pointer-events: none).
  *   - Six status variants (default / info / success / warning / error /
  *     loading), each with a matching icon + accent color.
- *   - Stacking with `maxCount`; six placements; auto-dismiss via `duration`.
+ *   - Stacking with `maxCount`; seven placements; auto-dismiss via `duration`.
+ *   - The `center` placement stacks to the middle of the viewport and flips
+ *     the card to a vertical layout: icon on top, text centered beneath.
  *
  * Use Snackbar when you need interaction (action button, close, pause);
  * use Toast for transient "saved" / "copied" / "synced" style pings.
@@ -62,6 +64,7 @@ export type ToastPlacement =
   | "top-left"
   | "top"
   | "top-right"
+  | "center"
   | "bottom-left"
   | "bottom"
   | "bottom-right";
@@ -197,6 +200,17 @@ const useStyles = makeStyles({
     right: "0",
     flexDirection: "column-reverse",
     alignItems: "flex-end",
+  },
+  // Full-viewport layer centered on both axes. The layer itself keeps
+  // pointer-events: none, so it never intercepts clicks.
+  cCenter: {
+    top: "0",
+    left: "0",
+    right: "0",
+    bottom: "0",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   toast: {
@@ -423,6 +437,7 @@ export function ToastProvider({
       "top-left": styles.cTopLeft,
       top: styles.cTop,
       "top-right": styles.cTopRight,
+      center: styles.cCenter,
       "bottom-left": styles.cBottomLeft,
       bottom: styles.cBottom,
       "bottom-right": styles.cBottomRight,
@@ -432,7 +447,7 @@ export function ToastProvider({
 
   // Slide direction: top placements slide from above (dy = -16),
   // bottom from below (dy = +16), left from left (dx = -16), right from
-  // right (dx = +16). Center top/bottom use dy only.
+  // right (dx = +16). Center placements only scale + fade.
   const slideVars = useMemo<CSSProperties>(() => {
     const dx =
       placement.endsWith("left") ? "-16px" :
@@ -464,7 +479,11 @@ export function ToastProvider({
             style={{ ...containerStyle, ...slideVars }}
           >
             {items.map((item) => (
-              <ToastCard key={item.id} item={item} />
+              <ToastCard
+                key={item.id}
+                item={item}
+                centered={placement === "center"}
+              />
             ))}
           </div>,
           document.body,
@@ -477,9 +496,11 @@ export function ToastProvider({
 
 interface ToastCardProps {
   item: ToastItem;
+  /** Vertical layout used by the center placement. */
+  centered?: boolean;
 }
 
-function ToastCard({ item }: ToastCardProps) {
+function ToastCard({ item, centered = false }: ToastCardProps) {
   const styles = useStyles();
 
   const isExiting = item.phase === "exit";
@@ -489,10 +510,31 @@ function ToastCard({ item }: ToastCardProps) {
   if (isExiting) cardClasses.push(styles.toastExit);
 
   const cardStyle: CSSProperties = {
-    // Accent the left border with the status color for a subtle hint.
-    borderLeftColor: item.type !== "default" ? accentColor : undefined,
-    borderLeftWidth: item.type !== "default" ? "3px" : undefined,
+    // Accent edge in the status color: left in the row layout, top in the
+    // centered column layout where a left edge would look detached.
+    ...(item.type !== "default"
+      ? centered
+        ? { borderTopColor: accentColor, borderTopWidth: "3px" }
+        : { borderLeftColor: accentColor, borderLeftWidth: "3px" }
+      : {}),
+    // Center placement: icon above the text, everything centered. Inline so
+    // it wins over the base flex row without relying on class order.
+    ...(centered
+      ? {
+          flexDirection: "column" as const,
+          alignItems: "center",
+          textAlign: "center" as const,
+          minWidth: 0,
+          maxWidth: "260px",
+          padding: "16px 20px",
+          gap: "10px",
+        }
+      : {}),
   };
+
+  // A centered card has room for the larger spinner.
+  const icon =
+    centered && item.type === "loading" ? <Spinner size="medium" /> : item.icon;
 
   return (
     <div
@@ -505,14 +547,27 @@ function ToastCard({ item }: ToastCardProps) {
       {item.icon !== null && (
         <span
           className={styles.iconWrap}
-          style={{ color: accentColor }}
+          style={{
+            color: accentColor,
+            ...(centered
+              ? {
+                  width: "28px",
+                  height: "28px",
+                  marginTop: 0,
+                  fontSize: "26px",
+                }
+              : {}),
+          }}
         >
-          {item.icon}
+          {icon}
         </span>
       )}
 
       {/* Body */}
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        style={centered ? { alignItems: "center" } : undefined}
+      >
         {item.title != null && (
           <div className={styles.title}>{item.title}</div>
         )}
