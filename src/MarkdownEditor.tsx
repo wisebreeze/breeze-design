@@ -264,6 +264,11 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
         const editor = textareaRef.current;
         const preview = previewRef.current;
         if (!editor || !preview) return;
+        // Skip sync during footnote navigation — Markdown.tsx sets this flag
+        // while smooth-scrolling the preview to a footnote. Without this
+        // guard, the editor's cascading scroll event would overwrite
+        // preview.scrollTop and cancel the smooth animation.
+        if (preview.hasAttribute("data-breeze-fnnav")) return;
         syncingRef.current = true;
         try {
           if (from === "editor") {
