@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Fab, FabGroup, Segmented, Text } from "@breeze-design/react";
+import { Fab, FabGroup, SpeedDial, Segmented, Text } from "@breeze-design/react";
 import {
   ArrowUpRegular,
   AddRegular,
@@ -229,6 +229,23 @@ export default function FabDemo() {
               aria-label="Delete"
             />
           </FabGroup>
+        </PreviewBox>
+      </Section>
+
+      <Section
+        title="Speed Dial"
+        hint="Hover or click the primary Fab to expand a stack of actions. The whole cluster is one hover region — moving the pointer from the trigger up to an action does not collapse it. Click an action to run it and close."
+      >
+        <PreviewBox style={{ height: "320px" }}>
+          <SpeedDial
+            icon={<AddRegular />}
+            aria-label="Actions"
+            actions={[
+              { key: "edit", icon: <EditRegular />, label: "Edit", onClick: () => alert("Edit") },
+              { key: "share", icon: <ShareRegular />, label: "Share", onClick: () => alert("Share") },
+              { key: "delete", icon: <DeleteRegular />, label: "Delete", onClick: () => alert("Delete") },
+            ]}
+          />
         </PreviewBox>
       </Section>
     </div>

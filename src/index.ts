@@ -65,6 +65,8 @@ export type { PaginationProps } from "./Pagination";
 export { Pagination } from "./Pagination";
 export type { FabProps, FabVariant, FabGroupPlacement, FabGroupDirection, FabGroupProps } from "./Fab";
 export { Fab, FabGroup } from "./Fab";
+export type { SpeedDialAction, SpeedDialProps } from "./SpeedDial";
+export { SpeedDial } from "./SpeedDial";
 export type { FlexDirection, FlexJustify, FlexAlign, FlexWrap, FlexGap, FlexProps } from "./Flex";
 export { Flex } from "./Flex";
 export type { GlowEdgeSide, GlowBeam, GlowEdgeProps } from "./GlowEdge";
