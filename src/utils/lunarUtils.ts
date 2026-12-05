@@ -97,12 +97,14 @@ function yearDays(year: number): number {
 
 /**
  * Convert a Gregorian date to the lunar calendar.
- * Returns null outside 1900-01-31 … 2100-12-31.
+ * Returns null when the date falls outside lunar years 1900-2100. The
+ * Gregorian cutoff is deliberately not 2100-12-31: lunar year 2100 continues
+ * into early 2101, and those days are still covered by the table.
  */
 export function solarToLunar(year: number, month: number, day: number): LunarDate | null {
   const utc = Date.UTC(year, month - 1, day);
   let offset = Math.floor((utc - BASE_UTC) / DAY_MS);
-  if (offset < 0 || year > LAST_YEAR) return null;
+  if (offset < 0) return null;
 
   let lunarYear = FIRST_YEAR;
   for (;;) {
