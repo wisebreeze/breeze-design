@@ -35,7 +35,15 @@ export interface ChipsProps {
   selected?: boolean;
   /** Initial selected state (uncontrolled). Default false. */
   defaultSelected?: boolean;
-  /** Called when the chip is clicked (toggles selected). */
+  /**
+   * Whether the chip toggles a selected state on click. Default true.
+   * Set false for action-only chips (e.g. search-history items that
+   * fire a query on click and have no selected state).
+   */
+  selectable?: boolean;
+  /** Called when the chip is clicked. Fires before the select toggle. */
+  onClick?: () => void;
+  /** Called when the chip is clicked and `selectable` is true (toggles selected). */
   onSelect?: (selected: boolean) => void;
   /** Show a close button. Default false. */
   closable?: boolean;
@@ -119,6 +127,8 @@ export function Chips({
   children,
   selected,
   defaultSelected = false,
+  selectable = true,
+  onClick,
   onSelect,
   closable = false,
   onClose,
@@ -128,10 +138,12 @@ export function Chips({
 }: ChipsProps) {
   const styles = useStyles();
   const [inner, setInner] = useState(defaultSelected);
-  const isSelected = selected ?? inner;
+  const isSelected = selectable ? (selected ?? inner) : false;
 
   const handleClick = () => {
     if (disabled) return;
+    onClick?.();
+    if (!selectable) return;
     const next = !isSelected;
     if (selected === undefined) setInner(next);
     onSelect?.(next);
@@ -156,7 +168,7 @@ export function Chips({
       style={style}
       onClick={handleClick}
       role={disabled ? undefined : "button"}
-      aria-pressed={disabled ? undefined : isSelected}
+      aria-pressed={disabled || !selectable ? undefined : isSelected}
       aria-disabled={disabled ? true : undefined}
     >
       {children}

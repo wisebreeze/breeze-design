@@ -118,11 +118,17 @@ export default function ChipsDemo() {
 
       <Section
         title="Closable (search history)"
-        hint="Closable chips show a dismiss button. Click the × to remove the chip — typical for search-history lists."
+        hint="Non-selectable action chips: clicking the chip fires an action (e.g. re-run the search), clicking × removes it. No selected state."
       >
         {history.length > 0 ? (
           history.map((h) => (
-            <Chips key={h} closable onClose={() => removeHistory(h)}>
+            <Chips
+              key={h}
+              selectable={false}
+              onClick={() => console.log(`search: ${h}`)}
+              closable
+              onClose={() => removeHistory(h)}
+            >
               {h}
             </Chips>
           ))
