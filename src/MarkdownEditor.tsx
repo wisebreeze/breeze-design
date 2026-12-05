@@ -236,8 +236,14 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
       requestAnimationFrame(() => {
         const area = textareaRef.current;
         if (!area) return;
+        // Focus() forces the textarea to scroll the caret into view, which
+        // jumps to the bottom when the caret is near the end of a long doc.
+        // Snapshot scrollTop before focus and restore it after, so the
+        // viewport stays put; the caret is still set correctly off-screen.
+        const savedScroll = area.scrollTop;
         area.focus();
         area.setSelectionRange(start, end);
+        if (area.scrollTop !== savedScroll) area.scrollTop = savedScroll;
       });
     };
 
