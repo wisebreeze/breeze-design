@@ -154,7 +154,10 @@ const useStyles = makeStyles({
 
   // Icon sizing container — keeps icons centred regardless of label.
   // The pill is a ::before pseudo-element so the icon itself is never
-  // transformed; only the background layer scales from centre outward.
+  // transformed. The pseudo-element has no transition by default
+  // (unselected → instant hide); the transition is added only in the
+  // active state so the pill expands on selection but snaps away on
+  // deselect.
   iconWrap: {
     display: "flex",
     alignItems: "center",
@@ -172,16 +175,17 @@ const useStyles = makeStyles({
       backgroundColor: breeze.color.brandSoft,
       transform: "scaleX(0)",
       transformOrigin: "center",
-      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
       zIndex: "-1",
     },
   },
 
   // Selected icon: pill ::before expands from centre + subtle lift.
+  // Transition lives here so only the expand animates; collapse is instant.
   iconWrapActive: {
     transform: "translateY(-1px)",
     "::before": {
       transform: "scaleX(1)",
+      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
     },
   },
 
@@ -204,7 +208,6 @@ const useStyles = makeStyles({
       backgroundColor: breeze.color.brandSoft,
       transform: "scaleX(0)",
       transformOrigin: "center",
-      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
       zIndex: "-1",
     },
   },
@@ -213,6 +216,7 @@ const useStyles = makeStyles({
   labelPill: {
     "::before": {
       transform: "scaleX(1)",
+      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
     },
   },
 });
