@@ -4,6 +4,7 @@
  * A floating list of actions that appears when triggered by a Dropdown or
  * another menu item (submenu). Items can be:
  *   - plain actions (icon + label + optional shortcut)
+ *   - checkbox / radio toggle rows (checked state + callback)
  *   - dividers (visual separators)
  *   - submenus (expand into a nested menu on hover)
  *
@@ -54,6 +55,26 @@ export interface MenuAction extends MenuItemBase {
   onClick?: () => void;
 }
 
+export interface MenuCheckItem extends MenuItemBase {
+  /** A toggle row with a checkbox or radio indicator. */
+  type: "checkbox" | "radio";
+  label: string;
+  icon?: ReactNode;
+  /** Controlled checked state. Omit for uncontrolled use. */
+  checked?: boolean;
+  /** Initial checked state for uncontrolled use. */
+  defaultChecked?: boolean;
+  /** Called with the next checked value. */
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  shortcut?: string;
+  /** Extra click handler, fired alongside `onCheckedChange`. */
+  onClick?: () => void;
+  /** Dismiss the menu after toggling. Defaults to false so several rows
+   *  can be changed in one visit. */
+  closeOnClick?: boolean;
+}
+
 export interface MenuDivider extends MenuItemBase {
   type: "divider";
 }
@@ -70,7 +91,7 @@ export interface MenuSubmenu extends MenuItemBase {
   trigger?: SubmenuTrigger;
 }
 
-export type MenuItem = MenuAction | MenuDivider | MenuSubmenu;
+export type MenuItem = MenuAction | MenuCheckItem | MenuDivider | MenuSubmenu;
 
 // ── Styles ────────────────────────────────────────────────────────────
 
@@ -138,6 +159,44 @@ const useStyles = makeStyles({
     cursor: "default",
     opacity: "0.4",
     ":hover": { backgroundColor: "transparent" },
+  },
+  // Checkbox / radio indicator shown at the leading edge of a toggle row.
+  checkIndicator: {
+    width: "16px",
+    height: "16px",
+    flexShrink: "0",
+    boxSizing: "border-box",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: `1.5px solid ${breeze.color.strokeStrong}`,
+    borderRadius: breeze.radius.sm,
+    color: breeze.color.textOnBrand,
+    transitionProperty: "background-color, border-color",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+  },
+  checkIndicatorRadio: {
+    // `&&` so the round shape wins over the square base class regardless of
+    // Griffel's atomic class order.
+    "&&": { borderRadius: breeze.radius.full },
+  },
+  checkIndicatorOn: {
+    "&&": {
+      border: `1.5px solid ${breeze.color.brand}`,
+      backgroundColor: breeze.color.brand,
+    },
+  },
+  checkMark: {
+    display: "block",
+    width: "11px",
+    height: "11px",
+  },
+  radioDot: {
+    width: "6px",
+    height: "6px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.textOnBrand,
   },
   itemDanger: {
     color: breeze.color.danger,
@@ -398,8 +457,90 @@ function MenuRow({
     return <div className={styles.divider} />;
   }
 
+  if (item.type === "checkbox" || item.type === "radio") {
+    return <MenuCheckRow item={item} onDismiss={onDismiss} />;
+  }
+
   return (
-    <MenuActionRow item={item} onDismiss={onDismiss} closeOnActionClick={closeOnActionClick} />
+    <MenuActionRow
+      item={item as MenuAction | MenuSubmenu}
+      onDismiss={onDismiss}
+      closeOnActionClick={closeOnActionClick}
+    />
+  );
+}
+
+// ── Row (checkbox / radio) ───────────────────────────────────────────
+
+function MenuCheckRow({
+  item,
+  onDismiss,
+}: {
+  item: MenuCheckItem;
+  onDismiss?: () => void;
+}) {
+  const styles = useStyles();
+  const [innerChecked, setInnerChecked] = useState(item.defaultChecked ?? false);
+  const isControlled = item.checked !== undefined;
+  const checked = isControlled ? item.checked : innerChecked;
+
+  const handleClick = () => {
+    if (item.disabled) return;
+    const next = !checked;
+    if (!isControlled) setInnerChecked(next);
+    item.onCheckedChange?.(next);
+    item.onClick?.();
+    // Toggle rows default to keeping the menu open so several options can
+    // be changed in one visit; set `closeOnClick` to opt out.
+    if (item.closeOnClick) onDismiss?.();
+  };
+
+  const classes = [
+    styles.item,
+    item.disabled ? styles.itemDisabled : "",
+    checked ? styles.itemSelected : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const indicatorClasses = [
+    styles.checkIndicator,
+    item.type === "radio" ? styles.checkIndicatorRadio : "",
+    checked ? styles.checkIndicatorOn : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      className={classes}
+      onClick={handleClick}
+      role={item.type === "radio" ? "menuitemradio" : "menuitemcheckbox"}
+      aria-checked={checked}
+      aria-disabled={item.disabled || undefined}
+    >
+      <span className={indicatorClasses} aria-hidden="true">
+        {checked &&
+          (item.type === "radio" ? (
+            <span className={styles.radioDot} />
+          ) : (
+            <svg className={styles.checkMark} viewBox="0 0 12 12" fill="none">
+              <path
+                d="M2 6.2l2.4 2.4L10 3"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ))}
+      </span>
+      {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
+      <span className={styles.itemLabel}>{item.label}</span>
+      {item.shortcut && (
+        <span className={styles.itemShortcut}>{item.shortcut}</span>
+      )}
+    </div>
   );
 }
 

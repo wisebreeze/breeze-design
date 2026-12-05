@@ -81,7 +81,7 @@ export type { GlowEdgeSide, GlowBeam, GlowEdgeProps } from "./GlowEdge";
 export { GlowEdge } from "./GlowEdge";
 export type { GridGap, GridItemAlign, GridTrackAlign, GridAutoFlow, GridProps } from "./Grid";
 export { Grid } from "./Grid";
-export type { MenuItem, MenuAction, MenuDivider, MenuSubmenu, SubmenuTrigger } from "./Menu";
+export type { MenuItem, MenuAction, MenuCheckItem, MenuDivider, MenuSubmenu, SubmenuTrigger } from "./Menu";
 export { Menu } from "./Menu";
 export type { DropdownProps, DropdownTrigger, DropdownAppearance } from "./Dropdown";
 export { Dropdown } from "./Dropdown";
