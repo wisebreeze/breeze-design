@@ -401,10 +401,6 @@ export interface SpeedDialProps {
 
 const speedDialUseStyles = makeStyles({
   root: {
-    // Keep the hover region to the trigger only. Action Fabs are absolute
-    // so their collapsed layout box doesn't extend the hoverable area
-    // upward over empty space.
-    position: "relative",
     display: "inline-flex",
     flexDirection: "column",
     alignItems: "flex-end",
@@ -419,6 +415,12 @@ const speedDialUseStyles = makeStyles({
     position: "absolute",
     bottom: "24px",
     right: "24px",
+  },
+  // Only in-flow mode needs a positioning context for the absolute action
+  // stack. Fixed/absolute modes already establish one via their own class;
+  // setting `position` on the base class would compete with them.
+  floatingStatic: {
+    position: "relative",
   },
   actions: {
     position: "absolute",
@@ -504,6 +506,7 @@ export function SpeedDial({
     styles.root,
     floating === "fixed" && styles.floatingFixed,
     floating === "absolute" && styles.floatingAbsolute,
+    floating === false && styles.floatingStatic,
     className,
   ]
     .filter(Boolean)
