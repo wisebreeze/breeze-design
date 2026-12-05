@@ -113,23 +113,56 @@ export const useMarkdownStyles = makeStyles({
       accentColor: breeze.color.brand,
     },
 
+    // `collapse` cannot be rounded — the border model merges cells and
+    // ignores border-radius on every participant. Switching to `separate`
+    // with zero spacing keeps the grid tight while letting the outer four
+    // corners round. Each cell draws only its right and bottom edge and the
+    // first row/column add the top and left, so every internal line stays
+    // exactly one pixel wide instead of doubling up at the joins.
     "& table": {
       display: "block",
       width: "100%",
       margin: "0 0 16px",
       overflowX: "auto",
-      borderCollapse: "collapse",
+      borderCollapse: "separate",
+      borderSpacing: "0",
       fontSize: "13px",
     },
     "& th, & td": {
       padding: "7px 12px",
-      border: `1px solid ${breeze.color.stroke}`,
+      borderRight: `1px solid ${breeze.color.stroke}`,
+      borderBottom: `1px solid ${breeze.color.stroke}`,
       textAlign: "left",
       verticalAlign: "top",
     },
     "& th": {
       backgroundColor: breeze.color.surface2,
       fontWeight: breeze.weight.semibold,
+    },
+    // Header-only tables have no tbody, so the head row is also the last one.
+    "& table > thead > tr:first-child > th": {
+      borderTop: `1px solid ${breeze.color.stroke}`,
+    },
+    "& tr > :first-child": {
+      borderLeft: `1px solid ${breeze.color.stroke}`,
+    },
+    "& thead > tr:first-child > :first-child": {
+      borderTopLeftRadius: breeze.radius.md,
+    },
+    "& thead > tr:first-child > :last-child": {
+      borderTopRightRadius: breeze.radius.md,
+    },
+    "& tbody > tr:last-child > :first-child": {
+      borderBottomLeftRadius: breeze.radius.md,
+    },
+    "& tbody > tr:last-child > :last-child": {
+      borderBottomRightRadius: breeze.radius.md,
+    },
+    "& thead:last-child > tr:last-child > :first-child": {
+      borderBottomLeftRadius: breeze.radius.md,
+    },
+    "& thead:last-child > tr:last-child > :last-child": {
+      borderBottomRightRadius: breeze.radius.md,
     },
 
     "& img": {
