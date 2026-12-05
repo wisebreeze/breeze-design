@@ -224,6 +224,11 @@ export function BottomSheet({
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartY = useRef(0);
+  const dragYRef = useRef(0);
+  // Once the handle has been dragged, the entrance animation must stay off.
+  // Re-enabling `animation: none -> <keyframes>` replays the sheet from
+  // translateY(100%), so a snap-back looks like a fresh bottom-to-top reveal.
+  const [hasDragged, setHasDragged] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // ── Open / close lifecycle ──
@@ -245,10 +250,10 @@ export function BottomSheet({
 
   // Sync with external open state.
   useEffect(() => {
-    if (!open) {
-      setDragY(0);
-      setIsDragging(false);
-    }
+    setDragY(0);
+    dragYRef.current = 0;
+    setIsDragging(false);
+    setHasDragged(false);
   }, [open]);
 
   // Escape to close.
@@ -275,20 +280,24 @@ export function BottomSheet({
   const onPointerDown = (e: ReactPointerEvent) => {
     dragStartY.current = e.clientY;
     setIsDragging(true);
+    setHasDragged(true);
     (e.target as Element).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
     if (!isDragging) return;
     const delta = e.clientY - dragStartY.current;
-    // Only allow downward drag (positive delta).
-    setDragY(Math.max(0, delta));
+    // Only allow downward drag (positive delta). Keep a ref so pointerup
+    // reads the latest offset even if state hasn't committed yet.
+    const next = Math.max(0, delta);
+    dragYRef.current = next;
+    setDragY(next);
   };
 
   const onPointerUp = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (dragY > DRAG_THRESHOLD) {
+    if (dragYRef.current > DRAG_THRESHOLD) {
       close(true);
     } else {
       // Snap back to the resting position from the current drag offset.
@@ -320,13 +329,14 @@ export function BottomSheet({
   };
 
   // During drag, override the animation transform with the live offset.
-  if (isDragging || dragY > 0 || dragClose) {
+  if (isDragging || dragY > 0 || dragClose || hasDragged) {
     sheetStyle.animation = "none";
-    sheetStyle.opacity = 1;
-    sheetStyle.transition = `transform ${ANIM_MS}ms ${breeze.ease.out}`;
-    // When drag-closing, animate from the current drag offset down to
-    // fully off-screen. Otherwise (dragging / snap-back) use the live offset.
-    sheetStyle.transform = dragClose
+    sheetStyle.opacity = closing ? 0 : 1;
+    sheetStyle.transition = `transform ${ANIM_MS}ms ${breeze.ease.out}, opacity ${ANIM_MS}ms ${breeze.ease.out}`;
+    // Once closing, slide down from wherever the sheet currently sits. The
+    // CSS close keyframes can't be used here: `animation: none` is kept on
+    // purpose to prevent the entrance keyframes replaying on snap-back.
+    sheetStyle.transform = dragClose || closing
       ? "translateY(100%)"
       : `translateY(${dragY}px)`;
   }
