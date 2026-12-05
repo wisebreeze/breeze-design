@@ -329,9 +329,11 @@ export function Clock({
     } else if (outerUnit === "minute") {
       update({ minute: Math.round(angle / TICK) % 60 });
     } else {
-      update({ second: Math.round(angle / TICK) % 60 });
+      // Stopwatch face is rotated half a turn: 0s sits where 6 is.
+      const a = nest === "stopwatch" ? angle + 180 : angle;
+      update({ second: Math.round(a / TICK) % 60 });
     }
-  }, [innerUnit, innerRadius, outerUnit, current.hour, subX, subY, subRadius]);
+  }, [innerUnit, innerRadius, outerUnit, current.hour, subX, subY, subRadius, nest]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly) return;
@@ -406,7 +408,12 @@ export function Clock({
           <Hand deg={minuteDeg} len={radius * 0.74} width={3} color={handColor("minute")} />
         )}
         {showSecond && (
-          <Hand deg={secondDeg} len={radius * 0.86} width={1.5} color={handColor("second")} />
+          <Hand
+            deg={nest === "stopwatch" ? secondDeg + 180 : secondDeg}
+            len={radius * 0.86}
+            width={1.5}
+            color={handColor("second")}
+          />
         )}
 
         {innerUnit && innerUnit !== "stopwatch" && (
@@ -512,9 +519,10 @@ export function Clock({
                 }}
               />
             ))}
-            {/* Register hand: one full turn per 30 minutes. */}
+            {/* Register hand: 30 sits at 12 o'clock and counts down clockwise,
+                so the angle inverts the label mapping used for clicks. */}
             <Hand
-              deg={((time.minute % 30) + (time.second ?? 0) / 60) * 12}
+              deg={((30 - (time.minute % 30) - (time.second ?? 0) / 60) % 30) * 12}
               len={subRadius * 0.82}
               width={2}
               color={accent}
