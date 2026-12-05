@@ -18,6 +18,7 @@
 
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -64,6 +65,11 @@ export interface MarkdownEditorProps {
   toolbar?: boolean;
   /** Extra controls on the header's right side. */
   actions?: ReactNode;
+  /**
+   * Sync the editor and preview scroll positions in split mode. Default true.
+   * Scrolling one pane moves the other proportionally.
+   */
+  syncScroll?: boolean;
   /** Editor pane height. Default 420. */
   height?: number | string;
   placeholder?: string;
@@ -191,6 +197,7 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
       tools = ALL_TOOLS,
       toolbar = true,
       actions,
+      syncScroll = true,
       height = 420,
       placeholder = "Write Markdown…",
       editorLabel = "Markdown source",
@@ -203,6 +210,11 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
     const [draft, setDraft] = useState(defaultValue ?? value ?? "");
     const [innerMode, setInnerMode] = useState<MarkdownViewMode>(defaultMode);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const previewRef = useRef<HTMLDivElement>(null);
+    // Guard against scroll-sync feedback loops: when we programmatically set
+    // scrollTop on one pane, its scroll event fires and would re-sync the
+    // other, which fires again, etc. The flag breaks that cycle.
+    const syncingRef = useRef(false);
 
     useEffect(() => {
       if (value !== undefined) setDraft(value);
@@ -228,6 +240,39 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
         area.setSelectionRange(start, end);
       });
     };
+
+    // Proportional scroll sync between the editor textarea and the preview
+    // pane. Each pane maps its scroll position to a 0..1 ratio of its own
+    // scrollable range, then applies that ratio to the other pane — so a
+    // short document and a long preview stay aligned top-to-bottom even
+    // though their content heights differ.
+    const syncScrollTo = useCallback(
+      (from: "editor" | "preview") => {
+        if (!syncScroll || activeMode !== "split" || syncingRef.current) return;
+        const editor = textareaRef.current;
+        const preview = previewRef.current;
+        if (!editor || !preview) return;
+        syncingRef.current = true;
+        try {
+          if (from === "editor") {
+            const range = editor.scrollHeight - editor.clientHeight;
+            const ratio = range > 0 ? editor.scrollTop / range : 0;
+            const previewRange = preview.scrollHeight - preview.clientHeight;
+            preview.scrollTop = Math.round(ratio * previewRange);
+          } else {
+            const range = preview.scrollHeight - preview.clientHeight;
+            const ratio = range > 0 ? preview.scrollTop / range : 0;
+            const editorRange = editor.scrollHeight - editor.clientHeight;
+            editor.scrollTop = Math.round(ratio * editorRange);
+          }
+        } finally {
+          // Release on the next frame so the triggered scroll event is
+          // caught by the guard and doesn't bounce back.
+          requestAnimationFrame(() => { syncingRef.current = false; });
+        }
+      },
+      [syncScroll, activeMode],
+    );
 
     const surround = (before: string, after: string, placeholderText: string) => {
       const area = textareaRef.current;
@@ -419,6 +464,7 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
                 value={draft}
                 onChange={(event) => commit(event.target.value)}
                 onKeyDown={handleKeyDown}
+                onScroll={() => syncScrollTo("editor")}
                 placeholder={placeholder}
                 aria-label={editorLabel}
                 spellCheck={false}
@@ -428,7 +474,11 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
             </div>
           )}
           {showPreview && (
-            <div className={styles.previewPane}>
+            <div
+              ref={previewRef}
+              className={styles.previewPane}
+              onScroll={() => syncScrollTo("preview")}
+            >
               <Markdown value={draft} />
             </div>
           )}
