@@ -85,6 +85,10 @@ export type { GridGap, GridItemAlign, GridTrackAlign, GridAutoFlow, GridProps } 
 export { Grid } from "./Grid";
 export type { MenuItem, MenuAction, MenuCheckItem, MenuDivider, MenuSubmenu, SubmenuTrigger } from "./Menu";
 export { Menu } from "./Menu";
+export type { MarkdownProps } from "./Markdown";
+export { Markdown } from "./Markdown";
+export type { MarkdownEditorProps, MarkdownTool, MarkdownViewMode } from "./MarkdownEditor";
+export { MarkdownEditor } from "./MarkdownEditor";
 export type { DropdownProps, DropdownTrigger, DropdownAppearance } from "./Dropdown";
 export { Dropdown } from "./Dropdown";
 export type { TooltipPlacement, TooltipProps } from "./Tooltip";

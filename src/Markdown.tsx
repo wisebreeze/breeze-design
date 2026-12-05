@@ -1,0 +1,170 @@
+/**
+ * BreezeMarkdown — rendered Markdown, no chrome.
+ *
+ * Pairs with MarkdownEditor: the editor owns the toolbar and panes, this
+ * component only renders. Pass raw Markdown in `value`; raw HTML is shown
+ * as text, never executed.
+ *
+ * Usage:
+ *   <Markdown value={doc} />
+ */
+
+import {
+  forwardRef,
+  type CSSProperties,
+} from "react";
+import { makeStyles } from "@griffel/react";
+import { breeze } from "./tokens";
+import { renderMarkdown } from "./markdownParser";
+
+export interface MarkdownProps {
+  /** Markdown source. */
+  value: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export const useMarkdownStyles = makeStyles({
+  root: {
+    fontSize: "14px",
+    lineHeight: "1.7",
+    color: breeze.color.text,
+    wordBreak: "break-word",
+    overflowWrap: "break-word",
+    "& > :first-child": { marginTop: "0" },
+    "& > :last-child": { marginBottom: "0" },
+
+    "& h1, & h2, & h3, & h4, & h5, & h6": {
+      margin: "24px 0 12px",
+      fontWeight: breeze.weight.semibold,
+      lineHeight: "1.3",
+      color: breeze.color.text,
+    },
+    "& h1": { fontSize: "24px" },
+    "& h2": {
+      fontSize: "20px",
+      paddingBottom: "6px",
+      borderBottom: `1px solid ${breeze.color.stroke}`,
+    },
+    "& h3": { fontSize: "16px" },
+    "& h4": { fontSize: "14px" },
+    "& h5": { fontSize: "13px" },
+    "& h6": {
+      fontSize: "12px",
+      letterSpacing: "0.04em",
+      textTransform: "uppercase",
+      color: breeze.color.text2,
+    },
+
+    "& p": { margin: "0 0 12px" },
+    "& a": {
+      color: breeze.color.brand,
+      textDecoration: "none",
+      "&:hover": { textDecoration: "underline" },
+    },
+    "& strong": { fontWeight: breeze.weight.semibold },
+    "& em": { fontStyle: "italic" },
+    "& del": { color: breeze.color.text3 },
+
+    "& code": {
+      padding: "2px 5px",
+      borderRadius: breeze.radius.sm,
+      backgroundColor: breeze.color.surface2,
+      fontFamily: breeze.font.mono,
+      fontSize: "0.88em",
+    },
+    "& pre": {
+      margin: "0 0 14px",
+      padding: "14px 16px",
+      overflowX: "auto",
+      borderRadius: breeze.radius.md,
+      backgroundColor: breeze.color.surface2,
+      fontFamily: breeze.font.mono,
+      fontSize: "12.5px",
+      lineHeight: "1.6",
+    },
+    "& pre code": {
+      padding: "0",
+      borderRadius: "0",
+      backgroundColor: "transparent",
+      fontSize: "inherit",
+    },
+
+    "& blockquote": {
+      margin: "0 0 14px",
+      padding: "2px 0 2px 14px",
+      borderLeft: `3px solid ${breeze.color.strokeStrong}`,
+      color: breeze.color.text2,
+    },
+    "& blockquote p:last-child": { marginBottom: "0" },
+
+    "& ul, & ol": {
+      margin: "0 0 12px",
+      paddingLeft: "24px",
+    },
+    "& li": { margin: "4px 0" },
+    "& li > p": { margin: "0 0 6px" },
+    "& li > ul, & li > ol": { margin: "4px 0 0" },
+    "& input[type='checkbox']": {
+      width: "14px",
+      height: "14px",
+      margin: "0 8px 0 0",
+      verticalAlign: "middle",
+      accentColor: breeze.color.brand,
+    },
+
+    "& table": {
+      display: "block",
+      width: "100%",
+      margin: "0 0 16px",
+      overflowX: "auto",
+      borderCollapse: "collapse",
+      fontSize: "13px",
+    },
+    "& th, & td": {
+      padding: "7px 12px",
+      border: `1px solid ${breeze.color.stroke}`,
+      textAlign: "left",
+      verticalAlign: "top",
+    },
+    "& th": {
+      backgroundColor: breeze.color.surface2,
+      fontWeight: breeze.weight.semibold,
+    },
+
+    "& img": {
+      display: "block",
+      maxWidth: "100%",
+      height: "auto",
+      margin: "8px 0",
+      borderRadius: breeze.radius.md,
+    },
+    "& hr": {
+      margin: "20px 0",
+      border: "none",
+      borderTop: `1px solid ${breeze.color.stroke}`,
+    },
+  },
+  empty: {
+    margin: "0",
+    color: breeze.color.text3,
+    fontStyle: "italic",
+  },
+});
+
+export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
+  function Markdown({ value, className, style }, ref) {
+    const styles = useMarkdownStyles();
+    return (
+      <div
+        ref={ref}
+        className={[styles.root, className].filter(Boolean).join(" ")}
+        style={style}
+      >
+        {value.trim() ? renderMarkdown(value) : (
+          <p className={styles.empty}>Nothing to preview</p>
+        )}
+      </div>
+    );
+  },
+);

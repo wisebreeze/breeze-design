@@ -33,6 +33,7 @@ import Fab from "./demos/components/Fab";
 import SpaceDemo from "./demos/components/Space";
 import LayoutDemo from "./demos/components/Layout";
 import MasonryDemo from "./demos/components/Masonry";
+import MarkdownDemo from "./demos/components/Markdown";
 import NavigationDemo from "./demos/components/Navigation";
 import RatingDisplayDemo from "./demos/components/RatingDisplay";
 import SwatchPickerDemo from "./demos/components/SwatchPicker";
@@ -142,6 +143,7 @@ const demos: DemoEntry[] = [
   { path: "/loading-overlay", title: "LoadingOverlay", icon: "⌛" },
   { path: "/layout", title: "Layout", icon: "🖼️" },
   { path: "/masonry", title: "Masonry", icon: "🧱" },
+  { path: "/markdown", title: "Markdown", icon: "📝" },
   { path: "/mentions", title: "Mentions", icon: "💬" },
   { path: "/navigation", title: "Navigation", icon: "🧭" },
   { path: "/notification", title: "Notification", icon: "🔔" },
@@ -275,6 +277,7 @@ export default function App() {
           <Route path="/otp-input" element={<OTPInput />} />
           <Route path="/link" element={<LinkDemo />} />
           <Route path="/mentions" element={<Mentions />} />
+          <Route path="/markdown" element={<MarkdownDemo />} />
           <Route path="/pagination" element={<Pagination />} />
           <Route path="/radio" element={<Radio />} />
           <Route path="/rate" element={<Rate />} />
