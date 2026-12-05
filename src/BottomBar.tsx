@@ -71,7 +71,7 @@ export interface BottomBarProps {
    *   - "solid": opaque surface
    */
   variant?: BottomBarVariant;
-  /** Bar height in px. Default 64. */
+  /** Bar height in px. Default 72. */
   height?: number;
   /** Show a 1px top border. Default true. */
   showTopBorder?: boolean;
@@ -124,8 +124,8 @@ const useStyles = makeStyles({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "2px",
-    padding: "0 4px",
+    gap: "4px",
+    padding: "8px 4px",
     border: "none",
     background: "transparent",
     cursor: "pointer",
@@ -186,7 +186,7 @@ export function BottomBar({
   defaultValue,
   onChange,
   variant = "blur",
-  height = 64,
+  height = 72,
   showTopBorder = true,
   className,
   style,
