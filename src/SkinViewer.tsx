@@ -9,18 +9,18 @@
  *   - Two body models: classic (4px arms) and slim (3px arms).
  *   - Optional second layer (hat / jacket / sleeves / trousers overlays),
  *     with transparent pixels left untouched.
- *   - Pose previews: none, idle, walk, run, wave, sneak.
+ *   - Pose previews: none, idle, walk, run.
  *   - Drag to orbit, wheel to zoom; `interactive={false}` locks the view.
  *   - `autoRotate` is OFF by default — the model stays where you put it.
  *
  * Usage:
- *   <SkinViewer src="/skins/steve.png" pose="walk" />
+ *   <SkinViewer src="/skins/character.png" pose="walk" />
  *
  *   <SkinViewer
  *     image={loadedImage}
  *     model="slim"
  *     showOverlay={false}
- *     pose="wave"
+ *     pose="run"
  *     scale={8}
  *     initialYaw={-0.6}
  *   />

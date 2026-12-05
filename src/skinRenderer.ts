@@ -7,7 +7,7 @@
  */
 
 export type SkinModel = "classic" | "slim";
-export type SkinPose = "none" | "idle" | "walk" | "run" | "wave" | "sneak";
+export type SkinPose = "none" | "idle" | "walk" | "run";
 
 type Vec3 = [number, number, number];
 type Vec2 = [number, number];
@@ -164,8 +164,8 @@ function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
     head: { center: [0, 28, 0], size: [8, 8, 8], pivot: [0, 24, 0] },
     body: { center: [0, 18, 0], size: [8, 12, 4], pivot: [0, 12, 0] },
     // Facing +Z, the character's right hand is on -X (as in the vanilla
-    // model). Getting this backwards mirrors the whole character and makes
-    // the wave swing into the head instead of away from it.
+    // model). Getting this backwards mirrors the whole character and flips
+    // every side texture as well.
     rightArm: { center: [-armX, 18, 0], size: [armW, 12, 4], pivot: [-armX, 24, 0] },
     leftArm: { center: [armX, 18, 0], size: [armW, 12, 4], pivot: [armX, 24, 0] },
     rightLeg: { center: [-2, 6, 0], size: [4, 12, 4], pivot: [-2, 12, 0] },
@@ -272,22 +272,6 @@ function poseAngles(pose: SkinPose, time: number, id: PartId): [number, number] 
       if (id === "leftArm") return [0, s];
       if (id === "rightLeg") return [0, s];
       if (id === "leftLeg") return [0, -s];
-      return [0, 0];
-    }
-    case "wave": {
-      const w = Math.sin(t * 9) * 0.22;
-      if (id === "rightArm") return [-2.35 + w, 0];
-      if (id === "leftArm") return [0, -0.08];
-      return [0, 0];
-    }
-    case "sneak": {
-      // The vanilla crouch is a small counter-lean: the upper body tips
-      // back while the legs tip forward. Body vertices sit above the hip
-      // pivot and leg vertices below it, so one sign gives both directions.
-      if (id === "head") return [0, -0.1];
-      if (id === "body") return [0, -0.12];
-      if (id === "rightArm" || id === "leftArm") return [0, -0.08];
-      if (id === "rightLeg" || id === "leftLeg") return [0, -0.12];
       return [0, 0];
     }
     case "idle": {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   SkinViewer,
   Segmented,
@@ -7,9 +7,6 @@ import {
   type SkinModel,
   type SkinPose,
 } from "@breeze-design/react";
-
-const STEVE_SKIN = "https://assets.mojang.com/SkinTemplates/steve.png";
-const ALEX_SKIN = "https://assets.mojang.com/SkinTemplates/alex.png";
 
 const sectionTitle: React.CSSProperties = {
   margin: "0 0 8px",
@@ -23,13 +20,26 @@ const sectionDesc: React.CSSProperties = {
   color: "var(--breeze-text-2)",
 };
 
+/**
+ * Neutral placeholder texture drawn at runtime — no external image files and
+ * no third-party artwork. A single flat grey keeps the demo self-contained;
+ * pass `src` or `image` to preview a real skin.
+ */
+function makePlaceholderSkin(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#9c9c9c";
+  ctx.fillRect(0, 0, 64, 64);
+  return canvas;
+}
+
 const POSES: { label: string; value: SkinPose }[] = [
   { label: "None", value: "none" },
   { label: "Idle", value: "idle" },
   { label: "Walk", value: "walk" },
   { label: "Run", value: "run" },
-  { label: "Wave", value: "wave" },
-  { label: "Sneak", value: "sneak" },
 ];
 
 const MODELS: { label: string; value: SkinModel }[] = [
@@ -37,28 +47,13 @@ const MODELS: { label: string; value: SkinModel }[] = [
   { label: "Slim", value: "slim" },
 ];
 
-type Character = "steve" | "alex";
-
-const CHARACTERS: { label: string; value: Character }[] = [
-  { label: "Steve", value: "steve" },
-  { label: "Alex", value: "alex" },
-];
-
 export default function SkinViewerDemo() {
   const [pose, setPose] = useState<SkinPose>("idle");
-  const [character, setCharacter] = useState<Character>("steve");
   const [model, setModel] = useState<SkinModel>("classic");
   const [overlay, setOverlay] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
   const [scale, setScale] = useState(8);
-
-  const skinSrc = character === "alex" ? ALEX_SKIN : STEVE_SKIN;
-
-  const selectCharacter = (value: Character) => {
-    setCharacter(value);
-    // Each classic template comes with its matching body model.
-    setModel(value === "alex" ? "slim" : "classic");
-  };
+  const skin = useMemo(() => makePlaceholderSkin(), []);
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
@@ -84,12 +79,13 @@ export default function SkinViewerDemo() {
           <h3 style={sectionTitle}>Preview</h3>
           <p style={sectionDesc}>
             Drag the model to orbit it and scroll to zoom. Auto-rotation is off by default — the view stays where
-            you leave it. Steve and Alex are the original 64×64 templates; their second-layer region is empty, so
-            the layer toggle only shows a difference on skins that actually have one.
+            you leave it. The preview uses a flat grey placeholder so the demo ships no artwork; with it the second
+            layer covers the base, so that switch only shows a difference on a real skin — pass your own `src` or
+            `image`.
           </p>
           <div style={{ display: "flex", gap: "24px", alignItems: "flex-start", flexWrap: "wrap" }}>
             <SkinViewer
-              src={skinSrc}
+              image={skin}
               pose={pose}
               model={model}
               showOverlay={overlay}
@@ -99,14 +95,6 @@ export default function SkinViewerDemo() {
               height={380}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: "20px", minWidth: "260px" }}>
-              <div>
-                <div style={{ marginBottom: "8px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Character</div>
-                <Segmented
-                  value={character}
-                  onChange={(v) => selectCharacter(v as Character)}
-                  options={CHARACTERS}
-                />
-              </div>
               <div>
                 <div style={{ marginBottom: "8px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Action</div>
                 <Segmented value={pose} onChange={(v) => setPose(v as SkinPose)} options={POSES} />
@@ -143,10 +131,10 @@ export default function SkinViewerDemo() {
             Each pose drives the arm and leg pivot angles. Stick to `idle` when the viewer is decorative.
           </p>
           <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {(["walk", "run", "wave", "sneak"] as SkinPose[]).map((p) => (
+            {(["walk", "run"] as SkinPose[]).map((p) => (
               <SkinViewer
                 key={p}
-                src={skinSrc}
+                image={skin}
                 pose={p}
                 model={model}
                 showOverlay={overlay}
