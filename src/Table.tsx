@@ -235,7 +235,45 @@ export interface TableProps<Row extends TableRow<Row>> {
   onRowClick?: (row: Row, index: number) => void;
   className?: string;
   style?: CSSProperties;
+  /**
+   * Locale strings for built-in UI text (filter dropdown, drag handle,
+   * empty state). Defaults to Chinese (`defaultTableLocale`). Override
+   * individual fields or pass a full locale object for other languages.
+   */
+  locale?: Partial<TableLocale>;
 }
+
+// ── Locale ───────────────────────────────────────────────────────────
+
+export interface TableLocale {
+  /** Filter dropdown header. */
+  filterTitle: string;
+  /** aria-label for the filter dropdown close button. */
+  filterClose: string;
+  /** Placeholder for the filter search input. */
+  filterSearchPlaceholder: string;
+  /** Shown when no filter option matches the search. */
+  filterNoMatch: string;
+  /** Reset button label. */
+  filterReset: string;
+  /** OK / confirm button label. */
+  filterConfirm: string;
+  /** title attribute on the drag handle. */
+  dragSort: string;
+  /** Default empty-state title when `empty` prop is not provided. */
+  emptyTitle: string;
+}
+
+const defaultTableLocale: TableLocale = {
+  filterTitle: "筛选",
+  filterClose: "关闭",
+  filterSearchPlaceholder: "搜索选项...",
+  filterNoMatch: "无匹配项",
+  filterReset: "重置",
+  filterConfirm: "确定",
+  dragSort: "拖拽排序",
+  emptyTitle: "暂无数据",
+};
 
 // ── Styles ────────────────────────────────────────────────────────────
 
@@ -749,12 +787,14 @@ function FilterDropdown<Row>({
   onApply,
   onClose,
   anchorRef,
+  locale,
 }: {
   col: TableColumn<Row>;
   selected: string[];
   onApply: (vals: string[]) => void;
   onClose: () => void;
   anchorRef: React.RefObject<HTMLTableCellElement | null>;
+  locale: TableLocale;
 }) {
   const styles = useStyles();
   const [local, setLocal] = useState<string[]>(selected);
@@ -824,8 +864,8 @@ function FilterDropdown<Row>({
   return createPortal(
     <div ref={popRef} className={[styles.filterDropdown, closing && styles.filterDropdownClosing].filter(Boolean).join(" ")} style={{ left: placement.left, top: placement.top }}>
       <div className={styles.filterHeader}>
-        <span>筛选</span>
-        <button className={styles.filterCloseBtn} onClick={closeWithAnimation} aria-label="关闭">
+        <span>{locale.filterTitle}</span>
+        <button className={styles.filterCloseBtn} onClick={closeWithAnimation} aria-label={locale.filterClose}>
           <DismissRegular fontSize={12} />
         </button>
       </div>
@@ -833,7 +873,7 @@ function FilterDropdown<Row>({
         <div className={styles.filterSearchWrap}>
           <Input
             size="small"
-            placeholder="搜索选项..."
+            placeholder={locale.filterSearchPlaceholder}
             value={search}
             onChange={setSearch}
             clearable
@@ -844,7 +884,7 @@ function FilterDropdown<Row>({
       <div className={styles.filterList}>
         {opts.length === 0 ? (
           <div style={{ padding: "8px", color: breeze.color.text3, fontSize: breeze.text.xs, textAlign: "center" }}>
-            无匹配项
+            {locale.filterNoMatch}
           </div>
         ) : opts.map((o) => (
           <label key={o.value} className={styles.filterItem}>
@@ -866,7 +906,7 @@ function FilterDropdown<Row>({
           onClick={() => { setLocal([]); onApply([]); closeWithAnimation(); }}
           style={{ flex: 1 }}
         >
-          重置
+          {locale.filterReset}
         </Button>
         <Button
           size="sm"
@@ -874,7 +914,7 @@ function FilterDropdown<Row>({
           onClick={() => { onApply(local); closeWithAnimation(); }}
           style={{ flex: 1 }}
         >
-          确定
+          {locale.filterConfirm}
         </Button>
       </div>
     </div>,
@@ -951,8 +991,10 @@ export function Table<Row extends TableRow<Row>>({
   onRowClick,
   className,
   style,
+  locale,
 }: TableProps<Row>) {
   const styles = useStyles();
+  const l = { ...defaultTableLocale, ...locale };
 
   // Size class lookup — applied to th / td via class composition.
   const thSizeClass = size === "small" ? styles.thSmall : size === "large" ? styles.thLarge : styles.thMedium;
@@ -1317,7 +1359,7 @@ export function Table<Row extends TableRow<Row>>({
         <td key="__drag" className={[styles.td, tdSizeClass, styles.tdCenter, bordered && styles.tdBordered, bordered && styles.tdFirstBordered, isLastRow && summary && styles.tdLastNoBorder, isLastRow && !summary && styles.cornerBottomLeft].filter(Boolean).join(" ")} style={{ width: "32px" }}>
           <span
             className={styles.dragHandle}
-            title="拖拽排序"
+            title={l.dragSort}
             style={{ touchAction: dnd ? "none" : undefined }}
             onPointerDown={dnd ? (e) => onDragHandlePointerDown(e, key) : undefined}
           >⋮⋮</span>
@@ -1582,6 +1624,7 @@ export function Table<Row extends TableRow<Row>>({
                           onApply={(vals) => setFilterState({ ...filterState, [col.key]: vals })}
                           onClose={() => setOpenFilter(null)}
                           anchorRef={filterAnchorRef}
+                          locale={l}
                         />
                       )}
                     </th>
@@ -1618,7 +1661,7 @@ export function Table<Row extends TableRow<Row>>({
             {hasData ? virtualRows.map((fr, i) => renderRow(fr, startIdx + i)) : (
               <tr>
                 <td colSpan={selectionCol + expandCol + dragCol + leafCols.length} className={styles.emptyWrap}>
-                  {empty ?? <Empty title="暂无数据" size="sm" />}
+                  {empty ?? <Empty title={l.emptyTitle} size="sm" />}
                 </td>
               </tr>
             )}

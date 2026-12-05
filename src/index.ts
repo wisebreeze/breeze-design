@@ -183,6 +183,7 @@ export type {
   TableFilterOption,
   TableEditableCellConfig,
   TableProps,
+  TableLocale,
 } from "./Table";
 export { Table } from "./Table";
 export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
