@@ -2,9 +2,10 @@
  * BreezeInputNumber — numeric input with step controls, built on Breeze Input.
  *
  * A controlled numeric field that wraps the Breeze Input (single-line) and
- * flanks the value with a minus button on the left and a plus button on the
- * right. The component owns the numeric parsing / clamping / formatting logic;
- * the underlying Input only ever sees the formatted display string.
+ * adds step buttons. By default the chevrons stack on the right; `dial` puts
+ * a minus button on the left and a plus button on the right instead. The
+ * component owns the numeric parsing / clamping / formatting logic; the
+ * underlying Input only ever sees the formatted display string.
  *
  * Features:
  *   - Controlled (`value`) or uncontrolled (`defaultValue`).
@@ -13,7 +14,8 @@
  *     step amount respects the Shift modifier (×10) like native number inputs.
  *   - `changeOnWheel`: scroll to step the value.
  *   - `controls={false}` hides the step buttons; `controls={{ upIcon, downIcon }}`
- *     customises the plus / minus icons.
+ *     customises them.
+ *   - `dial`: replace the stacked right-side chevrons with left − / right +.
  *   - `formatter` / `parser`: transform between the numeric value and the
  *     display string (e.g. currency, thousands separators, units).
  *   - `onStep(value, info)`: fired on every step (button, keyboard, wheel).
@@ -37,7 +39,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { Input, type InputProps } from "./Input";
-import { AddRegular, MinusRegular } from "./icons";
+import { AddRegular, MinusRegular, ChevronUpRegular, ChevronDownRegular } from "./icons";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -75,6 +77,8 @@ export interface InputNumberProps
   precision?: number;
   /** Show the up/down step buttons. Default true. Pass an object to customise icons. */
   controls?: boolean | InputNumberControls;
+  /** Use a dial layout: minus left of the value, plus right. Default false (stacked chevrons on the right). */
+  dial?: boolean;
   /** Enable ArrowUp/ArrowDown to step the value. Default true. */
   keyboard?: boolean;
   /** Scroll wheel steps the value. Default false. */
@@ -92,7 +96,33 @@ export interface InputNumberProps
 // ── Styles ────────────────────────────────────────────────────────────
 
 const useStyles = makeStyles({
+  stepGroup: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    marginInlineEnd: "2px",
+  },
   stepBtn: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "16px",
+    height: "50%",
+    minHeight: "10px",
+    padding: 0,
+    border: "none",
+    backgroundColor: "transparent",
+    color: breeze.color.text3,
+    cursor: "pointer",
+    transitionProperty: "color, background-color",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":hover": { color: breeze.color.text },
+    ":active": { color: breeze.color.brand },
+  },
+  dialBtn: {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -156,6 +186,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
       step = 1,
       precision,
       controls = true,
+      dial = false,
       keyboard = true,
       changeOnWheel = false,
       onChange,
@@ -346,59 +377,81 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
     const controlsObj = typeof controls === "object" ? controls : {};
     const upDisabled = disabled || readOnly || (typeof max === "number" && rawValue !== null && rawValue >= max);
     const downDisabled = disabled || readOnly || (typeof min === "number" && rawValue !== null && rawValue <= min);
-
-    const downBtn = showControls && (
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Decrease value"
-        className={`${styles.stepBtn}${downDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
-        disabled={downDisabled}
-        onMouseDown={(e) => {
-          // Prevent the input from blurring when the button is pressed.
-          e.preventDefault();
-          if (!downDisabled) stepValue(-step, "down");
-        }}
-      >
-        {controlsObj.downIcon ?? <MinusRegular fontSize={12} />}
-      </button>
-    );
-    const upBtn = showControls && (
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Increase value"
-        className={`${styles.stepBtn}${upDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
-        disabled={upDisabled}
-        onMouseDown={(e) => {
-          e.preventDefault();
-          if (!upDisabled) stepValue(step, "up");
-        }}
-      >
-        {controlsObj.upIcon ?? <AddRegular fontSize={12} />}
-      </button>
-    );
-
-    // Minus before the value, plus after it. Caller-supplied slots keep
-    // their side of the input: prefix after the minus, suffix before the plus.
     const callerBefore = contentBefore ?? prepend;
     const callerAfter = contentAfter ?? append;
-    const before = callerBefore ? (
-      <>
-        {downBtn}
-        {callerBefore}
-      </>
-    ) : (
-      downBtn
-    );
-    const after = callerAfter ? (
-      <>
-        {callerAfter}
-        {upBtn}
-      </>
-    ) : (
-      upBtn
-    );
+
+    // Default: stacked chevrons on the right, exactly like a native number
+    // field. `dial` opts into minus-left / plus-right around the value.
+    let before: ReactNode = callerBefore;
+    let after: ReactNode = callerAfter;
+
+    if (showControls && dial) {
+      const downBtn = (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Decrease value"
+          className={`${styles.dialBtn}${downDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+          disabled={downDisabled}
+          onMouseDown={(e) => {
+            // Prevent the input from blurring when the button is pressed.
+            e.preventDefault();
+            if (!downDisabled) stepValue(-step, "down");
+          }}
+        >
+          {controlsObj.downIcon ?? <MinusRegular fontSize={12} />}
+        </button>
+      );
+      const upBtn = (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Increase value"
+          className={`${styles.dialBtn}${upDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+          disabled={upDisabled}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            if (!upDisabled) stepValue(step, "up");
+          }}
+        >
+          {controlsObj.upIcon ?? <AddRegular fontSize={12} />}
+        </button>
+      );
+      before = callerBefore ? <>{downBtn}{callerBefore}</> : downBtn;
+      after = callerAfter ? <>{callerAfter}{upBtn}</> : upBtn;
+    } else if (showControls) {
+      const stepGroup = (
+        <div className={styles.stepGroup}>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Increase value"
+            className={`${styles.stepBtn}${upDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+            disabled={upDisabled}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (!upDisabled) stepValue(step, "up");
+            }}
+          >
+            {controlsObj.upIcon ?? <ChevronUpRegular fontSize={10} />}
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Decrease value"
+            className={`${styles.stepBtn}${downDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+            disabled={downDisabled}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (!downDisabled) stepValue(-step, "down");
+            }}
+          >
+            {controlsObj.downIcon ?? <ChevronDownRegular fontSize={10} />}
+          </button>
+        </div>
+      );
+      after = callerAfter ? <>{stepGroup}{callerAfter}</> : stepGroup;
+    }
 
     // ── inputMode for mobile numeric keyboards ───────────────────────
     const inputMode = digits > 0 ? "decimal" : "numeric";
