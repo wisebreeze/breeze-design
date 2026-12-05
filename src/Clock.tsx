@@ -382,8 +382,6 @@ export function Clock({
           {numbers !== "none" &&
             Array.from({ length: 12 }, (_, i) => {
               const n = i + 1;
-              // Stopwatch register covers 6 o'clock; skip that label.
-              if (nest === "stopwatch" && n === 6) return null;
               const p = polar(radius - 30, n * 30);
               return (
                 <span key={n} className={styles.num} style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
