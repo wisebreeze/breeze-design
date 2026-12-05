@@ -24,6 +24,8 @@ export {
 } from "./Provider";
 export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, ButtonGroupProps } from "./Button";
 export { Button, ButtonGroup } from "./Button";
+export type { AppBarVariant, AppBarProps } from "./AppBar";
+export { AppBar } from "./AppBar";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
 export type { TagVariant, TagProps } from "./Tag";

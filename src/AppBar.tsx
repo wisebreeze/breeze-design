@@ -1,0 +1,191 @@
+/**
+ * BreezeAppBar — top application bar with blur / gradient / solid backgrounds.
+ *
+ * A fixed/sticky top bar with three content slots — left / center / right —
+ * each accepting arbitrary ReactNode. Designed for window chrome, page
+ * headers, and navigation bars.
+ *
+ * Background variants:
+ *   - "blur" (default): translucent surface + backdrop-filter blur. The
+ *     content behind the bar shows through, frosted. Works best when the
+ *     bar is sticky/fixed over scrolling content.
+ *   - "gradient": no opaque background — the bar relies on backdrop-blur
+ *     plus a bottom-edge mask gradient so content fades into the bar
+ *     instead of meeting a hard edge. Use when you want the bar to feel
+ *     "dissolved" into the page.
+ *   - "solid": opaque surface, no blur. Use when the bar sits above a
+ *     busy background and blur would be distracting.
+ *
+ * Layout: a flex row with three regions. Left and right are auto-sized
+ * (shrink to content); center is flex:1 and centers its content. When
+ * only `left` is provided, it left-aligns; when only `center`, it spans
+ * full width; the slots are independent.
+ *
+ * Usage:
+ *   <AppBar
+ *     left={<Button icon>☰</Button>}
+ *     center={<Text variant="heading">Inbox</Text>}
+ *     right={<Button icon>⚙</Button>}
+ *   />
+ *
+ *   <AppBar variant="gradient" left={<Logo/>} right={<UserMenu/>} />
+ */
+
+import { type CSSProperties, type ReactNode } from "react";
+import { makeStyles } from "@griffel/react";
+import { breeze } from "./tokens";
+
+// ── Types ─────────────────────────────────────────────────────────────
+
+export type AppBarVariant = "blur" | "gradient" | "solid";
+
+export interface AppBarProps {
+  /** Left slot — navigation icon, back button, logo. Auto-sized. */
+  left?: ReactNode;
+  /** Center slot — title, search bar. Flexes to fill, content centered. */
+  center?: ReactNode;
+  /** Right slot — action buttons, avatar menu. Auto-sized. */
+  right?: ReactNode;
+  /**
+   * Background mode.
+   *   - "blur": translucent + backdrop-filter (default)
+   *   - "gradient": backdrop-blur + bottom fade mask, no fill
+   *   - "solid": opaque surface
+   */
+  variant?: AppBarVariant;
+  /** Bar height in px. Default 56. */
+  height?: number;
+  /** Stick to the top of the scroll container. Default true. */
+  sticky?: boolean;
+  /** Show a 1px bottom border. Default false. */
+  borderBottom?: boolean;
+  /** Horizontal padding in px. Default 16. */
+  paddingX?: number;
+  className?: string;
+  style?: CSSProperties;
+}
+
+// ── Styles ────────────────────────────────────────────────────────────
+
+const useStyles = makeStyles({
+  root: {
+    position: "relative",
+    width: "100%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "12px",
+    boxSizing: "border-box",
+    fontFamily: breeze.font.family,
+    color: breeze.color.text,
+    zIndex: "100",
+  },
+
+  sticky: {
+    position: "sticky",
+    top: "0",
+  },
+
+  // ── Variant: blur ──────────────────────────────────────────────────
+  // Translucent surface + backdrop blur. The frosted-glass look.
+  blur: {
+    backgroundColor: "color-mix(in srgb, var(--breeze-surface) 72%, transparent)",
+    backdropFilter: "blur(20px) saturate(180%)",
+    WebkitBackdropFilter: "blur(20px) saturate(180%)",
+  },
+
+  // ── Variant: gradient ──────────────────────────────────────────────
+  // No fill — just backdrop blur, with a bottom mask so content behind
+  // fades into the bar instead of hitting a hard edge.
+  gradient: {
+    backgroundColor: "transparent",
+    backdropFilter: "blur(20px) saturate(180%)",
+    WebkitBackdropFilter: "blur(20px) saturate(180%)",
+    // Mask fades the bottom ~24px of the bar from transparent to opaque,
+    // so the bar "dissolves" into the content below.
+    WebkitMaskImage:
+      "linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%)",
+    maskImage:
+      "linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%)",
+  },
+
+  // ── Variant: solid ─────────────────────────────────────────────────
+  solid: {
+    backgroundColor: breeze.color.surface,
+  },
+
+  // ── Bottom border ──────────────────────────────────────────────────
+  borderBottom: {
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: breeze.color.stroke,
+  },
+
+  // ── Slots ──────────────────────────────────────────────────────────
+  left: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    flexShrink: "0",
+    minWidth: "0",
+  },
+
+  center: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flex: "1 1 0",
+    minWidth: "0",
+  },
+
+  right: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    flexShrink: "0",
+    minWidth: "0",
+    justifyContent: "flex-end",
+  },
+});
+
+// ── Component ─────────────────────────────────────────────────────────
+
+export function AppBar({
+  left,
+  center,
+  right,
+  variant = "blur",
+  height = 56,
+  sticky = true,
+  borderBottom = false,
+  paddingX = 16,
+  className,
+  style,
+}: AppBarProps) {
+  const styles = useStyles();
+
+  const variantClass =
+    variant === "blur" ? styles.blur :
+    variant === "gradient" ? styles.gradient :
+    styles.solid;
+
+  const rootClasses = [
+    styles.root,
+    sticky ? styles.sticky : "",
+    variantClass,
+    borderBottom ? styles.borderBottom : "",
+    className ?? "",
+  ].filter(Boolean).join(" ");
+
+  return (
+    <header
+      className={rootClasses}
+      style={{ height: `${height}px`, paddingInline: `${paddingX}px`, ...style }}
+      role="banner"
+    >
+      {left != null && <div className={styles.left}>{left}</div>}
+      {center != null && <div className={styles.center}>{center}</div>}
+      {right != null && <div className={styles.right}>{right}</div>}
+    </header>
+  );
+}

@@ -76,6 +76,7 @@ import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
 import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
+import AppBarDemo from "./demos/components/AppBar";
 
 interface DemoEntry {
   path: string;
@@ -86,6 +87,7 @@ interface DemoEntry {
 const demos: DemoEntry[] = [
   { path: "/alert", title: "Alert", icon: "🔔" },
   { path: "/anchor", title: "Anchor", icon: "⚓" },
+  { path: "/app-bar", title: "AppBar", icon: "📐" },
   { path: "/autocomplete", title: "AutoComplete", icon: "🔤" },
   { path: "/avatar", title: "Avatar", icon: "👤" },
   { path: "/badge", title: "Badge", icon: "🔴" },
@@ -283,6 +285,7 @@ export default function App() {
           <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
+          <Route path="/app-bar" element={<AppBarDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
