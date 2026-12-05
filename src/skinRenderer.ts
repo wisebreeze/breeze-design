@@ -11,8 +11,10 @@ export type SkinPose = "none" | "idle" | "walk" | "run" | "wave" | "jump" | "sne
 
 type Vec3 = [number, number, number];
 type Vec2 = [number, number];
-/** u, v, width, height in source-texture pixels. */
-type UV = [number, number, number, number];
+/** u, v, width, height in 64×64 texture space, plus an optional horizontal
+ * flip used by the old 32-pixel-tall layout where the left limbs mirror the
+ * right ones. */
+type UV = [number, number, number, number, boolean?];
 type FaceName = "top" | "bottom" | "front" | "back" | "left" | "right";
 type UVSet = Record<FaceName, UV>;
 type PartId = "head" | "body" | "rightArm" | "leftArm" | "rightLeg" | "leftLeg";
@@ -132,7 +134,20 @@ const UV_SLIM_LEFT_OVERLAY: UVSet = {
 
 const OVERLAY_GROW = 0.5; // 1/16 of the 8px head, as in the vanilla renderer.
 
-function makeParts(model: SkinModel): PartDef[] {
+/** Mirror every face of a UV set horizontally. */
+function mirrorUVSet(set: UVSet): UVSet {
+  const flip = (uv: UV): UV => [uv[0], uv[1], uv[2], uv[3], true];
+  return {
+    top: flip(set.top),
+    bottom: flip(set.bottom),
+    front: flip(set.front),
+    back: flip(set.back),
+    left: flip(set.left),
+    right: flip(set.right),
+  };
+}
+
+function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
   const slim = model === "slim";
   const armW = slim ? 3 : 4;
   const armX = slim ? 5.5 : 6;
@@ -153,6 +168,12 @@ function makeParts(model: SkinModel): PartDef[] {
     uvBase.leftArm = UV_SLIM_LEFT;
     uvOverlay.rightArm = UV_SLIM_RIGHT_OVERLAY;
     uvOverlay.leftArm = UV_SLIM_LEFT_OVERLAY;
+  }
+  if (legacy) {
+    // The 64×32 layout stores only one arm and one leg; the other side is
+    // sampled from the same pixels with the texture flipped.
+    uvBase.leftArm = mirrorUVSet(uvBase.rightArm);
+    uvBase.leftLeg = mirrorUVSet(uvBase.rightLeg);
   }
 
   return (Object.keys(spec) as PartId[]).map((id) => {
@@ -287,6 +308,11 @@ export interface DrawSkinOptions {
   width: number;
   height: number;
   showOverlay: boolean;
+  /** Old 64×32 texture: only the head has a second layer, and the left
+   *  limbs mirror the right ones. */
+  legacy?: boolean;
+  /** Source texture width / 64 — maps 64×64 UVs onto HD textures. */
+  textureScale?: number;
   dpr: number;
 }
 
@@ -300,16 +326,19 @@ export function drawSkin(
   opts: DrawSkinOptions,
 ): void {
   const { width, height, dpr, scale, yaw, pitch } = opts;
+  const textureScale = opts.textureScale ?? 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width * dpr, height * dpr);
   ctx.imageSmoothingEnabled = false;
 
-  const parts = makeParts(opts.model);
+  const parts = makeParts(opts.model, opts.legacy === true);
   const draws: FaceDraw[] = [];
 
   for (const part of parts) {
     const [rz, rx] = poseAngles(opts.pose, opts.time, part.id);
-    const boxes = opts.showOverlay ? [part.base, part.overlay] : [part.base];
+    // The old layout has no body/clothing overlay — just the head layer.
+    const hasOverlay = opts.showOverlay && (!opts.legacy || part.id === "head");
+    const boxes = hasOverlay ? [part.base, part.overlay] : [part.base];
     for (const box of boxes) {
       for (const face of FACE_NAMES) {
         const corners = boxCorners(box, face);
@@ -337,19 +366,30 @@ export function drawSkin(
   draws.sort((a, b) => a.depth - b.depth);
 
   for (const draw of draws) {
-    const [u, v, w, h] = draw.uv;
-    const [p0, p1, , p3] = draw.corners;
+    const [u, v, w, h, mirror] = draw.uv;
+    const [p0, p1, p2, p3] = draw.corners;
+    // A mirrored face maps the source rectangle right-to-left: swap the
+    // top and bottom corner pairs so the texture flips without touching
+    // the geometry or the back-face test.
+    const q0 = mirror ? p1 : p0;
+    const q1 = mirror ? p0 : p1;
+    const q3 = mirror ? p2 : p3;
+
+    const su = u * textureScale;
+    const sv = v * textureScale;
+    const sw = w * textureScale;
+    const sh = h * textureScale;
     // Affine map from the source texture rectangle to the projected
     // parallelogram (orthographic projection preserves parallelograms).
-    const a = (p1[0] - p0[0]) / w;
-    const b = (p1[1] - p0[1]) / w;
-    const c = (p3[0] - p0[0]) / h;
-    const d = (p3[1] - p0[1]) / h;
+    const a = (q1[0] - q0[0]) / sw;
+    const b = (q1[1] - q0[1]) / sw;
+    const c = (q3[0] - q0[0]) / sh;
+    const d = (q3[1] - q0[1]) / sh;
     ctx.setTransform(
       a * dpr, b * dpr, c * dpr, d * dpr,
-      p0[0] * dpr, p0[1] * dpr,
+      q0[0] * dpr, q0[1] * dpr,
     );
-    ctx.drawImage(image, u, v, w, h, 0, 0, w, h);
+    ctx.drawImage(image, su, sv, sw, sh, 0, 0, sw, sh);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

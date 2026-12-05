@@ -4,6 +4,8 @@
  * Draws a textured 3D character on a canvas with a built-in software
  * renderer (Canvas 2D only, no 3D library). Features:
  *
+ *   - 64×64 textures, legacy 64×32 textures (left limbs mirrored) and HD
+ *     128×128 textures (UVs normalized to the 64-pixel atlas).
  *   - Two body models: classic (4px arms) and slim (3px arms).
  *   - Optional second layer (hat / jacket / sleeves / trousers overlays),
  *     with transparent pixels left untouched.
@@ -103,6 +105,11 @@ export interface SkinViewerProps {
   initialPitch?: number;
   /** Allow drag-to-orbit and wheel-to-zoom. Defaults to true. */
   interactive?: boolean;
+  /** Fired once the texture is decoded, with its dimensions and whether
+   *  it uses the old 64×32 layout. */
+  onLoad?: (meta: { width: number; height: number; legacy: boolean }) => void;
+  /** Fired when the texture URL fails to load. */
+  onError?: (error: Event | string) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -124,6 +131,8 @@ export function SkinViewer({
   initialYaw = -0.5,
   initialPitch = 0.12,
   interactive = true,
+  onLoad,
+  onError,
   className,
   style,
 }: SkinViewerProps) {
@@ -134,6 +143,11 @@ export function SkinViewer({
   const pitchRef = useRef(initialPitch);
   const zoomRef = useRef(scale);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
+  // Texture geometry is read once at load time and kept in a ref so the
+  // animation loop can use it without being torn down and rebuilt.
+  const textureRef = useRef({ legacy: false, textureScale: 1 });
+  const callbacksRef = useRef({ onLoad, onError });
+  callbacksRef.current = { onLoad, onError };
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
     src || image ? "loading" : "idle",
@@ -158,8 +172,23 @@ export function SkinViewer({
   }, [scale]);
 
   useEffect(() => {
+    const describe = (w: number, h: number) => {
+      const legacy = h * 2 === w;
+      textureRef.current = { legacy, textureScale: w > 0 ? w / 64 : 1 };
+      callbacksRef.current.onLoad?.({ width: w, height: h, legacy });
+    };
+
     if (image) {
       imgRef.current = image;
+      const w =
+        "naturalWidth" in image
+          ? (image as HTMLImageElement).naturalWidth
+          : (image as HTMLCanvasElement).width;
+      const h =
+        "naturalHeight" in image
+          ? (image as HTMLImageElement).naturalHeight
+          : (image as HTMLCanvasElement).height;
+      describe(w || 64, h || 64);
       setStatus("ready");
       return;
     }
@@ -175,18 +204,22 @@ export function SkinViewer({
     img.onload = () => {
       if (!alive) return;
       imgRef.current = img;
+      describe(img.naturalWidth || 64, img.naturalHeight || 64);
       setStatus("ready");
     };
-    img.onerror = () => {
+    img.onerror = (e) => {
       if (!alive) return;
       imgRef.current = null;
       setStatus("error");
+      callbacksRef.current.onError?.(e);
     };
     img.src = src;
     return () => {
       alive = false;
       img.onload = null;
       img.onerror = null;
+      // Drop the decoded bitmap when the URL changes or the viewer unmounts.
+      img.src = "";
     };
   }, [src, crossOrigin, image]);
 
@@ -200,8 +233,13 @@ export function SkinViewer({
     canvas.height = Math.round(height * dpr);
 
     let raf = 0;
+    let visible = !document.hidden;
     let last = performance.now();
     const tick = (now: number) => {
+      raf = 0;
+      // Stop scheduling entirely while the tab is hidden; the visibility
+      // listener restarts the loop when it comes back.
+      if (!visible) return;
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       const p = propsRef.current;
@@ -211,6 +249,7 @@ export function SkinViewer({
       const img = imgRef.current;
       if (img) {
         try {
+          const t = textureRef.current;
           drawSkin(ctx, img, {
             model: p.model,
             pose: p.pose,
@@ -221,6 +260,8 @@ export function SkinViewer({
             width,
             height,
             showOverlay: p.showOverlay,
+            legacy: t.legacy,
+            textureScale: t.textureScale,
             dpr,
           });
         } catch {
@@ -230,8 +271,17 @@ export function SkinViewer({
       }
       raf = requestAnimationFrame(tick);
     };
+    const onVisibility = () => {
+      visible = !document.hidden;
+      last = performance.now();
+      if (visible && !raf) raf = requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      cancelAnimationFrame(raf);
+    };
   }, [width, height]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -248,7 +298,7 @@ export function SkinViewer({
     const dy = e.clientY - drag.y;
     dragRef.current = { x: e.clientX, y: e.clientY };
     yawRef.current += dx * 0.012;
-    pitchRef.current = clamp(pitchRef.current + dy * 0.008, -0.75, 0.75);
+    pitchRef.current = clamp(pitchRef.current + dy * 0.008, -1.05, 1.05);
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
