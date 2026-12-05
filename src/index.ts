@@ -30,6 +30,8 @@ export type { BottomBarItemMode, BottomBarItem, BottomBarVariant, BottomBarProps
 export { BottomBar } from "./BottomBar";
 export type { CardProps } from "./Card";
 export { Card } from "./Card";
+export type { ChipsProps } from "./Chips";
+export { Chips } from "./Chips";
 export type { TagVariant, TagProps } from "./Tag";
 export { Tag } from "./Tag";
 export type { TextVariant } from "./Text";
