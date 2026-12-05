@@ -119,10 +119,10 @@ export default function LayoutDemo() {
         <div style={{ marginBottom: "16px" }}>
           <Segmented
             options={[
-              { value: "full", label: "Left · full" },
-              { value: "inset", label: "Left · below top" },
-              { value: "right", label: "Right · full" },
-              { value: "inset-right", label: "Right · below top" },
+              { value: "full", label: "Left full" },
+              { value: "inset", label: "Left below top" },
+              { value: "right", label: "Right full" },
+              { value: "inset-right", label: "Right below top" },
               { value: "offcanvas", label: "Offcanvas" },
             ]}
             value={mode}
