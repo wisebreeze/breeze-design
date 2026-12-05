@@ -79,7 +79,7 @@ function Vertical() {
       <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
         <Segmented options={segOptions} value={v1} onChange={setV1} vertical />
         <Segmented options={segOptions} value={v2} onChange={setV2} variant="filled" vertical />
-        <div style={{ maxHeight: "160px" }}>
+        <div style={{ height: "160px" }}>
           <Segmented options={overflowOpts} value={v3} onChange={setV3} vertical />
         </div>
       </div>

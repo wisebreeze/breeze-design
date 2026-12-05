@@ -45,6 +45,11 @@ const useStyles = makeStyles({
     display: "inline-flex",
     maxWidth: "100%",
   },
+  // Vertical wrapper: allow it to fill a constrained parent height so
+  // the track inside can scroll instead of overflowing the page.
+  wrapperVertical: {
+    maxHeight: "100%",
+  },
   track: {
     position: "relative",
     display: "inline-flex",
@@ -71,6 +76,7 @@ const useStyles = makeStyles({
     columnGap: "0",
     overflowX: "hidden",
     overflowY: "scroll",
+    maxHeight: "100%",
     paddingTop: "4px",
     paddingBottom: "4px",
     paddingLeft: "4px",
@@ -430,7 +436,7 @@ export function Segmented({
 
   return (
     <div
-      className={`${styles.wrapper} ${className ?? ""}`}
+      className={`${styles.wrapper} ${vertical ? styles.wrapperVertical : ""} ${className ?? ""}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
