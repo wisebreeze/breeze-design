@@ -20,6 +20,7 @@ import CardDemo from "./demos/components/Card";
 import Carousel from "./demos/components/Carousel";
 import Cascader from "./demos/components/Cascader";
 import Checkbox from "./demos/components/Checkbox";
+import CodeBlock from "./demos/components/CodeBlock";
 import Collapse from "./demos/components/Collapse";
 import ClockDemo from "./demos/components/Clock";
 import ContextMenu from "./demos/components/ContextMenu";
@@ -115,6 +116,7 @@ const demos: DemoEntry[] = [
   { path: "/checkbox", title: "Checkbox", icon: "☑️" },
   { path: "/chips", title: "Chips", icon: "🏷️" },
   { path: "/clock", title: "Clock", icon: "🕰️" },
+  { path: "/code-block", title: "CodeBlock", icon: "📄" },
   { path: "/collapse", title: "Collapse", icon: "🗂️" },
   { path: "/color-picker", title: "ColorPicker", icon: "🎨" },
   { path: "/context-menu", title: "ContextMenu", icon: "🖱️" },
@@ -258,6 +260,7 @@ export default function App() {
           <Route path="/cascader" element={<Cascader />} />
           <Route path="/checkbox" element={<Checkbox />} />
           <Route path="/clock" element={<ClockDemo />} />
+          <Route path="/code-block" element={<CodeBlock />} />
           <Route path="/collapse" element={<Collapse />} />
           <Route path="/context-menu" element={<ContextMenu />} />
           <Route path="/date-picker" element={<DatePicker />} />
