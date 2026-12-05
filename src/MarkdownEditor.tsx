@@ -51,7 +51,8 @@ export type MarkdownTool =
   | "image"
   | "table"
   | "hr"
-  | "footnote";
+  | "footnote"
+  | "alert";
 
 export interface MarkdownEditorProps {
   /** Controlled Markdown source. */
@@ -104,6 +105,7 @@ const TOOL_META: Record<MarkdownTool, { label: string; glyph: ReactNode }> = {
   table: { label: "Table", glyph: <TableRegular fontSize={16} /> },
   hr: { label: "Divider", glyph: "—" },
   footnote: { label: "Footnote", glyph: <span style={{ fontSize: "0.8em", verticalAlign: "super" }}>[^]</span> },
+  alert: { label: "Alert", glyph: <span style={{ fontWeight: 600 }}>!</span> },
 };
 
 const ALL_TOOLS = Object.keys(TOOL_META) as MarkdownTool[];
@@ -341,6 +343,24 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
       restoreSelection(start + lead.length, start + lead.length + snippet.length);
     };
 
+    // Insert a GitHub-style alert block: > [!TYPE]\n> body
+    const insertAlert = (type: "note" | "tip" | "important" | "warning" | "caution") => {
+      const snippet = `> [!${type.toUpperCase()}]\n> Alert content`;
+      const area = textareaRef.current;
+      if (!area) return;
+      const start = area.selectionStart;
+      const end = area.selectionEnd;
+      const before = draft.slice(0, start);
+      const after = draft.slice(end);
+      const lead = before && !before.endsWith("\n") ? "\n\n" : "";
+      const tail = after && !after.startsWith("\n") ? "\n\n" : "";
+      const next = before + lead + snippet + tail + after;
+      commit(next);
+      // Select the "Alert content" placeholder so the user can type over it.
+      const contentStart = start + lead.length + snippet.indexOf("Alert content");
+      restoreSelection(contentStart, contentStart + "Alert content".length);
+    };
+
     const insertLink = (image: boolean) => {
       const area = textareaRef.current;
       if (!area) return;
@@ -423,6 +443,12 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
           restoreSelection(defTextStart, next.length);
           break;
         }
+        case "alert": {
+          // Handled by the Dropdown in the toolbar, not runTool. Kept here
+          // for completeness; the toolbar renders a Dropdown that calls
+          // insertAlert directly.
+          break;
+        }
       }
     };
 
@@ -490,6 +516,26 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
                       size="sm"
                       iconOnly
                       icon={<span style={{ color: breeze.color.text2 }}>H</span>}
+                    />
+                  </Tooltip>
+                );
+              }
+              if (tool === "alert") {
+                const alertItems: MenuItem[] = (
+                  ["note", "tip", "important", "warning", "caution"] as const
+                ).map((t) => ({
+                  key: `alert-${t}`,
+                  label: t.charAt(0).toUpperCase() + t.slice(1),
+                  onClick: () => insertAlert(t),
+                }));
+                return (
+                  <Tooltip key="alert" content="Alert" placement="bottom">
+                    <Dropdown
+                      items={alertItems}
+                      variant="text"
+                      size="sm"
+                      iconOnly
+                      icon={<span style={{ color: breeze.color.text2, fontWeight: 600 }}>!</span>}
                     />
                   </Tooltip>
                 );

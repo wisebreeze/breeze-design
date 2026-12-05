@@ -17,7 +17,20 @@ const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE_RE = /^\s*(```|~~~)\s*([^\s`]*)\s*$/;
 const RULE_RE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const QUOTE_RE = /^\s{0,3}>\s?(.*)$/;
+const ALERT_RE = /^\s{0,3}>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/;
 const TABLE_DELIM_RE = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/;
+
+// GitHub-style alert metadata: colour, soft background, icon glyph, title.
+const ALERT_META: Record<
+  "note" | "tip" | "important" | "warning" | "caution",
+  { color: string; bg: string; icon: string; title: string }
+> = {
+  note:     { color: "var(--breeze-brand)",        bg: "var(--breeze-brand-soft)",       icon: "ℹ", title: "Note" },
+  tip:      { color: "var(--breeze-success)",      bg: "var(--breeze-success-soft)",     icon: "💡", title: "Tip" },
+  important:{ color: "var(--breeze-brand)",        bg: "var(--breeze-brand-soft)",       icon: "❗", title: "Important" },
+  warning:  { color: "var(--breeze-warning)",      bg: "var(--breeze-warning-soft)",     icon: "⚠", title: "Warning" },
+  caution:  { color: "var(--breeze-danger)",       bg: "var(--breeze-danger-soft)",      icon: "⛔", title: "Caution" },
+};
 
 function indentWidth(line: string): number {
   let width = 0;
@@ -398,6 +411,44 @@ function renderBlocks(lines: string[]): ReactNode[] {
     if (RULE_RE.test(line)) {
       blocks.push(<hr key={nextKey("hr")} />);
       index += 1;
+      continue;
+    }
+
+    // GitHub-style alert: a blockquote whose first line is > [!TYPE].
+    // Renders as a styled callout with an icon + title + body.
+    const alertMatch = ALERT_RE.exec(line);
+    if (alertMatch) {
+      const type = alertMatch[1].toLowerCase() as "note" | "tip" | "important" | "warning" | "caution";
+      const firstLine = alertMatch[2];
+      const inner: string[] = [];
+      if (firstLine) inner.push(firstLine);
+      index += 1;
+      while (index < lines.length) {
+        const quote = QUOTE_RE.exec(lines[index]);
+        if (!quote) break;
+        inner.push(quote[1]);
+        index += 1;
+      }
+      const alertMeta = ALERT_META[type];
+      blocks.push(
+        <div
+          key={nextKey("alert")}
+          className={`breeze-alert breeze-alert-${type}`}
+          style={{
+            borderLeft: `4px solid ${alertMeta.color}`,
+            backgroundColor: alertMeta.bg,
+            borderRadius: "4px",
+            padding: "12px 16px",
+            margin: "16px 0",
+          }}
+        >
+          <div style={{ fontWeight: 600, color: alertMeta.color, marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
+            <span aria-hidden>{alertMeta.icon}</span>
+            {alertMeta.title}
+          </div>
+          <div>{renderBlocks(inner)}</div>
+        </div>,
+      );
       continue;
     }
 
