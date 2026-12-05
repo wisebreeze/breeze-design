@@ -281,13 +281,13 @@ function poseAngles(pose: SkinPose, time: number, id: PartId): [number, number] 
       return [0, 0];
     }
     case "sneak": {
-      // Lean the upper body forward but keep the legs planted. The body's
-      // pivot is at the hips and its vertices sit above it, so a positive
-      // angle tips the chest forward; the legs' vertices sit below their
-      // hip pivots, so any non-zero angle would swing the feet forward.
-      if (id === "head") return [0, 0.2];
-      if (id === "body") return [0, 0.16];
-      if (id === "rightArm" || id === "leftArm") return [0, 0.1];
+      // The vanilla crouch is a small counter-lean: the upper body tips
+      // back while the legs tip forward. Body vertices sit above the hip
+      // pivot and leg vertices below it, so one sign gives both directions.
+      if (id === "head") return [0, -0.1];
+      if (id === "body") return [0, -0.12];
+      if (id === "rightArm" || id === "leftArm") return [0, -0.08];
+      if (id === "rightLeg" || id === "leftLeg") return [0, -0.12];
       return [0, 0];
     }
     case "idle": {
