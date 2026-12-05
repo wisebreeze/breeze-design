@@ -69,6 +69,19 @@ function Overflow() {
   );
 }
 
+function Vertical() {
+  const [v1, setV1] = useState("grid");
+  const [v2, setV2] = useState("list");
+  return (
+    <Section title="Vertical" hint="Stack segments vertically with the vertical prop. The indicator slides up and down.">
+      <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+        <Segmented options={segOptions} value={v1} onChange={setV1} vertical />
+        <Segmented options={segOptions} value={v2} onChange={setV2} variant="filled" vertical />
+      </div>
+    </Section>
+  );
+}
+
 export default function SegmentedDemo() {
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
@@ -79,6 +92,7 @@ export default function SegmentedDemo() {
       <Elevated />
       <Filled />
       <Sizes />
+      <Vertical />
       <Overflow />
     </div>
   );

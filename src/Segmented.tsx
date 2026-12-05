@@ -64,6 +64,18 @@ const useStyles = makeStyles({
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
   },
+  // Vertical track: column layout, vertical scroll.
+  trackVertical: {
+    flexDirection: "column",
+    rowGap: "2px",
+    columnGap: "0",
+    overflowX: "hidden",
+    overflowY: "scroll",
+    paddingTop: "4px",
+    paddingBottom: "4px",
+    paddingLeft: "4px",
+    paddingRight: "4px",
+  },
   segment: {
     position: "relative",
     display: "inline-flex",
@@ -85,6 +97,10 @@ const useStyles = makeStyles({
       outlineOffset: "2px",
     },
   },
+  // Vertical segment: full width, centered.
+  segmentVertical: {
+    width: "100%",
+  },
   sm: { paddingTop: "4px", paddingBottom: "4px", paddingLeft: "12px", paddingRight: "12px", fontSize: breeze.text.xs },
   md: { paddingTop: "6px", paddingBottom: "6px", paddingLeft: "16px", paddingRight: "16px", fontSize: breeze.text.sm },
   lg: { paddingTop: "8px", paddingBottom: "8px", paddingLeft: "20px", paddingRight: "20px", fontSize: breeze.text.base },
@@ -104,10 +120,10 @@ const useStyles = makeStyles({
     borderRadius: breeze.radius.full,
     zIndex: 1,
     pointerEvents: "none",
-    transitionProperty: "transform, width",
+    transitionProperty: "transform, width, height",
     transitionDuration: breeze.duration.normal,
     transitionTimingFunction: breeze.ease.standard,
-    willChange: "transform, width",
+    willChange: "transform, width, height",
   },
   indicatorElevated: {
     backgroundColor: breeze.color.elevated,
@@ -169,6 +185,8 @@ export interface SegmentedProps {
   onChange: (value: string) => void;
   variant?: "elevated" | "filled";
   size?: "sm" | "md" | "lg";
+  /** Stack segments vertically instead of horizontally. Default false. */
+  vertical?: boolean;
   className?: string;
 }
 
@@ -178,6 +196,7 @@ export function Segmented({
   onChange,
   variant = "elevated",
   size = "md",
+  vertical = false,
   className,
 }: SegmentedProps) {
   const styles = useStyles();
@@ -188,6 +207,8 @@ export function Segmented({
   const [indicatorStyle, setIndicatorStyle] = useState<{
     width: number;
     x: number;
+    height: number;
+    y: number;
   } | null>(null);
 
   const measureIndicator = useCallback(() => {
@@ -198,6 +219,8 @@ export function Segmented({
     setIndicatorStyle({
       width: btn.offsetWidth - inset * 2,
       x: btn.offsetLeft + inset,
+      height: btn.offsetHeight - inset * 2,
+      y: btn.offsetTop + inset,
     });
   }, [value]);
 
@@ -261,6 +284,12 @@ export function Segmented({
   const updateThumb = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
+    if (vertical) {
+      // Vertical mode: no custom scrollbar — segments are usually few
+      // enough to fit without scrolling. Native scroll is hidden too.
+      setThumbW(0);
+      return;
+    }
     const { scrollWidth, clientWidth, scrollLeft, offsetHeight } = el;
     // The capsule (pill) has borderRadius:full, so the curved part extends
     // offsetHeight/2 from each end. Inset the scrollbar track by that
@@ -280,7 +309,7 @@ export function Segmented({
     const x = maxScroll > 0 ? (scrollLeft / maxScroll) * (trackWidth - w) : 0;
     setThumbW(w);
     setThumbX(x);
-  }, [radiusInset]);
+  }, [radiusInset, vertical]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -299,6 +328,10 @@ export function Segmented({
   const handleWheel = (e: React.WheelEvent) => {
     const el = scrollRef.current;
     if (!el) return;
+    if (vertical) {
+      // Vertical mode: native vertical scroll handles it.
+      return;
+    }
     if (e.deltaY !== 0 && el.scrollWidth > el.clientWidth) {
       el.scrollLeft += e.deltaY;
       e.preventDefault();
@@ -344,13 +377,14 @@ export function Segmented({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div ref={scrollRef} className={styles.track} onWheel={handleWheel}
+      <div ref={scrollRef}
+        className={`${styles.track} ${vertical ? styles.trackVertical : ""}`}
+        onWheel={handleWheel}
         style={{ borderRadius: radius }}
       >
         {/* Sliding indicator — position:absolute inside the scrolling
-            track. Its x is measured in content space (includes
-            scrollLeft), so it scrolls naturally with the active button
-            with zero lag, exactly like Tabs. */}
+            track. Its position is measured in content space (includes
+            scroll offset), so it scrolls naturally with the active button. */}
         {indicatorStyle && (
           <div
             className={`${styles.indicator} ${
@@ -358,8 +392,20 @@ export function Segmented({
             }`}
             style={{
               borderRadius: radius,
-              width: `${indicatorStyle.width}px`,
-              transform: `translateX(${indicatorStyle.x}px)`,
+              ...(vertical
+                ? {
+                    height: `${indicatorStyle.height}px`,
+                    transform: `translateY(${indicatorStyle.y}px)`,
+                    left: "4px",
+                    right: "4px",
+                    top: "0",
+                    bottom: "auto",
+                    width: "auto",
+                  }
+                : {
+                    width: `${indicatorStyle.width}px`,
+                    transform: `translateX(${indicatorStyle.x}px)`,
+                  }),
             }}
           />
         )}
@@ -370,7 +416,7 @@ export function Segmented({
               key={opt.value}
               ref={(el) => { if (el) segRefs.current.set(opt.value, el); else segRefs.current.delete(opt.value); }}
               type="button"
-              className={`${styles.segment} ${sizeClass} ${
+              className={`${styles.segment} ${vertical ? styles.segmentVertical : ""} ${sizeClass} ${
                 active
                   ? variant === "filled" ? styles.activeFilled : styles.activeElevated
                   : styles.inactive
