@@ -8,6 +8,9 @@ import {
   type SkinPose,
 } from "@breeze-design/react";
 
+const STEVE_SKIN = "https://assets.mojang.com/SkinTemplates/steve.png";
+const ALEX_SKIN = "https://assets.mojang.com/SkinTemplates/alex.png";
+
 const sectionTitle: React.CSSProperties = {
   margin: "0 0 8px",
   fontSize: "15px",
@@ -131,13 +134,35 @@ const MODELS: { label: string; value: SkinModel }[] = [
   { label: "Slim", value: "slim" },
 ];
 
+type Character = "steve" | "alex" | "sample";
+
+const CHARACTERS: { label: string; value: Character }[] = [
+  { label: "Steve", value: "steve" },
+  { label: "Alex", value: "alex" },
+  { label: "Sample", value: "sample" },
+];
+
 export default function SkinViewerDemo() {
   const [pose, setPose] = useState<SkinPose>("idle");
+  const [character, setCharacter] = useState<Character>("steve");
   const [model, setModel] = useState<SkinModel>("classic");
   const [overlay, setOverlay] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
   const [scale, setScale] = useState(8);
-  const skin = useMemo(() => makeSampleSkin(), []);
+  const sampleSkin = useMemo(() => makeSampleSkin(), []);
+
+  const skinSrc =
+    character === "steve"
+      ? STEVE_SKIN
+      : character === "alex"
+        ? ALEX_SKIN
+        : sampleSkin;
+
+  const selectCharacter = (value: Character) => {
+    setCharacter(value);
+    // The classic templates come with their matching body model.
+    setModel(value === "alex" ? "slim" : "classic");
+  };
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
@@ -163,11 +188,12 @@ export default function SkinViewerDemo() {
           <h3 style={sectionTitle}>Preview</h3>
           <p style={sectionDesc}>
             Drag the model to orbit it and scroll to zoom. Auto-rotation is off by default — the view stays where
-            you leave it.
+            you leave it. Steve and Alex are the original 64×64 templates, so their second-layer region is empty;
+            pick Sample to see that layer in action.
           </p>
           <div style={{ display: "flex", gap: "24px", alignItems: "flex-start", flexWrap: "wrap" }}>
             <SkinViewer
-              src={skin}
+              src={skinSrc}
               pose={pose}
               model={model}
               showOverlay={overlay}
@@ -177,6 +203,14 @@ export default function SkinViewerDemo() {
               height={380}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: "20px", minWidth: "260px" }}>
+              <div>
+                <div style={{ marginBottom: "8px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Character</div>
+                <Segmented
+                  value={character}
+                  onChange={(v) => selectCharacter(v as Character)}
+                  options={CHARACTERS}
+                />
+              </div>
               <div>
                 <div style={{ marginBottom: "8px", fontSize: "13px", color: "var(--breeze-text-2)" }}>Action</div>
                 <Segmented value={pose} onChange={(v) => setPose(v as SkinPose)} options={POSES} />
@@ -216,7 +250,7 @@ export default function SkinViewerDemo() {
             {(["walk", "run", "wave", "jump", "sneak"] as SkinPose[]).map((p) => (
               <SkinViewer
                 key={p}
-                src={skin}
+                src={skinSrc}
                 pose={p}
                 model={model}
                 showOverlay={overlay}
@@ -232,11 +266,12 @@ export default function SkinViewerDemo() {
         <div>
           <h3 style={sectionTitle}>Without the second layer</h3>
           <p style={sectionDesc}>
-            `showOverlay={false}` hides hats, jacket shells and cuffs, leaving only the base texture.
+            `showOverlay={false}` hides hats, jacket shells and cuffs, leaving only the base texture. This section
+            uses the generated sample skin, since the classic templates have no second layer.
           </p>
           <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            <SkinViewer src={skin} model="classic" showOverlay={false} pose="idle" scale={5} width={180} height={230} interactive={false} />
-            <SkinViewer src={skin} model="slim" showOverlay={false} pose="wave" scale={5} width={180} height={230} interactive={false} />
+            <SkinViewer src={sampleSkin} model="classic" showOverlay={false} pose="idle" scale={5} width={180} height={230} interactive={false} />
+            <SkinViewer src={sampleSkin} model="slim" showOverlay={false} pose="wave" scale={5} width={180} height={230} interactive={false} />
           </div>
         </div>
       </section>

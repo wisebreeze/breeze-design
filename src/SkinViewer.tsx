@@ -76,6 +76,9 @@ const useStyles = makeStyles({
 export interface SkinViewerProps {
   /** Skin texture URL. Ignored when `image` is supplied. */
   src?: string;
+  /** CORS mode for `src`. Leave unset for hosts without CORS headers — the
+   * viewer never reads pixels back, so a tainted canvas is fine. */
+  crossOrigin?: "anonymous" | "use-credentials";
   /** An already loaded image/canvas. */
   image?: CanvasImageSource;
   /** Arm width and slim UV layout. Defaults to "classic". */
@@ -108,6 +111,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 export function SkinViewer({
   src,
+  crossOrigin,
   image,
   model = "classic",
   pose = "idle",
@@ -167,7 +171,7 @@ export function SkinViewer({
     let alive = true;
     setStatus("loading");
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (crossOrigin) img.crossOrigin = crossOrigin;
     img.onload = () => {
       if (!alive) return;
       imgRef.current = img;
@@ -184,7 +188,7 @@ export function SkinViewer({
       img.onload = null;
       img.onerror = null;
     };
-  }, [src, image]);
+  }, [src, crossOrigin, image]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
