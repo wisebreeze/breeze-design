@@ -222,6 +222,9 @@ export function Clock({
   const [innerView, setInnerView] = useState<ClockView>(views[0]);
   // Whether the last interaction was on the 30-minute register.
   const [onRegister, setOnRegister] = useState(false);
+  // Last minute placed while dragging the minute hand, so a wrap across 0/59
+  // can be turned into an hour carry instead of a jump back to 0.
+  const lastMinuteRef = useRef<number | null>(null);
 
   const current = value ?? inner;
   const activeView = activeProp ?? (views.includes(innerView) ? innerView : views[0]);
@@ -292,7 +295,17 @@ export function Clock({
       // Keep the 24h half: afternoon values stay in 12-23.
       update({ hour: h + (current.hour >= 12 ? 12 : 0) });
     } else if (outerUnit === "minute") {
-      update({ minute: Math.round(angle / TICK) % 60 });
+      const m = Math.round(angle / TICK) % 60;
+      // Dragging past 59 (or back past 0) carries into the hour, so 9:59 ->
+      // a nudge right becomes 10:00 instead of wrapping to 9:00.
+      if (lastMinuteRef.current !== null && m < 15 && lastMinuteRef.current > 45) {
+        update({ hour: (current.hour + 1) % 24, minute: m });
+      } else if (lastMinuteRef.current !== null && m > 45 && lastMinuteRef.current < 15) {
+        update({ hour: (current.hour + 23) % 24, minute: m });
+      } else {
+        update({ minute: m });
+      }
+      lastMinuteRef.current = m;
     } else {
       // Stopwatch face is rotated half a turn: 0s sits where 6 is.
       const a = stopwatch ? angle + 180 : angle;
@@ -308,6 +321,7 @@ export function Clock({
     const r = el.getBoundingClientRect();
     const inSub = stopwatch
       && Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY)) <= subRadius;
+    lastMinuteRef.current = null;
     pick(e, inSub ? "register" : "outer");
     el.setPointerCapture(e.pointerId);
   };
