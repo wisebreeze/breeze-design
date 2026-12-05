@@ -285,7 +285,7 @@ export function Clock({
   const innerRadius = radius * INNER_RATIO;
   // Stopwatch register: centred halfway between the main centre and the
   // dial's bottom edge.
-  const subRadius = radius * 0.38;
+  const subRadius = radius * 0.19;
   const subX = radius;
   const subY = radius + radius * 0.5;
 
@@ -479,7 +479,7 @@ export function Clock({
               { v: 10, deg: 120 },
               { v: 20, deg: 240 },
             ].map(({ v, deg }) => {
-              const lr = subRadius - 11;
+              const lr = subRadius - 7;
               const p = polar(lr, deg);
               return (
                 <span
@@ -488,12 +488,12 @@ export function Clock({
                     position: "absolute",
                     left: "50%",
                     top: "50%",
-                    width: 18,
-                    marginLeft: -9,
-                    marginTop: -6,
+                    width: 12,
+                    marginLeft: -6,
+                    marginTop: -4,
                     textAlign: "center",
-                    fontSize: 9,
-                    lineHeight: "12px",
+                    fontSize: 7,
+                    lineHeight: "8px",
                     color: breeze.color.text2,
                     transform: `translate(${p.x}px, ${p.y}px)`,
                   }}
@@ -509,12 +509,12 @@ export function Clock({
                 style={{
                   position: "absolute",
                   left: "50%",
-                  top: "3px",
+                  top: "2px",
                   width: 1,
-                  height: 4,
+                  height: 3,
                   marginLeft: -0.5,
                   backgroundColor: breeze.color.strokeStrong,
-                  transformOrigin: `50% ${subRadius - 3}px`,
+                  transformOrigin: `50% ${subRadius - 2}px`,
                   transform: `rotate(${i * 30}deg)`,
                 }}
               />
@@ -523,8 +523,8 @@ export function Clock({
                 so the angle inverts the label mapping used for clicks. */}
             <Hand
               deg={((30 - (time.minute % 30) - (time.second ?? 0) / 60) % 30) * 12}
-              len={subRadius * 0.82}
-              width={2}
+              len={subRadius * 0.8}
+              width={1.5}
               color={accent}
             />
             <span
