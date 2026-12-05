@@ -289,7 +289,7 @@ export function Clock({
   const subX = radius;
   const subY = radius + radius * 0.5;
 
-  const pick = useCallback((e: { clientX: number; clientY: number }, level: "outer" | "inner") => {
+  const pick = useCallback((e: { clientX: number; clientY: number }, locked?: "outer" | "inner") => {
     const el = dialRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -299,8 +299,10 @@ export function Clock({
     const angle = angleAt(cx, cy, e.clientX, e.clientY);
 
     // Stopwatch register: a 0-30 minute counter sub-dial below centre. Clicks
-    // inside it drive `minute` (0-30) instead of the main dial.
-    if (innerUnit === "stopwatch") {
+    // inside it drive `minute` (0-30) instead of the main dial. Once a drag
+    // starts, `locked` keeps the whole gesture on the dial it began on, so
+    // dragging across the register does not hand control over mid-drag.
+    if (innerUnit === "stopwatch" && locked !== "outer") {
       const subDist = Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY));
       if (subDist <= subRadius) {
         setRing("inner");
@@ -312,7 +314,7 @@ export function Clock({
       }
     }
 
-    const isInner = !!innerUnit && innerUnit !== "stopwatch" && level === "inner" && dist <= innerRadius;
+    const isInner = !!innerUnit && innerUnit !== "stopwatch" && locked !== "outer" && dist <= innerRadius;
     setRing(isInner ? "inner" : "outer");
 
     if (isInner) {
@@ -335,13 +337,19 @@ export function Clock({
     if (readOnly) return;
     const el = dialRef.current;
     if (!el) return;
+    // Decide the target once, from where the press landed.
     const r = el.getBoundingClientRect();
-    const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    pick(e, dist <= innerRadius ? "inner" : "outer");
+    const inSub = innerUnit === "stopwatch"
+      && Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY)) <= subRadius;
+    const inInner = !!innerUnit && innerUnit !== "stopwatch"
+      && Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) <= innerRadius;
+    const target = inSub || inInner ? "inner" : "outer";
+    pick(e, target);
     el.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly || !(e.buttons & 1)) return;
+    // Keep dragging whichever dial the press started on.
     pick(e, ring);
   };
 
