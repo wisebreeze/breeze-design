@@ -401,6 +401,10 @@ export interface SpeedDialProps {
 
 const speedDialUseStyles = makeStyles({
   root: {
+    // Keep the hover region to the trigger only. Action Fabs are absolute
+    // so their collapsed layout box doesn't extend the hoverable area
+    // upward over empty space.
+    position: "relative",
     display: "inline-flex",
     flexDirection: "column",
     alignItems: "flex-end",
@@ -417,6 +421,9 @@ const speedDialUseStyles = makeStyles({
     right: "24px",
   },
   actions: {
+    position: "absolute",
+    right: "0",
+    bottom: "100%",
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-end",
@@ -511,7 +518,16 @@ export function SpeedDial({
     >
       {/* Action stack — always rendered so the enter animation can play;
           visibility is driven by per-item transform/opacity. */}
-      <div className={styles.actions} style={{ rowGap: `${gap}px`, marginBottom: `${gap}px` }}>
+      <div
+        className={styles.actions}
+        style={{
+          rowGap: `${gap}px`,
+          marginBottom: `${gap}px`,
+          pointerEvents: open ? "auto" : "none",
+        }}
+        onMouseEnter={handleEnter}
+        onMouseLeave={handleLeave}
+      >
         {actions.map((action, i) => {
           // Stagger: actions further from the trigger start later.
           const delay = open ? i * 35 : (actions.length - 1 - i) * 25;
