@@ -156,6 +156,7 @@ const useStyles = makeStyles({
     pointerEvents: "none",
     display: "flex",
     alignItems: "flex-end",
+    zIndex: "3",
   },
   scrollThumb: {
     position: "absolute",
@@ -188,6 +189,7 @@ const useStyles = makeStyles({
     display: "flex",
     alignItems: "flex-end",
     flexDirection: "column",
+    zIndex: "3",
   },
   scrollThumbVertical: {
     position: "absolute",
