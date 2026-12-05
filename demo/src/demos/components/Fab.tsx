@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Fab, FabGroup, SpeedDial, Segmented, Text } from "@breeze-design/react";
+import { Fab, FabGroup, SpeedDial, Segmented } from "@breeze-design/react";
 import {
   ArrowUpRegular,
   AddRegular,

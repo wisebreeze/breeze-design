@@ -36,7 +36,6 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -611,21 +610,6 @@ export const Transfer = forwardRef(function Transfer<RecordType extends Transfer
     [onSearch],
   );
 
-  // ── Render select-all label ────────────────────────────────────────
-  const renderSelectAllLabel = (
-    direction: TransferDirection,
-    selectedCount: number,
-    totalCount: number,
-  ): ReactNode => {
-    if (selectAllLabels) {
-      if (typeof selectAllLabels === "function") {
-        return selectAllLabels({ selectedCount, totalCount, direction });
-      }
-      return direction === "left" ? selectAllLabels[0] : selectAllLabels[1];
-    }
-    return null;
-  };
-
   // ── Render a single list section ───────────────────────────────────
   const renderSection = (direction: TransferDirection) => {
     const isLeft = direction === "left";
@@ -665,7 +649,13 @@ export const Transfer = forwardRef(function Transfer<RecordType extends Transfer
               {indeterminate && !allChecked && <span className={styles.dashIcon} />}
             </span>
           )}
-          <span className={styles.headerTitle}>{title}</span>
+          <span className={styles.headerTitle}>
+            {selectAllLabels
+              ? typeof selectAllLabels === "function"
+                ? selectAllLabels({ selectedCount, totalCount, direction })
+                : direction === "left" ? selectAllLabels[0] : selectAllLabels[1]
+              : title}
+          </span>
           <span className={styles.headerCount}>
             {isReadOnly ? `${totalCount}` : `${selectedCount}/${totalCount}`}
           </span>

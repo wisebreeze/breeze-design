@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   BottomBar,
   Segmented,
-  Text,
   type BottomBarItemMode,
   type BottomBarVariant,
 } from "@breeze-design/react";

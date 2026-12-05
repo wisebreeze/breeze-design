@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, PreviewOverlay, Card, Button } from "@breeze-design/react";
+import { Image, PreviewOverlay, Button } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
   title: string;
@@ -55,7 +55,7 @@ const SAMPLE = [
 
 export default function ImageDemo() {
   const [progress, setProgress] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(35);
   const [indeterminateReady, setIndeterminateReady] = useState(false);
 

@@ -266,7 +266,7 @@ export function Tour({
   const [innerCurrent, setInnerCurrent] = useState(0);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
-  const [closing, setClosing] = useState(false);
+  const [closing] = useState(false);
   const [prevHover, setPrevHover] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
 

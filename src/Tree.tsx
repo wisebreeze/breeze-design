@@ -27,7 +27,6 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -423,50 +422,6 @@ function defaultFilter(input: string, node: TreeNode): boolean {
   if (!input) return true;
   const title = typeof node.title === "string" ? node.title : String(node.title ?? "");
   return title.toLowerCase().includes(input.toLowerCase());
-}
-
-/** Remove a node (and its subtree) from a tree, returning a new tree. */
-function removeNode(tree: TreeNode[], key: string): TreeNode[] {
-  const result: TreeNode[] = [];
-  for (const n of tree) {
-    if (n.key === key) continue;
-    if (n.children) {
-      const kids = removeNode(n.children, key);
-      result.push({ ...n, children: kids });
-    } else {
-      result.push(n);
-    }
-  }
-  return result;
-}
-
-/** Insert a node relative to a target: inside (as last child), before, or after. */
-function insertNode(tree: TreeNode[], dragNode: TreeNode, targetKey: string, pos: "inside" | "before" | "after"): TreeNode[] {
-  function walk(nodes: TreeNode[]): TreeNode[] {
-    const result: TreeNode[] = [];
-    for (const n of nodes) {
-      if (pos === "before" && n.key === targetKey) {
-        result.push(dragNode);
-      }
-      const clone = { ...n };
-      if (n.children) clone.children = walk(n.children);
-      if (n.key === targetKey) {
-        if (pos === "inside") {
-          clone.children = [...(clone.children ?? []), dragNode];
-        } else if (pos === "after") {
-          result.push(clone);
-          result.push(dragNode);
-          continue;
-        }
-      }
-      result.push(clone);
-    }
-    if (pos === "after") {
-      // already handled inline
-    }
-    return result;
-  }
-  return walk(tree);
 }
 
 // ── Component ─────────────────────────────────────────────────────────

@@ -175,7 +175,6 @@ function useCountUp(target: number, duration: number, easing: string): number {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, duration, easing]);
 
   return display;

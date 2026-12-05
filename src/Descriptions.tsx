@@ -122,7 +122,7 @@ const useStyles = makeStyles({
 
 // ── Item (context-free, rendered by parent) ───────────────────────────
 
-export function DescriptionItem({ label, children }: DescriptionItemProps) {
+export function DescriptionItem({ label: _label, children }: DescriptionItemProps) {
   // This component is only used for JSX ergonomics; the parent collects
   // its props via React.Children and renders the actual cells.
   return <>{children}</>;

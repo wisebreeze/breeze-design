@@ -412,7 +412,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
 
     const stars = useMemo(
       () => Array.from({ length: count }, (_, i) => renderStar(i + 1)),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+       
       [count, displayValue, allowHalf, isInteractive, character, tooltips, size],
     );
 

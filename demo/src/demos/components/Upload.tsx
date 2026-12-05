@@ -14,7 +14,7 @@ const placeholderImg =
 
 // A no-op custom request that immediately marks the file as done.
 // Avoids hitting any external upload endpoint.
-const noopRequest: UploadProps["customRequest"] = ({ file, onSuccess }) => {
+const noopRequest: UploadProps["customRequest"] = ({ onSuccess }) => {
   setTimeout(() => onSuccess?.({}), 500);
 };
 

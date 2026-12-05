@@ -20,7 +20,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
-import { ChevronLeftRegular, ChevronRightRegular } from "./icons";
+import { ChevronLeftRegular } from "./icons";
 
 export type CarouselPlacement = "top" | "bottom" | "left" | "right";
 export type CarouselEffect = "slide" | "fade";

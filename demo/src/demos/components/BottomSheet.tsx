@@ -3,7 +3,6 @@ import {
   BottomSheet,
   Button,
   Text,
-  Segmented,
   Radio,
 } from "@breeze-design/react";
 

@@ -244,7 +244,7 @@ function CrossListDemo() {
 }
 
 export default function ListDemo() {
-  const [items1, setItems1] = useState(() => makeItems(2000));
+  const [items1] = useState(() => makeItems(2000));
 
   // ── 2. Drag & drop reordering ──
   const [items2, setItems2] = useState(() => makeItems(8));

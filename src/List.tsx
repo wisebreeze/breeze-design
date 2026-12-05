@@ -427,7 +427,6 @@ export function List<T = unknown>(props: ListProps<T>) {
     }
     return arr;
     // measuredTick forces recompute when the measurement cache changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, rowSize, measuredTick]);
 
   const contentSize = offsets[rows.length] ?? 0;

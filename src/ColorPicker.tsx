@@ -21,7 +21,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -607,7 +606,7 @@ const FORMAT_OPTIONS: SelectOption[] = [
   { value: "hsb", label: "HSB" },
 ];
 
-function FormatInputs({ color, format, showAlpha, onChange, onFormatChange, disabled }: {
+function FormatInputs({ color, format, showAlpha: _showAlpha, onChange, onFormatChange, disabled }: {
   color: BreezeColor;
   format: BreezeColorFormat;
   showAlpha: boolean;

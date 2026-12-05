@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Grid, Segmented, Text } from "@breeze-design/react";
+import { Grid, Segmented } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
   title: string;

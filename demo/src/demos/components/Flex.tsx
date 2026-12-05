@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flex, Segmented, Text, type FlexDirection, type FlexJustify, type FlexAlign, type FlexWrap } from "@breeze-design/react";
+import { Flex, Segmented, type FlexDirection, type FlexJustify, type FlexAlign, type FlexWrap } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
   title: string;

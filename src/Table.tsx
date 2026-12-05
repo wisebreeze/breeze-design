@@ -1183,7 +1183,7 @@ export function Table<Row extends TableRow<Row>>({
   // Horizontal scroll offset in px — mirrored onto the header/footer tables
   // (which live outside the scroll pane) so they track the body's horizontal
   // scroll.
-  const [scrollLeft, setScrollLeft] = useState(0);
+  const [, setScrollLeft] = useState(0);
   // Refs to the header/footer scroll containers — their scrollLeft is synced
   // to the body's so all three panes scroll in lockstep horizontally. Sticky
   // fixed columns work inside each pane because each is its own scroll

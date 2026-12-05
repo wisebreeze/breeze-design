@@ -357,8 +357,6 @@ export function Masonry<T>({
     return keys;
   }, [isVirtual, scrollTop, positions, height, estimatedItemHeight]);
 
-  const memoData = useMemo(() => data, [data]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Width a single item receives, mirrored onto not-yet-measured placeholders.
   const innerWidth = containerWidth > 0 && colCount > 1
     ? (containerWidth - gapPx * (colCount - 1)) / colCount
@@ -384,7 +382,7 @@ export function Masonry<T>({
     >
       {isVirtual ? (
         <div className={styles.root} style={innerStyle}>
-          {memoData.map((item, index) => {
+          {data.map((item, index) => {
             const key = String(itemKey(item, index));
             const pos = positions.get(key);
             if (!pos) {
@@ -418,7 +416,7 @@ export function Masonry<T>({
           })}
         </div>
       ) : (
-        memoData.map((item, index) => {
+        data.map((item, index) => {
           const key = String(itemKey(item, index));
           const pos = positions.get(key);
           if (!pos) {

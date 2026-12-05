@@ -106,7 +106,7 @@ export function PullToRefresh({
 
   const [phase, setPhase] = useState<Phase>("idle");
   // pull is the current visual offset in px (0 when idle).
-  const [pull, setPull] = useState(0);
+  const [, setPull] = useState(0);
 
   // Drag bookkeeping kept in refs so pointermove doesn't re-render per frame.
   const startY = useRef<number | null>(null);

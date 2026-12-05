@@ -728,7 +728,6 @@ function PreviewOverlay() {
       const r = entry?.getBoundingClientRect();
       return r && r.width > 0 && r.height > 0 ? r : null;
     };
-    const thumb = thumbRect();
     const overlay = overlayRef.current;
     if (!overlay) return;
     const or = overlay.getBoundingClientRect();
@@ -1092,17 +1091,6 @@ function PreviewOverlay() {
     </div>,
     document.body,
   );
-}
-
-// Mount the preview overlay once at module level.
-let overlayMounted = false;
-function ensureOverlay() {
-  if (overlayMounted || typeof document === "undefined") return;
-  overlayMounted = true;
-  const container = document.createElement("div");
-  document.body.appendChild(container);
-  // We can't use ReactDOM here; instead the overlay self-mounts via portal
-  // when any Image is rendered. The container is a placeholder.
 }
 
 export { PreviewOverlay };

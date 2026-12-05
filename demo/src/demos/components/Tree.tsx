@@ -55,7 +55,6 @@ export default function TreeDemo() {
   const [data, setData] = useState<TreeNode[]>(baseData);
   const [checked, setChecked] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [expanded, setExpanded] = useState<string[]>(["1"]);
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>

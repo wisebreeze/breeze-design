@@ -1,4 +1,4 @@
-import { Flex, Grid, Text, Segmented } from "@breeze-design/react";
+import { Flex, Grid, Segmented } from "@breeze-design/react";
 import { useState } from "react";
 
 function Section({ title, hint, children }: {

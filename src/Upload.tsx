@@ -60,7 +60,6 @@ import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import {
   DismissRegular,
-  ChevronDownRegular,
   CheckmarkRegular,
   SpinnerRegular,
 } from "./icons";
@@ -677,22 +676,6 @@ const Upload = forwardRef<HTMLDivElement, UploadProps>(
     const isControlled = fileListProp !== undefined;
     const [internalFileList, setInternalFileList] = useState<UploadFile[]>(defaultFileList);
     const fileList = isControlled ? fileListProp! : internalFileList;
-
-    const updateFileList = useCallback(
-      (updater: (prev: UploadFile[]) => UploadFile[]) => {
-        if (isControlled) {
-          // For controlled mode, still call onChange with the new list.
-          const next = updater(fileList);
-          onChange?.({ file: next[next.length - 1] ?? ({} as UploadFile), fileList: next });
-        } else {
-          setInternalFileList((prev) => {
-            const next = updater(prev);
-            return next;
-          });
-        }
-      },
-      [isControlled, fileList, onChange],
-    );
 
     const updateFile = useCallback(
       (uid: string, patch: Partial<UploadFile>) => {

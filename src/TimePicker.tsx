@@ -536,7 +536,7 @@ export const TimeRangePicker = forwardRef<HTMLDivElement, TimeRangePickerProps>(
       value: valueProp, defaultValue, onChange, format = "HH:mm:ss",
       use12Hours = false, hourStep = 1, minuteStep = 1, secondStep = 1,
       showSeconds = true, disabledTime, placeholders = ["Start time", "End time"],
-      separator = "~", presets, allowClear = false, disabled = false, readOnly = false,
+      separator = "~", allowClear = false, disabled = false, readOnly = false,
       size = "medium", appearance = "filled", status = "default",
       onOpenChange, suffixIcon, style, className,
     },

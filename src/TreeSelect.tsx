@@ -605,23 +605,6 @@ function buildNodeMap(treeData: TreeSelectNode[]): Map<string, TreeSelectNode> {
   return map;
 }
 
-/** Get all leaf values in the subtree rooted at `node`. */
-function getLeafValues(node: TreeSelectNode): string[] {
-  if (!node.children || node.children.length === 0) return [node.value];
-  return node.children.flatMap(getLeafValues);
-}
-
-/** Get all descendant values (including self). */
-function getDescendantValues(node: TreeSelectNode): string[] {
-  const result = [node.value];
-  if (node.children) {
-    for (const child of node.children) {
-      result.push(...getDescendantValues(child));
-    }
-  }
-  return result;
-}
-
 /** Get all values in the subtree (including self) that are checkable. */
 function getCheckableValues(node: TreeSelectNode): string[] {
   const result: string[] = [];
@@ -1016,7 +999,6 @@ export const TreeSelect = forwardRef<HTMLDivElement, TreeSelectProps>(
           return;
         }
 
-        const selectableNodes = flatNodes.filter((fn) => !fn.node.disabled && fn.node.selectable !== false);
         if (e.key === "ArrowDown") {
           e.preventDefault();
           setActiveIndex((i) => {
@@ -1189,7 +1171,11 @@ export const TreeSelect = forwardRef<HTMLDivElement, TreeSelectProps>(
     return (
       <>
         <div
-          ref={triggerRef}
+          ref={(el) => {
+            triggerRef.current = el;
+            if (typeof ref === "function") ref(el);
+            else if (ref) ref.current = el;
+          }}
           className={triggerClasses}
           style={{ ...focusStyle, ...style }}
           onMouseDown={(e) => {

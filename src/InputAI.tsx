@@ -402,7 +402,7 @@ export const InputAI = forwardRef<HTMLTextAreaElement, InputAIProps>(function In
     onQueueAdd,
     onQueueRemove,
     onQueueEdit,
-    onQueueSendNow,
+    onQueueSendNow: _onQueueSendNow,
     className,
     style,
     ...rest

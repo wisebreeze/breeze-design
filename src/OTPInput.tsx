@@ -215,7 +215,6 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput
 
   useEffect(() => {
     if (autoFocus && !disabled) cellRefs.current[0]?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChange = (i: number) => (e: ReactChangeEvent<HTMLInputElement>) => {

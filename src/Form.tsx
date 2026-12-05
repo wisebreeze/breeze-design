@@ -560,7 +560,7 @@ export function Form({
     });
   }, []);
 
-  const moveField = useCallback((from: number, to: number) => {
+  const moveField = useCallback((_from: number, _to: number) => {
     // Reorder is handled by the parent via onReorder callback; the form
     // itself only tracks values/errors, not DOM order. We expose this so
     // callers can programmatically reorder.
@@ -842,11 +842,6 @@ export function Form({
     columns > 1
       ? { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: "16px" }
       : { display: "flex", flexDirection: "column", gap: "16px" };
-
-  // Wrap children to collect rules from FormItem.
-  const collectRules = (node: ReactNode): ReactNode => {
-    return node;
-  };
 
   return (
     <FormContext.Provider value={ctxValue}>
