@@ -193,8 +193,10 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
 
     // Intercept clicks on footnote links (both the inline reference and the
     // "↩" back-link in the footnotes section) and smooth-scroll to the target
-    // instead of the browser's instant jump. The hash target lives inside
-    // this same container, so we resolve it via getElementById.
+    // inside the nearest scrollable ancestor — which is the preview pane, not
+    // the page body. scrollIntoView would scroll every scrollable ancestor
+    // (including the page), so we compute the offset manually and only adjust
+    // the scroll container's scrollTop.
     const handleClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
       const anchor = target.closest("a");
@@ -209,7 +211,26 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
       const dest = document.getElementById(href.slice(1));
       if (!dest) return;
       e.preventDefault();
-      dest.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // Find the nearest scrollable ancestor of the destination element.
+      // The Markdown root itself may be the scroll container (standalone
+      // <Markdown>), or an outer pane (MarkdownEditor's preview pane).
+      let scroller: HTMLElement | null = dest.parentElement;
+      while (scroller) {
+        const style = getComputedStyle(scroller);
+        const overflowY = style.overflowY;
+        const canScroll = (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay")
+          && scroller.scrollHeight > scroller.clientHeight;
+        if (canScroll) break;
+        scroller = scroller.parentElement;
+      }
+      if (!scroller) return;
+
+      // Offset of dest relative to the scroll container's content origin.
+      const destRect = dest.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const offsetTop = destRect.top - scrollerRect.top + scroller.scrollTop;
+      scroller.scrollTo({ top: offsetTop, behavior: "smooth" });
     }, []);
 
     return (
