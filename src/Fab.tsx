@@ -26,10 +26,6 @@ export type FabVariant = "primary" | "standard";
 
 const useStyles = makeStyles({
   root: {
-    position: "fixed",
-    bottom: "24px",
-    right: "24px",
-    zIndex: 100,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -47,8 +43,6 @@ const useStyles = makeStyles({
     lineHeight: "1",
     whiteSpace: "nowrap",
     boxShadow: breeze.shadow.lg,
-    // Smooth the hover/active color + shadow + transform changes so they
-    // don't snap. transform is also covered so :active scale eases.
     transitionProperty: "background-color, color, border-color, box-shadow, transform",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
@@ -59,6 +53,13 @@ const useStyles = makeStyles({
       outline: `2px solid ${breeze.color.brand}`,
       outlineOffset: "2px",
     },
+  },
+  // Floating (fixed-position) — default for standalone Fabs.
+  floating: {
+    position: "fixed",
+    bottom: "24px",
+    right: "24px",
+    zIndex: "100",
   },
   // Icon-only: circular (width = height = 56px, no horizontal padding).
   iconOnly: {
@@ -115,6 +116,11 @@ export interface FabProps {
   onClick: () => void;
   /** Accessibility label. */
   "aria-label": string;
+  /**
+   * Float fixed to the bottom-right corner. Default true. Set false when
+   * placing the Fab inside a FabGroup (the group owns the fixed position).
+   */
+  floating?: boolean;
   /** Override position. Default: fixed bottom-right. */
   style?: React.CSSProperties;
   className?: string;
@@ -128,6 +134,7 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
     visible,
     onClick,
     "aria-label": ariaLabel,
+    floating = true,
     style,
     className,
   },
@@ -156,6 +163,7 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
 
   const classes = [
     styles.root,
+    floating && styles.floating,
     isIconOnly && styles.iconOnly,
     variant === "standard" ? styles.standard : styles.primary,
     className,
@@ -185,3 +193,105 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
     </button>
   );
 });
+
+// ── FabGroup ──────────────────────────────────────────────────────────
+
+/**
+ * BreezeFabGroup — lay out multiple Fabs in a fixed-position stack.
+ *
+ * The group owns the fixed corner positioning; each Fab inside should
+ * set `floating={false}` so it flows naturally within the group's flex
+ * container. Supports vertical (default) or horizontal layout, custom
+ * corner/offset, and a gap between items.
+ *
+ * Usage:
+ *   <FabGroup placement="bottom-right" direction="vertical" gap={12}>
+ *     <Fab floating={false} icon={<AddRegular />} visible onClick={...} aria-label="Add" />
+ *     <Fab floating={false} icon={<ArrowUpRegular />} visible onClick={...} aria-label="Top" />
+ *   </FabGroup>
+ */
+
+export type FabGroupPlacement =
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
+
+export type FabGroupDirection = "vertical" | "horizontal";
+
+export interface FabGroupProps {
+  children: ReactNode;
+  /** Corner to anchor the group. Default "bottom-right". */
+  placement?: FabGroupPlacement;
+  /** Stack direction. Default "vertical". */
+  direction?: FabGroupDirection;
+  /** Gap between Fabs in px. Default 12. */
+  gap?: number;
+  /** Offset from the viewport edges in px. Default 24. */
+  offset?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const groupUseStyles = makeStyles({
+  group: {
+    position: "fixed",
+    zIndex: "100",
+    display: "inline-flex",
+  },
+  vertical: {
+    flexDirection: "column",
+  },
+  horizontal: {
+    flexDirection: "row",
+  },
+  topLeft: { top: "0", left: "0" },
+  topRight: { top: "0", right: "0" },
+  bottomLeft: { bottom: "0", left: "0" },
+  bottomRight: { bottom: "0", right: "0" },
+});
+
+export function FabGroup({
+  children,
+  placement = "bottom-right",
+  direction = "vertical",
+  gap = 12,
+  offset = 24,
+  className,
+  style,
+}: FabGroupProps) {
+  const styles = groupUseStyles();
+
+  const placementClass =
+    placement === "top-left" ? styles.topLeft :
+    placement === "top-right" ? styles.topRight :
+    placement === "bottom-left" ? styles.bottomLeft :
+    styles.bottomRight;
+
+  const classes = [
+    styles.group,
+    placementClass,
+    direction === "vertical" ? styles.vertical : styles.horizontal,
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  // Offset via padding so Fabs respect the gap from the viewport edge.
+  const padding: React.CSSProperties = {};
+  if (placement.startsWith("top")) padding.paddingTop = `${offset}px`;
+  if (placement.startsWith("bottom")) padding.paddingBottom = `${offset}px`;
+  if (placement.endsWith("left")) padding.paddingLeft = `${offset}px`;
+  if (placement.endsWith("right")) padding.paddingRight = `${offset}px`;
+  if (direction === "vertical") {
+    padding.rowGap = `${gap}px`;
+  } else {
+    padding.columnGap = `${gap}px`;
+  }
+
+  return (
+    <div className={classes} style={{ ...padding, ...style }}>
+      {children}
+    </div>
+  );
+}
