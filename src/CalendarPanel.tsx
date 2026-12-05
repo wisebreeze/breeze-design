@@ -234,6 +234,30 @@ const useStyles = makeStyles({
   cellFullBand: {
     "&&": { backgroundColor: breeze.color.brandSoft },
   },
+  // Range endpoints cap the band: the whole cell turns solid brand and only
+  // the outer side is rounded, so the range reads as one bar instead of a
+  // circle dropped on a light strip. Hover darkens the block (and the
+  // ::before hover circle is switched off — it would punch a soft circle
+  // through the solid fill).
+  cellFullRangeStart: {
+    "&&": {
+      backgroundColor: breeze.color.brand,
+      borderTopLeftRadius: breeze.radius.md,
+      borderBottomLeftRadius: breeze.radius.md,
+    },
+    "&&:hover": { backgroundColor: breeze.color.brandHover },
+    "&&:hover::before": { backgroundColor: "transparent" },
+  },
+  cellFullRangeEnd: {
+    "&&": {
+      backgroundColor: breeze.color.brand,
+      borderTopRightRadius: breeze.radius.md,
+      borderBottomRightRadius: breeze.radius.md,
+    },
+    "&&:hover": { backgroundColor: breeze.color.brandHover },
+    "&&:hover::before": { backgroundColor: "transparent" },
+  },
+  cellExtraSolid: { color: breeze.color.textOnBrand, opacity: 0.9 },
   cellFullOtherMonth: { color: breeze.color.text3 },
   cellFullDisabled: {
     color: breeze.color.text3,
@@ -576,11 +600,13 @@ export function CalendarPanel({
           const isWeekHovered = picker === "week" && !rangeMode && !!hoveredWeek && d.isSame(hoveredWeek, "week") && !isWeekSelected && !isDisabled;
 
           if (full) {
+            const edgeStart = !!(rangeMode && isRangeStart);
+            const edgeEnd = !!(rangeMode && isRangeEnd);
             const extra = cellRender?.(d, {
               inMonth: !isOtherMonth,
               selected: isMarked,
               inRange,
-              rangeEdge: !!(isRangeStart || isRangeEnd),
+              rangeEdge: edgeStart || edgeEnd,
               isToday,
               disabled: isDisabled,
               type: "date",
@@ -592,6 +618,8 @@ export function CalendarPanel({
                   styles.cellFull,
                   isOtherMonth ? styles.cellFullOtherMonth : undefined,
                   inRange ? styles.cellFullBand : undefined,
+                  edgeStart ? styles.cellFullRangeStart : undefined,
+                  edgeEnd ? styles.cellFullRangeEnd : undefined,
                   isDisabled ? styles.cellFullDisabled : undefined,
                 ].filter(Boolean).join(" ")}
                 onClick={() => handleCellClick(d)}
@@ -606,7 +634,15 @@ export function CalendarPanel({
                 >
                   {d.date()}
                 </span>
-                {extra != null && <div className={styles.cellExtra}>{extra}</div>}
+                {extra != null && (
+                  <div
+                    className={[styles.cellExtra, edgeStart || edgeEnd ? styles.cellExtraSolid : undefined]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {extra}
+                  </div>
+                )}
               </div>
             );
           }
