@@ -2,9 +2,9 @@
  * BreezeInputNumber — numeric input with step controls, built on Breeze Input.
  *
  * A controlled numeric field that wraps the Breeze Input (single-line) and
- * adds a pair of up/down step buttons in the contentAfter slot. The component
- * owns the numeric parsing / clamping / formatting logic; the underlying Input
- * only ever sees the formatted display string.
+ * flanks the value with a minus button on the left and a plus button on the
+ * right. The component owns the numeric parsing / clamping / formatting logic;
+ * the underlying Input only ever sees the formatted display string.
  *
  * Features:
  *   - Controlled (`value`) or uncontrolled (`defaultValue`).
@@ -13,7 +13,7 @@
  *     step amount respects the Shift modifier (×10) like native number inputs.
  *   - `changeOnWheel`: scroll to step the value.
  *   - `controls={false}` hides the step buttons; `controls={{ upIcon, downIcon }}`
- *     customises them.
+ *     customises the plus / minus icons.
  *   - `formatter` / `parser`: transform between the numeric value and the
  *     display string (e.g. currency, thousands separators, units).
  *   - `onStep(value, info)`: fired on every step (button, keyboard, wheel).
@@ -37,7 +37,7 @@ import {
 } from "react";
 import { makeStyles } from "@griffel/react";
 import { Input, type InputProps } from "./Input";
-import { ChevronUpRegular, ChevronDownRegular } from "./icons";
+import { AddRegular, MinusRegular } from "./icons";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -92,31 +92,24 @@ export interface InputNumberProps
 // ── Styles ────────────────────────────────────────────────────────────
 
 const useStyles = makeStyles({
-  stepGroup: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "stretch",
-    justifyContent: "center",
-    alignSelf: "stretch",
-    marginInlineEnd: "2px",
-  },
   stepBtn: {
-    display: "flex",
+    display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    width: "16px",
-    height: "50%",
-    minHeight: "10px",
+    flexShrink: 0,
+    width: "20px",
+    height: "20px",
     padding: 0,
     border: "none",
+    borderRadius: breeze.radius.sm,
     backgroundColor: "transparent",
     color: breeze.color.text3,
     cursor: "pointer",
     transitionProperty: "color, background-color",
     transitionDuration: breeze.duration.fast,
     transitionTimingFunction: breeze.ease.standard,
-    ":hover": { color: breeze.color.text },
-    ":active": { color: breeze.color.brand },
+    ":hover": { color: breeze.color.brand, backgroundColor: breeze.color.brandSoft },
+    ":active": { color: breeze.color.brand, backgroundColor: breeze.color.brandSoft },
   },
   stepBtnDisabled: {
     cursor: "not-allowed",
@@ -174,7 +167,10 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
       onKeyDown,
       onBlur,
       onFocus,
+      contentBefore,
+      prepend,
       contentAfter,
+      append,
       ...inputProps
     },
     ref,
@@ -351,46 +347,57 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
     const upDisabled = disabled || readOnly || (typeof max === "number" && rawValue !== null && rawValue >= max);
     const downDisabled = disabled || readOnly || (typeof min === "number" && rawValue !== null && rawValue <= min);
 
-    const stepGroup = showControls && (
-      <div className={styles.stepGroup}>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Increase value"
-          className={`${styles.stepBtn}${upDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
-          disabled={upDisabled}
-          onMouseDown={(e) => {
-            // Prevent the input from blurring when the button is pressed.
-            e.preventDefault();
-            if (!upDisabled) stepValue(step, "up");
-          }}
-        >
-          {controlsObj.upIcon ?? <ChevronUpRegular fontSize={10} />}
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Decrease value"
-          className={`${styles.stepBtn}${downDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
-          disabled={downDisabled}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            if (!downDisabled) stepValue(-step, "down");
-          }}
-        >
-          {controlsObj.downIcon ?? <ChevronDownRegular fontSize={10} />}
-        </button>
-      </div>
+    const downBtn = showControls && (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Decrease value"
+        className={`${styles.stepBtn}${downDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+        disabled={downDisabled}
+        onMouseDown={(e) => {
+          // Prevent the input from blurring when the button is pressed.
+          e.preventDefault();
+          if (!downDisabled) stepValue(-step, "down");
+        }}
+      >
+        {controlsObj.downIcon ?? <MinusRegular fontSize={12} />}
+      </button>
+    );
+    const upBtn = showControls && (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Increase value"
+        className={`${styles.stepBtn}${upDisabled ? ` ${styles.stepBtnDisabled}` : ""}`}
+        disabled={upDisabled}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          if (!upDisabled) stepValue(step, "up");
+        }}
+      >
+        {controlsObj.upIcon ?? <AddRegular fontSize={12} />}
+      </button>
     );
 
-    // Merge the step group with any caller-provided contentAfter.
-    const after = contentAfter ? (
+    // Minus before the value, plus after it. Caller-supplied slots keep
+    // their side of the input: prefix after the minus, suffix before the plus.
+    const callerBefore = contentBefore ?? prepend;
+    const callerAfter = contentAfter ?? append;
+    const before = callerBefore ? (
       <>
-        {stepGroup}
-        {contentAfter}
+        {downBtn}
+        {callerBefore}
       </>
     ) : (
-      stepGroup
+      downBtn
+    );
+    const after = callerAfter ? (
+      <>
+        {callerAfter}
+        {upBtn}
+      </>
+    ) : (
+      upBtn
     );
 
     // ── inputMode for mobile numeric keyboards ───────────────────────
@@ -411,6 +418,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
         onWheel={handleWheel as unknown as NonNullable<React.ComponentProps<typeof Input>["onWheel"]>}
         disabled={disabled}
         readOnly={readOnly}
+        contentBefore={before}
         contentAfter={after}
       />
     );

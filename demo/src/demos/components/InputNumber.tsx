@@ -38,7 +38,7 @@ export default function InputNumberDemo() {
         <div>
           <h3 style={{ margin: "0 0 8px", fontSize: "15px", fontWeight: 600, color: "var(--breeze-text)" }}>Basic</h3>
           <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--breeze-text-2)" }}>
-            Use the step buttons or ArrowUp/ArrowDown keys. Hold Shift to step ×10.
+            Minus on the left, plus on the right. Click them or use ArrowUp/ArrowDown; hold Shift to step ×10.
           </p>
           <InputNumber value={basic} onChange={setBasic} onStep={onStep} style={{ width: "160px" }} />
           <div style={{ marginTop: "8px", fontSize: "12px", color: "var(--breeze-text-3)" }}>Value: {basic ?? "(empty)"}</div>
