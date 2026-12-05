@@ -1,5 +1,5 @@
 /**
- * BreezeAppBar — top application bar with blur / gradient / solid backgrounds.
+ * BreezeTopBar — top application bar with blur / gradient / solid backgrounds.
  *
  * A fixed/sticky top bar with three content slots — left / center / right —
  * each accepting arbitrary ReactNode. Designed for window chrome, page
@@ -23,13 +23,13 @@
  * full width; the slots are independent.
  *
  * Usage:
- *   <AppBar
+ *   <TopBar
  *     left={<Button icon>☰</Button>}
  *     center={<Text variant="heading">Inbox</Text>}
  *     right={<Button icon>⚙</Button>}
  *   />
  *
- *   <AppBar variant="gradient" left={<Logo/>} right={<UserMenu/>} />
+ *   <TopBar variant="gradient" left={<Logo/>} right={<UserMenu/>} />
  */
 
 import { type CSSProperties, type ReactNode } from "react";
@@ -38,9 +38,9 @@ import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
-export type AppBarVariant = "blur" | "gradient" | "solid";
+export type TopBarVariant = "blur" | "gradient" | "solid";
 
-export interface AppBarProps {
+export interface TopBarProps {
   /** Left slot — navigation icon, back button, logo. Auto-sized. */
   left?: ReactNode;
   /** Center slot — title, search bar. Flexes to fill, content centered. */
@@ -55,7 +55,7 @@ export interface AppBarProps {
    *     strength gradients from full to none. No opaque fill.
    *   - "solid": opaque surface
    */
-  variant?: AppBarVariant;
+  variant?: TopBarVariant;
   /** Bar height in px. Default 56. */
   height?: number;
   /** Stick to the top of the scroll container. Default true. */
@@ -170,7 +170,7 @@ const useStyles = makeStyles({
 
 // ── Component ─────────────────────────────────────────────────────────
 
-export function AppBar({
+export function TopBar({
   left,
   center,
   right,
@@ -181,7 +181,7 @@ export function AppBar({
   paddingX = 16,
   className,
   style,
-}: AppBarProps) {
+}: TopBarProps) {
   const styles = useStyles();
 
   const variantClass =

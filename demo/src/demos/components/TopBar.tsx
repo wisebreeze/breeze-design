@@ -1,11 +1,11 @@
 import { useState } from "react";
 import {
-  AppBar,
+  TopBar,
   Button,
   Text,
   Segmented,
   Input,
-  type AppBarVariant,
+  type TopBarVariant,
 } from "@breeze-design/react";
 
 function Section({ title, hint, children }: {
@@ -75,7 +75,7 @@ function PreviewSurface({ children }: { children: React.ReactNode }) {
               lineHeight: "1.6",
             }}
           >
-            Scroll me — the AppBar above stays sticky and blurs this content.
+            Scroll me — the TopBar above stays sticky and blurs this content.
             Line {i + 1} of background text to demonstrate the frosted-glass
             effect as you scroll.
           </p>
@@ -85,14 +85,14 @@ function PreviewSurface({ children }: { children: React.ReactNode }) {
   );
 }
 
-const VARIANT_OPTIONS: { label: string; value: AppBarVariant }[] = [
+const VARIANT_OPTIONS: { label: string; value: TopBarVariant }[] = [
   { label: "Blur", value: "blur" },
   { label: "Gradient", value: "gradient" },
   { label: "Solid", value: "solid" },
 ];
 
 function VariantDemo() {
-  const [variant, setVariant] = useState<AppBarVariant>("blur");
+  const [variant, setVariant] = useState<TopBarVariant>("blur");
   return (
     <Section
       title="Background variants"
@@ -101,7 +101,7 @@ function VariantDemo() {
       <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "16px" }}>
         <Segmented
           value={variant}
-          onChange={(v) => setVariant(v as AppBarVariant)}
+          onChange={(v) => setVariant(v as TopBarVariant)}
           options={VARIANT_OPTIONS}
         />
         <span style={{ fontSize: "13px", color: "var(--breeze-text-3)" }}>
@@ -109,7 +109,7 @@ function VariantDemo() {
         </span>
       </div>
       <PreviewSurface>
-        <AppBar
+        <TopBar
           variant={variant}
           left={<Button size="sm" variant="text">☰</Button>}
           center={<Text variant="heading" style={{ fontSize: "16px" }}>Inbox</Text>}
@@ -128,18 +128,18 @@ function SlotsDemo() {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         <PreviewSurface>
-          <AppBar
+          <TopBar
             left={<Text variant="heading" style={{ fontSize: "16px" }}>Logo</Text>}
             right={<Button size="sm" variant="text">Login</Button>}
           />
         </PreviewSurface>
         <PreviewSurface>
-          <AppBar
+          <TopBar
             center={<Input placeholder="Search…" style={{ width: "320px" }} />}
           />
         </PreviewSurface>
         <PreviewSurface>
-          <AppBar
+          <TopBar
             left={<Button size="sm" variant="text">←</Button>}
             center={<Text variant="heading" style={{ fontSize: "16px" }}>Settings</Text>}
             right={
@@ -155,7 +155,7 @@ function SlotsDemo() {
   );
 }
 
-export default function AppBarDemo() {
+export default function TopBarDemo() {
   return (
     <div style={{ padding: "32px 24px", maxWidth: "900px", margin: "0 auto" }}>
       <h1
@@ -166,7 +166,7 @@ export default function AppBarDemo() {
           color: "var(--breeze-text)",
         }}
       >
-        AppBar
+        TopBar
       </h1>
       <p
         style={{

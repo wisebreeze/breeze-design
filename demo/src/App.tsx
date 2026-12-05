@@ -78,7 +78,7 @@ import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
 import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
-import AppBarDemo from "./demos/components/AppBar";
+import TopBarDemo from "./demos/components/TopBar";
 import ToolbarDemo from "./demos/components/Toolbar";
 import BottomBarDemo from "./demos/components/BottomBar";
 import BottomSheetDemo from "./demos/components/BottomSheet";
@@ -96,7 +96,7 @@ interface DemoEntry {
 const demos: DemoEntry[] = [
   { path: "/alert", title: "Alert", icon: "🔔" },
   { path: "/anchor", title: "Anchor", icon: "⚓" },
-  { path: "/app-bar", title: "AppBar", icon: "📐" },
+  { path: "/top-bar", title: "TopBar", icon: "📐" },
   { path: "/autocomplete", title: "AutoComplete", icon: "🔤" },
   { path: "/avatar", title: "Avatar", icon: "👤" },
   { path: "/badge", title: "Badge", icon: "🔴" },
@@ -305,7 +305,7 @@ export default function App() {
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
           <Route path="/pull-to-refresh" element={<PullToRefreshDemo />} />
           <Route path="/toast" element={<ToastDemo />} />
-          <Route path="/app-bar" element={<AppBarDemo />} />
+          <Route path="/top-bar" element={<TopBarDemo />} />
           <Route path="/toolbar" element={<ToolbarDemo />} />
           <Route path="/bottom-bar" element={<BottomBarDemo />} />
           <Route path="/bottom-sheet" element={<BottomSheetDemo />} />

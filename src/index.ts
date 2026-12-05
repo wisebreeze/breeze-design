@@ -24,8 +24,8 @@ export {
 } from "./Provider";
 export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, ButtonGroupProps } from "./Button";
 export { Button, ButtonGroup } from "./Button";
-export type { AppBarVariant, AppBarProps } from "./AppBar";
-export { AppBar } from "./AppBar";
+export type { TopBarVariant, TopBarProps } from "./TopBar";
+export { TopBar } from "./TopBar";
 export type { ToolbarDisplayMode, ToolbarSize, ToolbarItem, ToolbarProps } from "./Toolbar";
 export { Toolbar } from "./Toolbar";
 export type { PullToRefreshProps } from "./PullToRefresh";
