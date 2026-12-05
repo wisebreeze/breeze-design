@@ -142,11 +142,19 @@ const useStyles = makeStyles({
     userSelect: "none",
     flexShrink: 0,
   },
+  handleDragging: {
+    cursor: "grabbing",
+  },
   handleBar: {
     width: "36px",
     height: "4px",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.strokeStrong,
+    transitionProperty: "background-color",
+    transitionDuration: breeze.duration.fast,
+  },
+  handleBarActive: {
+    backgroundColor: breeze.color.brand,
   },
 
   header: {
@@ -364,7 +372,7 @@ export function BottomSheet({
       >
         {/* Drag handle */}
         <div
-          className={styles.handle}
+          className={[styles.handle, isDragging && styles.handleDragging].filter(Boolean).join(" ")}
           draggable={false}
           onDragStart={(e) => e.preventDefault()}
           onPointerDown={onPointerDown}
@@ -372,7 +380,7 @@ export function BottomSheet({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <div className={styles.handleBar} />
+          <div className={[styles.handleBar, isDragging && styles.handleBarActive].filter(Boolean).join(" ")} />
         </div>
 
         {/* Header */}
