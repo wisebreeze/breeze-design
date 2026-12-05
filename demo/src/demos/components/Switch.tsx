@@ -130,6 +130,19 @@ export default function SwitchDemo() {
         </div>
 
         <div>
+          <h3 style={sectionTitle}>Loading</h3>
+          <p style={sectionDesc}>
+            `loading` swaps the thumb for a spinner and pulses the outline. The switch keeps its current state and
+            ignores clicks until the change settles.
+          </p>
+          <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+            <Switch checked loading onChange={() => {}} aria-label="Loading on" />
+            <Switch checked={false} loading onChange={() => {}} aria-label="Loading off" />
+            <Switch checked size="lg" loading onChange={() => {}} aria-label="Loading large" />
+          </div>
+        </div>
+
+        <div>
           <h3 style={sectionTitle}>Disabled</h3>
           <p style={sectionDesc}>
             Disabled switches dim out and ignore pointer and keyboard input, in both states.

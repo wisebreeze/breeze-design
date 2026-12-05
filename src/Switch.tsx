@@ -10,7 +10,8 @@
  *   - off: track uses the neutral stroke, thumb sits at the left.
  *   - on:  track fills with the brand color, thumb slides to the right.
  *   - hover deepens the track (brandHover / text3) for a tactile response.
- *   - focus-visible draws a soft brand halo around the track.
+ *   - focus-visible draws a soft brand halo that animates outward.
+ *   - loading swaps the thumb for a spinner and pulses the outline.
  *   - disabled dims the whole control and blocks interaction.
  *
  * Sizes: sm | md (default) | lg.
@@ -25,11 +26,14 @@
  *   <Switch checked={beta} onChange={setBeta} labelPlacement="start">
  *     Beta channel
  *   </Switch>
+ *
+ *   <Switch checked={on} onChange={setOn} loading />
  */
 
 import { forwardRef, useState, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { Spinner } from "./Spinner";
 
 export type SwitchSize = "sm" | "md" | "lg";
 
@@ -55,6 +59,10 @@ const useStyles = makeStyles({
   rootDisabled: {
     cursor: "not-allowed",
     opacity: 0.5,
+  },
+  rootLoading: {
+    cursor: "progress",
+    opacity: 0.7,
   },
   input: {
     position: "absolute",
@@ -95,15 +103,36 @@ const useStyles = makeStyles({
     },
   },
   trackFocus: {
+    // Halo grows outward when focus lands instead of popping in.
+    animationName: {
+      from: { boxShadow: "0 0 0 0 transparent" },
+      to: { boxShadow: `0 0 0 3px ${breeze.color.brandSoft}` },
+    },
+    animationDuration: breeze.duration.normal,
+    animationTimingFunction: breeze.ease.out,
+    animationFillMode: "forwards",
     boxShadow: `0 0 0 3px ${breeze.color.brandSoft}`,
+  },
+  // Loading: a pulse ring expands and fades out from the track edge.
+  trackLoading: {
+    animationName: {
+      "0%": { boxShadow: `0 0 0 0 ${breeze.color.brandSoft}` },
+      "100%": { boxShadow: "0 0 0 5px transparent" },
+    },
+    animationDuration: "1.2s",
+    animationTimingFunction: "ease-out",
+    animationIterationCount: "infinite",
   },
   // Thumb: elevated white disc with a soft shadow, translated along the
   // track. Position is driven by `transform` so the slide stays on the
-  // compositor.
+  // compositor. Centered content lets the loading spinner sit in the middle.
   thumb: {
     position: "absolute",
     top: "50%",
     left: `${THUMB_INSET}px`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: breeze.radius.full,
     backgroundColor: breeze.color.elevated,
     boxShadow: breeze.shadow.sm,
@@ -137,6 +166,8 @@ export interface SwitchProps {
   labelPlacement?: "start" | "end";
   /** Size preset. */
   size?: SwitchSize;
+  /** Shows a spinner in the thumb and blocks toggling while the change settles. */
+  loading?: boolean;
   /** Disables interaction. */
   disabled?: boolean;
   /** Accessible name when there is no visible label. */
@@ -154,6 +185,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
       children,
       labelPlacement = "end",
       size = "md",
+      loading = false,
       disabled = false,
       className,
       style,
@@ -182,6 +214,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const rootClasses = [
       styles.root,
       disabled ? styles.rootDisabled : "",
+      loading && !disabled ? styles.rootLoading : "",
       className ?? "",
     ]
         .filter(Boolean)
@@ -190,7 +223,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const trackClasses = [
       styles.track,
       on ? styles.trackChecked : "",
-      focused ? styles.trackFocus : "",
+      loading ? styles.trackLoading : focused ? styles.trackFocus : "",
     ]
         .filter(Boolean)
         .join(" ");
@@ -218,8 +251,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
           className={styles.input}
           checked={on}
           onChange={handleChange}
-          disabled={disabled}
+          disabled={disabled || loading}
           aria-label={ariaLabel}
+          aria-busy={loading || undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
@@ -234,7 +268,15 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
           <span
             className={`${styles.thumb} ${on ? styles.thumbOn : ""}`}
             style={{ width: `${m.thumb}px`, height: `${m.thumb}px` }}
-          />
+          >
+            {loading && (
+              <Spinner
+                size="tiny"
+                color={breeze.color.brand}
+                style={{ width: `${m.thumb * 0.8}px`, height: `${m.thumb * 0.8}px`, display: "block" }}
+              />
+            )}
+          </span>
         </span>
         {labelNode}
       </label>
