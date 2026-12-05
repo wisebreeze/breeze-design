@@ -49,8 +49,8 @@ function Section({ title, hint, children }: {
   );
 }
 
-/** A scrollable container with colorful content behind the bar so the
- *  blur / gradient effect is visible. */
+/** A scrollable container with neutral content behind the bar so the
+ *  blur / gradient effect is visible without visual noise. */
 function PreviewSurface({ children }: { children: React.ReactNode }) {
   return (
     <div
@@ -60,10 +60,7 @@ function PreviewSurface({ children }: { children: React.ReactNode }) {
         overflow: "auto",
         borderRadius: "8px",
         border: "1px solid var(--breeze-stroke)",
-        background: `
-          linear-gradient(135deg, #ff6b6b33, #4ecdc433, #45b7d133),
-          repeating-linear-gradient(45deg, var(--breeze-surface-2) 0 20px, var(--breeze-surface) 20px 40px)
-        `,
+        background: "var(--breeze-surface-2)",
       }}
     >
       {children}
@@ -114,9 +111,9 @@ function VariantDemo() {
       <PreviewSurface>
         <AppBar
           variant={variant}
-          left={<Button size="sm" variant="subtle">☰</Button>}
+          left={<Button size="sm" variant="text">☰</Button>}
           center={<Text variant="heading" style={{ fontSize: "16px" }}>Inbox</Text>}
-          right={<Button size="sm" variant="subtle">⚙</Button>}
+          right={<Button size="sm" variant="text">⚙</Button>}
         />
       </PreviewSurface>
     </Section>
@@ -133,7 +130,7 @@ function SlotsDemo() {
         <PreviewSurface>
           <AppBar
             left={<Text variant="heading" style={{ fontSize: "16px" }}>Logo</Text>}
-            right={<Button size="sm" variant="subtle">Login</Button>}
+            right={<Button size="sm" variant="text">Login</Button>}
           />
         </PreviewSurface>
         <PreviewSurface>
@@ -143,12 +140,12 @@ function SlotsDemo() {
         </PreviewSurface>
         <PreviewSurface>
           <AppBar
-            left={<Button size="sm" variant="subtle">←</Button>}
+            left={<Button size="sm" variant="text">←</Button>}
             center={<Text variant="heading" style={{ fontSize: "16px" }}>Settings</Text>}
             right={
               <>
-                <Button size="sm" variant="subtle">A</Button>
-                <Button size="sm" variant="subtle">B</Button>
+                <Button size="sm" variant="text">A</Button>
+                <Button size="sm" variant="text">B</Button>
               </>
             }
           />
