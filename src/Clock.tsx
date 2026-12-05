@@ -283,12 +283,11 @@ export function Clock({
 
   const radius = size / 2;
   const innerRadius = radius * INNER_RATIO;
-  // Stopwatch uses a small counter sub-dial instead of the concentric ring.
-  // Register: sized so it clears the 6 label (radius - 30 - ~10) and pokes
-  // slightly past the rim, the way a stopwatch register is set into the face.
+  // Stopwatch register: centred halfway between the main centre and the
+  // dial's bottom edge.
   const subRadius = radius * 0.38;
   const subX = radius;
-  const subY = radius + radius * 0.52 + subRadius * 0.15;
+  const subY = radius + radius * 0.5;
 
   const pick = useCallback((e: { clientX: number; clientY: number }, level: "outer" | "inner") => {
     const el = dialRef.current;
@@ -306,8 +305,9 @@ export function Clock({
       if (subDist <= subRadius) {
         setRing("inner");
         const subAngle = angleAt(r.left + subX, r.top + subY, e.clientX, e.clientY);
-        // The 30-minute register sweeps a full turn in 30 minutes.
-        update({ minute: Math.round(subAngle / 12) * 1 % 30 });
+        // Labels start at 30 on top and count down clockwise to 0 (one turn
+        // per 30 minutes): top = 30, 120deg = 20, 240deg = 10.
+        update({ minute: (30 - Math.round(subAngle / 12)) % 30 });
         return;
       }
     }
@@ -452,14 +452,17 @@ export function Clock({
               height: subRadius * 2,
               borderRadius: breeze.radius.full,
               border: `1px solid ${activeInner ? breeze.color.brandStroke : breeze.color.stroke}`,
-              backgroundColor: activeInner ? breeze.color.brandSoft : breeze.color.surface2,
+              // Translucent so the main dial (and its 6) reads through it.
+              backgroundColor: activeInner ? breeze.color.brandSoft : "transparent",
+              backdropFilter: "blur(1px)",
+              WebkitBackdropFilter: "blur(1px)",
               transitionProperty: "background-color, border-color",
               transitionDuration: breeze.duration.fast,
             }}
           >
-            {/* Minute labels at 0 / 10 / 20 (a 30-minute register). */}
+            {/* Register labels start at 30 on top, then 10 and 20 clockwise. */}
             {[
-              { v: 0, deg: 0 },
+              { v: 30, deg: 0 },
               { v: 10, deg: 120 },
               { v: 20, deg: 240 },
             ].map(({ v, deg }) => {
