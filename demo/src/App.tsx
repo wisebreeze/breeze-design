@@ -49,6 +49,7 @@ import Rate from "./demos/components/Rate";
 import Segmented from "./demos/components/Segmented";
 import Select from "./demos/components/Select";
 import Slider from "./demos/components/Slider";
+import Switch from "./demos/components/Switch";
 import Progress from "./demos/components/Progress";
 import QRCode from "./demos/components/QRCode";
 import Spinner from "./demos/components/Spinner";
@@ -153,14 +154,15 @@ const demos: DemoEntry[] = [
   { path: "/segmented", title: "Segmented", icon: "🔀" },
   { path: "/select", title: "Select", icon: "📋" },
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
-  { path: "/snackbar", title: "Snackbar", icon: "📢" },
   { path: "/slider", title: "Slider", icon: "🎚️" },
+  { path: "/snackbar", title: "Snackbar", icon: "📢" },
   { path: "/space", title: "Space", icon: "␣" },
   { path: "/spinner", title: "Spinner", icon: "⏳" },
   { path: "/splitter", title: "Splitter", icon: "↔️" },
   { path: "/statistic", title: "Statistic", icon: "🔢" },
   { path: "/steps", title: "Steps", icon: "📊" },
   { path: "/swatch-picker", title: "SwatchPicker", icon: "🎨" },
+  { path: "/switch", title: "Switch", icon: "🔘" },
   { path: "/table", title: "Table", icon: "📊" },
   { path: "/tabs", title: "Tabs", icon: "📑" },
   { path: "/tag", title: "Tag", icon: "🏷️" },
@@ -308,6 +310,7 @@ export default function App() {
           <Route path="/navigation" element={<NavigationDemo />} />
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
           <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
+          <Route path="/switch" element={<Switch />} />
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
           <Route path="/pull-to-refresh" element={<PullToRefreshDemo />} />
           <Route path="/toast" element={<ToastDemo />} />

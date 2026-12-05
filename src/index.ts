@@ -65,6 +65,8 @@ export type { SegmentedOption, SegmentedProps } from "./Segmented";
 export { Segmented } from "./Segmented";
 export type { SliderProps, SliderSize, SliderVariant } from "./Slider";
 export { Slider } from "./Slider";
+export type { SwitchProps, SwitchSize } from "./Switch";
+export { Switch } from "./Switch";
 export type { PaginationProps } from "./Pagination";
 export { Pagination } from "./Pagination";
 export type { FabProps, FabVariant, FabGroupPlacement, FabGroupDirection, FabGroupProps, SpeedDialAction, SpeedDialProps } from "./Fab";
