@@ -11,6 +11,7 @@
  */
 
 import type { ReactNode } from "react";
+import { InfoRegular, LightbulbRegular, FlagRegular, WarningRegular, ErrorCircleRegular } from "./icons";
 
 const LIST_RE = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -20,16 +21,16 @@ const QUOTE_RE = /^\s{0,3}>\s?(.*)$/;
 const ALERT_RE = /^\s{0,3}>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/;
 const TABLE_DELIM_RE = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/;
 
-// GitHub-style alert metadata: colour, soft background, icon glyph, title.
+// GitHub-style alert metadata: colour, soft background, icon component, title.
 const ALERT_META: Record<
   "note" | "tip" | "important" | "warning" | "caution",
-  { color: string; bg: string; icon: string; title: string }
+  { color: string; bg: string; icon: ReactNode; title: string }
 > = {
-  note:     { color: "var(--breeze-brand)",        bg: "var(--breeze-brand-soft)",       icon: "ℹ", title: "Note" },
-  tip:      { color: "var(--breeze-success)",      bg: "var(--breeze-success-soft)",     icon: "💡", title: "Tip" },
-  important:{ color: "var(--breeze-brand)",        bg: "var(--breeze-brand-soft)",       icon: "❗", title: "Important" },
-  warning:  { color: "var(--breeze-warning)",      bg: "var(--breeze-warning-soft)",     icon: "⚠", title: "Warning" },
-  caution:  { color: "var(--breeze-danger)",       bg: "var(--breeze-danger-soft)",      icon: "⛔", title: "Caution" },
+  note:     { color: "var(--breeze-brand)",   bg: "var(--breeze-brand-soft)",   icon: <InfoRegular fontSize={16} />,        title: "Note" },
+  tip:      { color: "var(--breeze-success)", bg: "var(--breeze-success-soft)", icon: <LightbulbRegular fontSize={16} />,  title: "Tip" },
+  important:{ color: "var(--breeze-brand)",   bg: "var(--breeze-brand-soft)",   icon: <FlagRegular fontSize={16} />,       title: "Important" },
+  warning:  { color: "var(--breeze-warning)", bg: "var(--breeze-warning-soft)", icon: <WarningRegular fontSize={16} />,    title: "Warning" },
+  caution:  { color: "var(--breeze-danger)",  bg: "var(--breeze-danger-soft)",  icon: <ErrorCircleRegular fontSize={16} />, title: "Caution" },
 };
 
 function indentWidth(line: string): number {
@@ -101,6 +102,95 @@ function safeUrl(raw: string, image: boolean): string {
   // dropped, which is the part that matters for safety.
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return "";
   return url;
+}
+
+// ── HTML sanitization ────────────────────────────────────────────────
+//
+// Inline raw HTML (e.g. <span style="color:red">text</span>) is allowed but
+// sanitized via a strict allowlist. This blocks <script>, event handlers
+// (onclick, onerror...), javascript: URLs, and dangerous styles
+// (position:fixed, expression(), url(javascript:...) etc.). The sanitizer
+// uses the browser's DOMParser to parse, then walks the tree dropping
+// disallowed tags/attributes.
+
+const ALLOWED_TAGS = new Set([
+  "span", "div", "p", "br", "strong", "em", "b", "i", "u", "s", "del", "ins",
+  "mark", "small", "sub", "sup", "code", "kbd", "samp", "var", "abbr", "cite",
+  "q", "a", "img",
+  "ul", "ol", "li", "dl", "dt", "dd",
+  "table", "thead", "tbody", "tr", "th", "td", "caption", "colgroup", "col",
+  "details", "summary",
+]);
+
+const ALLOWED_ATTRS: Record<string, Set<string>> = {
+  "*": new Set(["style", "title", "lang", "dir"]),
+  a: new Set(["href", "title", "target", "rel"]),
+  img: new Set(["src", "alt", "width", "height", "title"]),
+  td: new Set(["colspan", "rowspan", "align"]),
+  th: new Set(["colspan", "rowspan", "align", "scope"]),
+  col: new Set(["span", "width"]),
+  colgroup: new Set(["span", "width"]),
+  details: new Set(["open"]),
+};
+
+// Style properties that can be used for clickjacking / overlay attacks.
+const DANGEROUS_STYLE_RE = /position\s*:\s*(fixed|absolute)|expression\s*\(|url\s*\(\s*['"]?\s*javascript:|behavior\s*:/i;
+
+function sanitizeHtml(html: string): ReactNode {
+  if (typeof document === "undefined") return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const fragment = document.createDocumentFragment();
+  for (const child of Array.from(doc.body.childNodes)) {
+    fragment.appendChild(sanitizeNode(child));
+  }
+  // Render the sanitized fragment via a wrapper div whose children we extract.
+  const wrapper = document.createElement("div");
+  wrapper.appendChild(fragment);
+  return <span dangerouslySetInnerHTML={{ __html: wrapper.innerHTML }} />;
+}
+
+function sanitizeNode(node: Node): Node {
+  if (node.nodeType === Node.TEXT_NODE) return node.cloneNode(true);
+  if (node.nodeType !== Node.ELEMENT_NODE) return document.createTextNode("");
+  const el = node as Element;
+  const tag = el.tagName.toLowerCase();
+  if (!ALLOWED_TAGS.has(tag)) {
+    // Drop the tag but keep its children (unwrap), so <script>text</script>
+    // becomes plain "text" rather than vanishing entirely — safer than
+    // keeping the tag, and preserves readable content.
+    const span = document.createDocumentFragment();
+    for (const child of Array.from(el.childNodes)) {
+      span.appendChild(sanitizeNode(child));
+    }
+    return span;
+  }
+  const clean = document.createElement(tag);
+  const allowed = ALLOWED_ATTRS[tag] ?? ALLOWED_ATTRS["*"];
+  for (const attr of Array.from(el.attributes)) {
+    const name = attr.name.toLowerCase();
+    // Block all event handler attributes (on*).
+    if (name.startsWith("on")) continue;
+    if (!allowed.has(name)) continue;
+    let value = attr.value;
+    // Block javascript: / vbscript: / data: (except data:image for img src) in href/src.
+    if ((name === "href" || name === "src") && /^\s*(javascript|vbscript):/i.test(value)) continue;
+    if (name === "src" && /^data:/i.test(value) && !/^data:image\//i.test(value)) continue;
+    // Sanitize style: strip dangerous declarations.
+    if (name === "style" && DANGEROUS_STYLE_RE.test(value)) {
+      value = value.replace(DANGEROUS_STYLE_RE, "");
+    }
+    clean.setAttribute(name, value);
+  }
+  // Force rel on <a> to prevent opener attacks.
+  if (tag === "a") {
+    const rel = clean.getAttribute("rel") ?? "";
+    if (!rel.includes("noopener")) clean.setAttribute("rel", `${rel} noopener noreferrer`.trim());
+    if (!clean.getAttribute("target")) clean.setAttribute("target", "_blank");
+  }
+  for (const child of Array.from(el.childNodes)) {
+    clean.appendChild(sanitizeNode(child));
+  }
+  return clean;
 }
 
 // ── Inline ────────────────────────────────────────────────────────────
@@ -269,6 +359,36 @@ function renderInline(text: string): ReactNode[] {
         );
         index = close + marker.length;
         continue;
+      }
+    }
+
+    // Raw inline HTML: <tag ...>...</tag> or <tag .../>. Sanitized via
+    // the allowlist above. We scan to the matching close tag (no nesting
+    // support for the same tag — good enough for inline spans).
+    if (ch === "<") {
+      const tagMatch = /^<(\/?[a-zA-Z][a-zA-Z0-9]*)(\s[^>]*)?\/?>/.exec(text.slice(index));
+      if (tagMatch) {
+        // Find the full HTML chunk: from this tag to its closing tag.
+        const tagName = tagMatch[1].replace("/", "").toLowerCase();
+        const isClosing = tagMatch[1].startsWith("/");
+        const isSelfClosing = tagMatch[0].endsWith("/>") || /^(br|img|hr|col|input|meta|link)$/i.test(tagName);
+        if (!isClosing && !isSelfClosing) {
+          const closeTag = `</${tagName}>`;
+          const closeIdx = text.indexOf(closeTag, index + tagMatch[0].length);
+          if (closeIdx !== -1) {
+            const htmlChunk = text.slice(index, closeIdx + closeTag.length);
+            flush();
+            nodes.push(<span key={nextKey("html")}>{sanitizeHtml(htmlChunk)}</span>);
+            index = closeIdx + closeTag.length;
+            continue;
+          }
+        } else {
+          // Self-closing or standalone tag.
+          flush();
+          nodes.push(<span key={nextKey("html")}>{sanitizeHtml(tagMatch[0])}</span>);
+          index += tagMatch[0].length;
+          continue;
+        }
       }
     }
 

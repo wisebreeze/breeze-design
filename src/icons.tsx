@@ -143,6 +143,31 @@ export const TableRegular = svg(
   "M3 3h14v1H3zM3 16h14v1H3zM3 3h1v14H3zM16 3h1v14h-1zM9.5 3h1v14h-1zM3 9.5h14v1H3z",
 );
 
+// Info — circle with an "i". Path from @fluentui/system-icons Info20Regular (MIT).
+export const InfoRegular = svg(
+  "M10.5 8.91a.5.5 0 0 0-1 .09v4.6a.5.5 0 0 0 1-.1V8.91m.3-2.16a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M3 10a7 7 0 1 1 14 0 7 7 0 0 1-14 0",
+);
+
+// Lightbulb — for tips. Path from @fluentui/system-icons Lightbulb20Regular (MIT).
+export const LightbulbRegular = svg(
+  "M10 2c3.31 0 6 2.6 6 5.8q-.01 2.53-2.2 4.6a1 1 0 0 0-.15.2l-.02.09-.94 3.92a1.8 1.8 0 0 1-1.67 1.38l-.15.01H9.13c-.82 0-1.54-.52-1.78-1.26l-.04-.14-.93-3.91a.6.6 0 0 0-.17-.3A6.3 6.3 0 0 1 4 8.04L4 7.8v-.2A5.9 5.9 0 0 1 10 2m2.05 13h-4.1l.32 1.33.03.1c.1.3.38.52.71.56l.12.01h1.81a.9.9 0 0 0 .75-.53l.03-.1zM10 3a4.9 4.9 0 0 0-4.98 4.41L5 7.63V8q.08 1.95 1.9 3.67.27.27.4.64l.05.15.37 1.54h4.57l.38-1.61.05-.16q.13-.32.39-.56Q15 9.87 15 7.8A4.9 4.9 0 0 0 10 3",
+);
+
+// Flag — for important. Path from @fluentui/system-icons Flag20Regular (MIT).
+export const FlagRegular = svg(
+  "M5 13h11.5a.5.5 0 0 0 .42-.78L14.1 8l2.82-4.22A.5.5 0 0 0 16.5 3h-12a.5.5 0 0 0-.5.5v14a.5.5 0 0 0 1 0zm0-1V4h10.57l-2.49 3.72a.5.5 0 0 0 0 .56L15.57 12z",
+);
+
+// Warning — triangle with exclamation. Path from @fluentui/system-icons Warning20Regular (MIT).
+export const WarningRegular = svg(
+  "M7.37 3.56a3 3 0 0 1 5.26 0l5.5 10A3 3 0 0 1 15.5 18h-11a3 3 0 0 1-2.63-4.44zm4.38.48a2 2 0 0 0-3.5 0l-5.5 10A2 2 0 0 0 4.5 17h11a2 2 0 0 0 1.75-2.96zM10 12.75a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5m0-6.25c.28 0 .5.22.5.5v4a.5.5 0 0 1-1 0V7c0-.28.22-.5.5-.5",
+);
+
+// ErrorCircle — circle with X. Path from @fluentui/system-icons ErrorCircle20Regular (MIT).
+export const ErrorCircleRegular = svg(
+  "M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16m0 1a7 7 0 1 0 0 14 7 7 0 0 0 0-14m0 9.5a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5M10 6a.5.5 0 0 1 .5.41V11a.5.5 0 0 1-1 .09V6.5c0-.28.22-.5.5-.5",
+);
+
 // ── Status icons ──────────────────────────────────────────────────────
 //
 // Same 20×20 grid, but stroked instead of filled: a thin ring plus a glyph
