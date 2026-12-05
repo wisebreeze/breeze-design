@@ -158,7 +158,7 @@ function ModesDemo() {
   return (
     <Section
       title="Display modes"
-      hint="Switch the mode to see how each item renders. icon = icon only; label = label only; icon-label = icon when unselected, icon + label when selected."
+      hint="Switch the mode to see how each item renders. icon = icon only; label = label only; icon-label = icon when unselected, icon + label when selected; icon-label-always = icon + label always."
     >
       <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "16px" }}>
         <Segmented
@@ -168,6 +168,7 @@ function ModesDemo() {
             { label: "icon", value: "icon" },
             { label: "label", value: "label" },
             { label: "icon-label", value: "icon-label" },
+            { label: "icon-label-always", value: "icon-label-always" },
           ]}
         />
       </div>
@@ -187,7 +188,7 @@ function MixedModesDemo() {
   return (
     <Section
       title="Mixed modes"
-      hint="Each item can have its own mode. Here Home/Search use icon-label, Alerts is icon-only, Saved is label-only, Profile is icon-label."
+      hint="Each item can have its own mode. Here Home is icon-label, Search is icon-label-always, Alerts is icon-only, Saved is label-only, Profile is icon-label."
     >
       <PreviewSurface>
         <BottomBar
@@ -195,7 +196,7 @@ function MixedModesDemo() {
           onChange={setActive}
           items={[
             { key: "home", icon: <HomeIcon />, label: "Home", mode: "icon-label" },
-            { key: "search", icon: <SearchIcon />, label: "Search", mode: "icon-label" },
+            { key: "search", icon: <SearchIcon />, label: "Search", mode: "icon-label-always" },
             { key: "alerts", icon: <BellIcon />, label: "Alerts", mode: "icon" },
             { key: "saved", icon: <HeartIcon />, label: "Saved", mode: "label" },
             { key: "profile", icon: <UserIcon />, label: "Profile", mode: "icon-label" },

@@ -30,15 +30,15 @@ import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
-export type BottomBarItemMode = "icon" | "label" | "icon-label";
+export type BottomBarItemMode = "icon" | "label" | "icon-label" | "icon-label-always";
 
 export interface BottomBarItem {
   /** Unique key — also the selection value. */
   key: string;
-  /** Icon node. Required for "icon" and "icon-label" modes. */
+  /** Icon node. Required for "icon", "icon-label", and "icon-label-always" modes. */
   icon?: ReactNode;
-  /** Text label. Required for "label" mode; shown on selection for
-   * "icon-label" mode. */
+  /** Text label. Required for "label" and "icon-label-always" modes;
+   * shown on selection for "icon-label" mode. */
   label?: ReactNode;
   /**
    * Display mode.
@@ -46,6 +46,8 @@ export interface BottomBarItem {
    *   - "label": label only, always
    *   - "icon-label" (default): icon when unselected, icon + label when
    *     selected
+   *   - "icon-label-always": icon + label always shown (selection only
+   *     recolours)
    */
   mode?: BottomBarItemMode;
   /** Disable the item (non-interactive, dimmed). */
@@ -229,6 +231,10 @@ export function BottomBar({
           showIcon = true;
         } else if (mode === "label") {
           showLabel = true;
+        } else if (mode === "icon-label-always") {
+          // icon + label always; selection only recolours.
+          showIcon = true;
+          showLabel = true;
         } else {
           // icon-label: icon always; label only when selected.
           showIcon = true;
@@ -255,7 +261,7 @@ export function BottomBar({
               <span
                 className={[
                   styles.iconWrap,
-                  isSelected && mode === "icon-label"
+                  isSelected && (mode === "icon-label" || mode === "icon-label-always")
                     ? styles.iconWrapActive
                     : "",
                 ].filter(Boolean).join(" ")}
