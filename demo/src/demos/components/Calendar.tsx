@@ -34,6 +34,10 @@ export default function CalendarDemo() {
   ]);
   const [mini, setMini] = useState<BreezeDate | null>(null);
   const [miniRange, setMiniRange] = useState<CalendarRange | null>(null);
+  const [lunarRange, setLunarRange] = useState<CalendarRange | null>([
+    breezeDate().subtract(10, "day"),
+    breezeDate().add(5, "day"),
+  ]);
 
   const disabledDate = (d: BreezeDate) => d.day() === 0 || d.day() === 6;
 
@@ -83,6 +87,30 @@ export default function CalendarDemo() {
             selectionMode="range"
             value={range}
             onChange={(v) => setRange(v as CalendarRange | null)}
+          />
+        </section>
+
+        <section style={sectionStyle}>
+          <h3 style={headingStyle}>Lunar calendar</h3>
+          <p style={metaStyle}>
+            农历 under every day: the first day of a lunar month shows the month name (正月 / 闰六月),
+            other days show 初二 … 三十. Weekends disabled here to show the dimmed state.
+          </p>
+          <Calendar showLunar disabledDate={disabledDate} />
+        </section>
+
+        <section style={sectionStyle}>
+          <h3 style={headingStyle}>Lunar + range</h3>
+          <p style={metaStyle}>
+            {lunarRange
+              ? `${lunarRange[0].format("YYYY-MM-DD")} → ${lunarRange[1].format("YYYY-MM-DD")}`
+              : "Range band with lunar dates"}
+          </p>
+          <Calendar
+            showLunar
+            selectionMode="range"
+            defaultValue={[breezeDate().subtract(10, "day"), breezeDate().add(5, "day")]}
+            onChange={(v) => setLunarRange(v as CalendarRange | null)}
           />
         </section>
 

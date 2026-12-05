@@ -61,6 +61,8 @@ export interface CalendarProps {
   showToday?: boolean;
   /** Extra content rendered under the day number. */
   cellRender?: (date: BreezeDate, info: CalendarCellContext) => ReactNode;
+  /** Render the lunar (农历) date under the day number. Fullscreen only. */
+  showLunar?: boolean;
   /** Fired when the panel drills between date / month / year grids. */
   onPanelChange?: (date: BreezeDate, mode: "date" | "month" | "year") => void;
   /** Fired when the visible month changes. */
@@ -96,6 +98,7 @@ export function Calendar({
   maxDate,
   showToday,
   cellRender,
+  showLunar,
   onPanelChange,
   onViewChange,
   style,
@@ -229,6 +232,7 @@ export function Calendar({
         rangeEnd={end}
         selectingRange={pending}
         cellRender={cellRender ? renderCell : undefined}
+        showLunar={showLunar}
         onToday={resolvedShowToday ? handleToday : undefined}
         onPanelModeChange={(mode) => onPanelChange?.(viewDate, mode)}
       />
