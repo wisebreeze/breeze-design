@@ -28,6 +28,8 @@ export type { TopBarVariant, TopBarProps } from "./TopBar";
 export { TopBar } from "./TopBar";
 export type { LayoutSidebarMode, LayoutSidebarEdge, LayoutSidebarSpan, LayoutProps } from "./Layout";
 export { Layout } from "./Layout";
+export type { ClockView, ClockNumbers, ClockNest, ClockValue, ClockProps } from "./Clock";
+export { Clock } from "./Clock";
 export type { ToolbarDisplayMode, ToolbarSize, ToolbarItem, ToolbarProps } from "./Toolbar";
 export { Toolbar } from "./Toolbar";
 export type { PullToRefreshProps } from "./PullToRefresh";
