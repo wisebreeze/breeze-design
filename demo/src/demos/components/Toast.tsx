@@ -164,16 +164,16 @@ function FixedPlacementDemos() {
 
       <Section
         title="Click-through"
-        hint="Toasts have pointer-events: none — clicks and hover pass through to the UI below. The button underneath stays fully interactive even while a toast is visible over it."
+        hint="Toasts have pointer-events: none — clicks and hover pass through to the UI below. The button underneath stays fully interactive while a toast is visible over it."
       >
         <div style={{ position: "relative", display: "inline-block" }}>
           <Button
-            onClick={() => alert("Underlying button clicked! The toast did not block it.")}
+            onClick={() => toast.success("Button clicked — toast did not block it")}
           >
-            Click me (even with a toast on top)
+            Click me
           </Button>
           <div style={{ marginTop: "12px" }}>
-            <Button onClick={() => toast.info("Look — you can still click the button above while this is showing")}>
+            <Button onClick={() => toast.info("A toast is showing — try clicking the button above")}>
               Show toast over the button
             </Button>
           </div>
