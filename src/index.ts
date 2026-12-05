@@ -51,6 +51,8 @@ export { Input } from "./Input";
 export type { QueuedMessage, InputAIProps } from "./InputAI";
 export type { SpinnerProps, SpinnerSize } from "./Spinner";
 export { Spinner } from "./Spinner";
+export type { LoadingOverlayProps } from "./LoadingOverlay";
+export { LoadingOverlay } from "./LoadingOverlay";
 export type {
   ProgressType,
   ProgressStatus,

@@ -79,6 +79,7 @@ import FormDemo from "./demos/components/Form";
 import Notification from "./demos/components/Notification";
 import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
+import LoadingOverlayDemo from "./demos/components/LoadingOverlay";
 import SnackbarDemo from "./demos/components/Snackbar";
 import ToastDemo from "./demos/components/Toast";
 import TopBarDemo from "./demos/components/TopBar";
@@ -135,6 +136,7 @@ const demos: DemoEntry[] = [
   { path: "/input-number", title: "InputNumber", icon: "🔢" },
   { path: "/link", title: "Link", icon: "🔗" },
   { path: "/list", title: "List", icon: "📋" },
+  { path: "/loading-overlay", title: "LoadingOverlay", icon: "⌛" },
   { path: "/layout", title: "Layout", icon: "🖼️" },
   { path: "/masonry", title: "Masonry", icon: "🧱" },
   { path: "/mentions", title: "Mentions", icon: "💬" },
@@ -303,6 +305,7 @@ export default function App() {
           <Route path="/notification" element={<Notification />} />
           <Route path="/tree" element={<Tree />} />
           <Route path="/list" element={<ListDemo />} />
+          <Route path="/loading-overlay" element={<LoadingOverlayDemo />} />
           <Route path="/snackbar" element={<SnackbarDemo />} />
           <Route path="/space" element={<SpaceDemo />} />
           <Route path="/layout" element={<LayoutDemo />} />
