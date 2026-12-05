@@ -47,8 +47,16 @@ export default function ClockDemo() {
         <Clock numbers="none" views={["hour", "minute"]} value={ticks} onChange={setTicks} />
       </Section>
 
-      <Section title="Nested seconds (stopwatch)" hint="The inner ring picks seconds; click inside it to edit. The outer dial keeps hour/minute.">
+      <Section title="Numbers only" hint="numbers='numbers' removes the ticks and keeps just the 1–12 labels.">
+        <Clock numbers="numbers" views={["hour", "minute"]} value={ticks} onChange={setTicks} />
+      </Section>
+
+      <Section title="Nested seconds" hint="The inner ring picks seconds; click inside it to edit. The outer dial keeps hour/minute.">
         <Clock views={["hour", "minute"]} nest="second" value={stopwatch} onChange={setStopwatch} numbers="none" />
+      </Section>
+
+      <Section title="Stopwatch" hint="A 0–59 seconds dial with a 30-minute register below the centre; click the small dial to set minutes (0–30).">
+        <Clock views={["second", "hour"]} nest="stopwatch" value={stopwatch} onChange={setStopwatch} numbers="none" size={260} />
       </Section>
 
       <Section title="Nested minutes inside hours" hint="nest='minute': the inner ring picks minutes, the outer dial picks the hour.">

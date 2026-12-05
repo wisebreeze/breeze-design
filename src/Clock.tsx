@@ -8,13 +8,15 @@
  *   - minute : 60 ticks round the rim
  *   - second : same dial via the view tabs, or as an inner ring
  *
- * `numbers: "none"` renders ticks only (no 1..12 labels).
+ * `numbers`: "all" draws ticks + 1..12, "numbers" removes the ticks and keeps
+ * only the labels, "none" keeps only the ticks.
  *
- * Nesting (`nest`): a smaller dial is drawn inside the main one, like a
- * stopwatch. Clicking the inner ring edits the nested unit; the ring tints
- * with the accent while it is the active target.
- *   - nest="second": inner ring picks seconds, outer picks hour/minute
- *   - nest="minute": inner ring picks minutes, outer picks hours
+ * Nesting (`nest`): a smaller dial inside the main one.
+ *   - nest="minute"   : inner ring picks minutes, outer picks hours
+ *   - nest="second"   : inner ring picks seconds, outer picks hour/minute
+ *   - nest="stopwatch": outer dial picks 0-59 seconds, and a small 30-minute
+ *                       counter dial sits below the centre (a classic
+ *                       stopwatch register: 0-30, driving `minute`)
  *
  * Live mode (`readOnly`, optional `date`): hands show the given time (or a
  * ticking wall clock) and the second hand sweeps continuously.
@@ -38,8 +40,17 @@ import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 
 export type ClockView = "hour" | "minute" | "second";
-export type ClockNumbers = "all" | "none";
-export type ClockNest = "minute" | "second";
+/** "all" = ticks + 1..12 labels, "numbers" = labels only, "none" = ticks only. */
+export type ClockNumbers = "all" | "numbers" | "none";
+/**
+ * Inner dial layout:
+ *   - "minute" : inner ring picks minutes (outer picks hours)
+ *   - "second" : inner ring picks seconds (stopwatch)
+ *   - "stopwatch": small 30-minute counter dial at the bottom centre, the way
+ *                  a stopwatch carries its chronograph register; the outer
+ *                  dial picks seconds 0-59.
+ */
+export type ClockNest = "minute" | "second" | "stopwatch";
 
 export interface ClockValue {
   hour: number;
@@ -60,7 +71,8 @@ export interface ClockProps {
   activeView?: ClockView;
   /** Fired when a unit tab is picked (only shown with more than one unit). */
   onActiveViewChange?: (view: ClockView) => void;
-  /** Draw 1..12 labels round the dial, or ticks only. Default "all". */
+  /** Face marks: "all" (ticks + numbers), "numbers" (numbers only), "none"
+   *  (ticks only). Default "all". */
   numbers?: ClockNumbers;
   /** Render an inner dial for stopwatch-style nesting. */
   nest?: ClockNest;
@@ -262,14 +274,22 @@ export function Clock({
   };
 
   // The nested unit edited by the inner ring, and the unit the outer dial edits.
-  const innerUnit: ClockView | null = nest ?? null;
+  const innerUnit: ClockNest | null = nest ?? null;
+  // The unit the inner ring edits (stopwatch's register lives on `minute`).
+  const innerEditUnit: ClockView | null =
+    innerUnit === "stopwatch" ? "minute" : innerUnit;
   const outerUnit: ClockView =
     nest === "minute" ? "hour"
+    : nest === "stopwatch" ? (activeView === "second" ? "second" : "hour")
     : nest === "second" && activeView === "second" ? "hour"
     : activeView;
 
   const radius = size / 2;
   const innerRadius = radius * INNER_RATIO;
+  // Stopwatch uses a small counter sub-dial instead of the concentric ring.
+  const subRadius = radius * 0.3;
+  const subX = radius;              // centred horizontally
+  const subY = radius + radius * 0.5; // half-way down the lower half
 
   const pick = useCallback((e: { clientX: number; clientY: number }, level: "outer" | "inner") => {
     const el = dialRef.current;
@@ -278,13 +298,27 @@ export function Clock({
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-    const isInner = !!innerUnit && level === "inner" && dist <= innerRadius;
     const angle = angleAt(cx, cy, e.clientX, e.clientY);
+
+    // Stopwatch register: a 0-30 minute counter sub-dial below centre. Clicks
+    // inside it drive `minute` (0-30) instead of the main dial.
+    if (innerUnit === "stopwatch") {
+      const subDist = Math.hypot(e.clientX - (r.left + subX), e.clientY - (r.top + subY));
+      if (subDist <= subRadius) {
+        setRing("inner");
+        const subAngle = angleAt(r.left + subX, r.top + subY, e.clientX, e.clientY);
+        // The 30-minute register sweeps a full turn in 30 minutes.
+        update({ minute: Math.round(subAngle / 12) * 1 % 30 });
+        return;
+      }
+    }
+
+    const isInner = !!innerUnit && innerUnit !== "stopwatch" && level === "inner" && dist <= innerRadius;
     setRing(isInner ? "inner" : "outer");
 
     if (isInner) {
       const v = Math.round(angle / TICK) % 60;
-      update(innerUnit === "minute" ? { minute: v } : { second: v });
+      update(innerEditUnit === "minute" ? { minute: v } : { second: v });
       return;
     }
     if (outerUnit === "hour") {
@@ -296,7 +330,7 @@ export function Clock({
     } else {
       update({ second: Math.round(angle / TICK) % 60 });
     }
-  }, [innerUnit, innerRadius, outerUnit, current.hour]);
+  }, [innerUnit, innerRadius, outerUnit, current.hour, subX, subY, subRadius]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly) return;
@@ -317,10 +351,10 @@ export function Clock({
   const hourDeg = ((time.hour % 12) + time.minute / 60) * 30;
   const minuteDeg = (time.minute + (time.second ?? 0) / 60) * TICK;
   const secondDeg = (time.second ?? 0) * TICK;
-  const showSecond = views.includes("second") || readOnly || nest === "second" || time.second !== undefined;
+  const showSecond = views.includes("second") || readOnly || nest === "second" || nest === "stopwatch" || time.second !== undefined;
 
   const handColor = (unit: ClockView) =>
-    !readOnly && unit === (ring === "inner" ? innerUnit : outerUnit) ? accent : breeze.color.text;
+    !readOnly && unit === (ring === "inner" ? innerEditUnit : outerUnit) ? accent : breeze.color.text;
   const activeInner = !readOnly && ring === "inner";
 
   return (
@@ -333,20 +367,20 @@ export function Clock({
         onPointerMove={onPointerMove}
         tabIndex={readOnly ? -1 : 0}
         role={readOnly ? "img" : "slider"}
-        aria-label={readOnly ? "Clock" : LABEL[ring === "inner" && innerUnit ? innerUnit : outerUnit]}
+        aria-label={readOnly ? "Clock" : LABEL[ring === "inner" && innerEditUnit ? innerEditUnit : outerUnit]}
         aria-valuemin={0}
         aria-valuemax={outerUnit === "hour" ? 23 : 59}
         aria-valuenow={outerUnit === "hour" ? time.hour : outerUnit === "minute" ? time.minute : Math.round(time.second ?? 0)}
       >
         <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
-          {Array.from({ length: 60 }, (_, i) => (
+          {numbers !== "numbers" && Array.from({ length: 60 }, (_, i) => (
             <span
               key={i}
               className={[styles.tick, i % 5 === 0 && styles.tickMajor].filter(Boolean).join(" ")}
               style={{ transform: `rotate(${i * TICK}deg)` }}
             />
           ))}
-          {numbers === "all" &&
+          {numbers !== "none" &&
             Array.from({ length: 12 }, (_, i) => {
               const n = i + 1;
               const p = polar(radius - 30, n * 30);
@@ -362,7 +396,7 @@ export function Clock({
         <Hand deg={minuteDeg} len={radius * 0.74} width={3} color={handColor("minute")} />
         {showSecond && <Hand deg={secondDeg} len={radius * 0.86} width={1.5} color={handColor("second")} />}
 
-        {innerUnit && (
+        {innerUnit && innerUnit !== "stopwatch" && (
           <div
             className={[styles.innerRing, activeInner && styles.innerRingActive].filter(Boolean).join(" ")}
             style={{
@@ -397,6 +431,79 @@ export function Clock({
                 }}
               />
             </div>
+          </div>
+        )}
+
+        {innerUnit === "stopwatch" && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: subX - subRadius,
+              top: subY - subRadius,
+              width: subRadius * 2,
+              height: subRadius * 2,
+              borderRadius: breeze.radius.full,
+              border: `1px solid ${activeInner ? breeze.color.brandStroke : breeze.color.stroke}`,
+              backgroundColor: activeInner ? breeze.color.brandSoft : breeze.color.surface2,
+              transitionProperty: "background-color, border-color",
+              transitionDuration: breeze.duration.fast,
+            }}
+          >
+            {/* 2.5-minute graduations (12 minor ticks around the 30-min dial) */}
+            {Array.from({ length: 12 }, (_, i) => (
+              <span
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "3px",
+                  width: 1,
+                  height: 4,
+                  marginLeft: -0.5,
+                  backgroundColor: breeze.color.strokeStrong,
+                  transformOrigin: `50% ${subRadius - 3}px`,
+                  transform: `rotate(${i * 30}deg)`,
+                }}
+              />
+            ))}
+            {/* Register hand: one full turn per 30 minutes. */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                transitionProperty: "transform",
+                transitionDuration: breeze.duration.normal,
+                transitionTimingFunction: breeze.ease.out,
+                transform: `rotate(${((time.minute % 30) + (time.second ?? 0) / 60) * 12}deg)`,
+              }}
+            >
+              <span
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  bottom: "50%",
+                  width: 2,
+                  height: subRadius * 0.82,
+                  marginLeft: -1,
+                  borderRadius: breeze.radius.full,
+                  backgroundColor: accent,
+                }}
+              />
+            </div>
+            <span
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                width: 5,
+                height: 5,
+                marginLeft: -2.5,
+                marginTop: -2.5,
+                borderRadius: breeze.radius.full,
+                backgroundColor: accent,
+              }}
+            />
           </div>
         )}
 
