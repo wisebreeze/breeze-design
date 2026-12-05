@@ -71,7 +71,7 @@ export interface BottomBarProps {
    *   - "solid": opaque surface
    */
   variant?: BottomBarVariant;
-  /** Bar height in px. Default 56. */
+  /** Bar height in px. Default 64. */
   height?: number;
   /** Show a 1px top border. Default true. */
   showTopBorder?: boolean;
@@ -186,7 +186,7 @@ export function BottomBar({
   defaultValue,
   onChange,
   variant = "blur",
-  height = 56,
+  height = 64,
   showTopBorder = true,
   className,
   style,
