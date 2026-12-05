@@ -29,6 +29,7 @@ import Divider from "./demos/components/Divider";
 import Dropdown from "./demos/components/Dropdown";
 import Fab from "./demos/components/Fab";
 import SpaceDemo from "./demos/components/Space";
+import LayoutDemo from "./demos/components/Layout";
 import MasonryDemo from "./demos/components/Masonry";
 import NavigationDemo from "./demos/components/Navigation";
 import RatingDisplayDemo from "./demos/components/RatingDisplay";
@@ -131,6 +132,7 @@ const demos: DemoEntry[] = [
   { path: "/input-number", title: "InputNumber", icon: "🔢" },
   { path: "/link", title: "Link", icon: "🔗" },
   { path: "/list", title: "List", icon: "📋" },
+  { path: "/layout", title: "Layout", icon: "🖼️" },
   { path: "/masonry", title: "Masonry", icon: "🧱" },
   { path: "/mentions", title: "Mentions", icon: "💬" },
   { path: "/navigation", title: "Navigation", icon: "🧭" },
@@ -298,6 +300,7 @@ export default function App() {
           <Route path="/list" element={<ListDemo />} />
           <Route path="/snackbar" element={<SnackbarDemo />} />
           <Route path="/space" element={<SpaceDemo />} />
+          <Route path="/layout" element={<LayoutDemo />} />
           <Route path="/masonry" element={<MasonryDemo />} />
           <Route path="/navigation" element={<NavigationDemo />} />
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
