@@ -156,8 +156,6 @@ export type {
 export { Calendar } from "./Calendar";
 export type { CalendarPickerType, CalendarLayout, CalendarCellInfo, CalendarPanelProps } from "./CalendarPanel";
 export { CalendarPanel, isSameDate, isDateDisabled } from "./CalendarPanel";
-export type { LunarDate } from "./utils/lunarUtils";
-export { solarToLunar, lunarLabel } from "./utils/lunarUtils";
 export { BreezeDate, breezeDate } from "./utils/dateUtils";
 export type { BreezeDateUnit } from "./utils/dateUtils";
 export type { TimePickerSize, TimePickerAppearance, TimePickerStatus, TimePickerPreset, DisabledTimeOptions, TimePickerProps, TimeRangePickerProps } from "./TimePicker";

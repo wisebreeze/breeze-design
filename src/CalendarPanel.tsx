@@ -16,7 +16,6 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
 import { BreezeDate, breezeDate } from "./utils/dateUtils";
-import { lunarLabel } from "./utils/lunarUtils";
 import { ChevronLeftRegular, ChevronRightRegular } from "./icons";
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -306,16 +305,6 @@ const useStyles = makeStyles({
     maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",
     whiteSpace: "nowrap", paddingInline: "2px",
   },
-  // Lunar date under the day number. Inherits the cell's color so range
-  // endpoints (on-brand) and disabled days stay legible without extra rules.
-  cellLunar: {
-    fontSize: "10px", lineHeight: "1.2", color: breeze.color.text3,
-    maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis",
-    whiteSpace: "nowrap", paddingInline: "2px", flexShrink: 0,
-  },
-  // One extra line of content needs a taller cell, otherwise the row clips.
-  cellFullLunar: { minHeight: "60px" },
-
   // ── Month / Quarter / Year grid ─────────────────────────────────────
   monthGrid: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4px" },
   monthGridFull: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" },
@@ -357,10 +346,8 @@ export interface CalendarPanelProps {
   selectingRange: boolean;
   /** Grid density. "compact" is the picker panel, "full" the page calendar. */
   layout?: CalendarLayout;
-  /** Extra content per day cell (full layout mostly). */
+  /** Extra content per day cell (full layout mostly). Bring your own data. */
   cellRender?: (date: BreezeDate, info: CalendarCellInfo) => ReactNode;
-  /** Render the lunar (农历) day under the number. Full layout only. */
-  showLunar?: boolean;
   /** Renders a "Today" shortcut in the header when provided. */
   onToday?: () => void;
   /** Fired when the grid drills between date / month / year views. */
@@ -370,7 +357,7 @@ export interface CalendarPanelProps {
 export function CalendarPanel({
   picker, viewDate, onViewDateChange, selected, hoveredDate, onHover,
   onSelect, disabledDate, minDate, maxDate, rangeMode, rangeStart, rangeEnd,
-  selectingRange, layout = "compact", cellRender, showLunar, onToday, onPanelModeChange,
+  selectingRange, layout = "compact", cellRender, onToday, onPanelModeChange,
 }: CalendarPanelProps) {
   const styles = useStyles();
   const full = layout === "full";
@@ -644,7 +631,6 @@ export function CalendarPanel({
                 key={d.format("YYYY-MM-DD")}
                 className={[
                   styles.cellFull,
-                  showLunar ? styles.cellFullLunar : undefined,
                   isOtherMonth ? styles.cellFullOtherMonth : undefined,
                   inRange ? styles.cellFullBand : undefined,
                   edgeStart ? styles.cellFullRangeStart : undefined,
@@ -665,15 +651,6 @@ export function CalendarPanel({
                 >
                   {d.date()}
                 </span>
-                {showLunar && (
-                  <div
-                    className={[styles.cellLunar, edgeStart || edgeEnd ? styles.cellExtraSolid : undefined]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    {lunarLabel(d.year(), d.month() + 1, d.date())}
-                  </div>
-                )}
                 {extra != null && (
                   <div
                     className={[styles.cellExtra, edgeStart || edgeEnd ? styles.cellExtraSolid : undefined]
