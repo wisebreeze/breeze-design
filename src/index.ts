@@ -26,6 +26,8 @@ export type { ButtonVariant, ButtonSize, ButtonIconPosition, ButtonProps, Button
 export { Button, ButtonGroup } from "./Button";
 export type { AppBarVariant, AppBarProps } from "./AppBar";
 export { AppBar } from "./AppBar";
+export type { ToolbarDisplayMode, ToolbarSize, ToolbarItem, ToolbarProps } from "./Toolbar";
+export { Toolbar } from "./Toolbar";
 export type { BottomBarItemMode, BottomBarItem, BottomBarVariant, BottomBarProps } from "./BottomBar";
 export { BottomBar } from "./BottomBar";
 export type { BottomSheetProps } from "./BottomSheet";
