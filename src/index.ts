@@ -190,6 +190,8 @@ export type { ListItem, ListGroup, ListDragInfo, ListProps } from "./List";
 export { List } from "./List";
 export type { SnackbarType, SnackbarPlacement, SnackbarOptions, SnackbarApi, SnackbarProviderProps } from "./Snackbar";
 export { SnackbarProvider, useSnackbar } from "./Snackbar";
+export type { ToastType, ToastPlacement, ToastOptions, ToastApi, ToastProviderProps } from "./Toast";
+export { ToastProvider, useToast } from "./Toast";
 export type { NotificationType, NotificationPlacement, NotificationAction, NotificationOptions, NotificationApi, NotificationProviderProps } from "./Notification";
 export { NotificationProvider, useNotification } from "./Notification";
 export type { DndDropZone, DndDragCandidate, DndActiveDrag, DndDropTarget, DndDropInfo, DndProviderProps } from "./DndProvider";

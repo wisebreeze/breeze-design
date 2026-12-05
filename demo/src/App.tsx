@@ -75,6 +75,7 @@ import Notification from "./demos/components/Notification";
 import Tree from "./demos/components/Tree";
 import ListDemo from "./demos/components/List";
 import SnackbarDemo from "./demos/components/Snackbar";
+import ToastDemo from "./demos/components/Toast";
 
 interface DemoEntry {
   path: string;
@@ -143,6 +144,7 @@ const demos: DemoEntry[] = [
   { path: "/text", title: "Text", icon: "✏️" },
   { path: "/time-picker", title: "TimePicker", icon: "🕐" },
   { path: "/timeline", title: "Timeline", icon: "⏱️" },
+  { path: "/toast", title: "Toast", icon: "🍞" },
   { path: "/tooltip", title: "Tooltip", icon: "💬" },
   { path: "/tour", title: "Tour", icon: "🧭" },
   { path: "/transfer", title: "Transfer", icon: "🔄" },
@@ -280,6 +282,7 @@ export default function App() {
           <Route path="/rating-display" element={<RatingDisplayDemo />} />
           <Route path="/swatch-picker" element={<SwatchPickerDemo />} />
           <Route path="/popconfirm" element={<PopconfirmDemo />} />
+          <Route path="/toast" element={<ToastDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
