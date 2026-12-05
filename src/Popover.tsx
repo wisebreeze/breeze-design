@@ -324,7 +324,11 @@ export function Popover({
 
   const triggerProps: Record<string, unknown> = {};
   if (action === "click") triggerProps.onClick = () => (open ? hide() : show());
-  else if (action === "contextMenu") triggerProps.onContextMenu = (e: React.MouseEvent) => { e.preventDefault(); open ? hide() : show(); };
+  else if (action === "contextMenu") triggerProps.onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (open) hide();
+    else show();
+  };
   else {
     triggerProps.onMouseEnter = () => { if (hoverTimer.current) window.clearTimeout(hoverTimer.current); show(); };
     triggerProps.onMouseLeave = () => { hoverTimer.current = window.setTimeout(hide, 80); };
