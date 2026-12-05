@@ -563,7 +563,7 @@ function renderBlocks(lines: string[]): ReactNode[] {
           }}
         >
           <div style={{ fontWeight: 600, color: alertMeta.color, marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
-            <span aria-hidden>{alertMeta.icon}</span>
+            <span aria-hidden style={{ display: "inline-flex", alignItems: "center", lineHeight: 0 }}>{alertMeta.icon}</span>
             {alertMeta.title}
           </div>
           <div>{renderBlocks(inner)}</div>
