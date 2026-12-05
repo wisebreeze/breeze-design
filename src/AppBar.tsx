@@ -9,13 +9,11 @@
  *   - "blur" (default): translucent surface + backdrop-filter blur. The
  *     content behind the bar shows through, frosted. Works best when the
  *     bar is sticky/fixed over scrolling content.
- *   - "gradient": progressive (gradient) blur — two stacked backdrop-filter
- *     layers. A base layer provides a uniform weak blur across the whole
- *     bar; a boost layer with a stronger blur is masked by a linear
- *     gradient so it fades in from top to bottom. The result is a true
- *     blur-strength gradient (weak at the top edge, strong at the bottom)
- *     that mimics the iOS 26 "liquid glass" progressive blur. No opaque
- *     fill — the bar relies purely on the frosted blur.
+ *   - "gradient": gradient blur — a single backdrop-filter layer whose
+ *     mask fades from opaque (top) to transparent (bottom). Where the
+ *     mask is opaque the full blur shows; where transparent the raw
+ *     content shows through; in between the two blend, producing a
+ *     visible blur-strength gradient. No opaque fill.
  *   - "solid": opaque surface, no blur. Use when the bar sits above a
  *     busy background and blur would be distracting.
  *
@@ -52,9 +50,9 @@ export interface AppBarProps {
   /**
    * Background mode.
    *   - "blur": translucent + backdrop-filter (default)
-   *   - "gradient": progressive blur — two stacked backdrop-filter layers
-   *     with a mask gradient so blur strength fades from weak (top) to
-   *     strong (bottom). No opaque fill.
+   *   - "gradient": gradient blur — backdrop-filter with a mask that
+   *     fades from opaque (top) to transparent (bottom), so blur
+   *     strength gradients from full to none. No opaque fill.
    *   - "solid": opaque surface
    */
   variant?: AppBarVariant;
@@ -100,37 +98,17 @@ const useStyles = makeStyles({
   },
 
   // ── Variant: gradient ─────────────────────────────────────────────
-  // Progressive blur via two stacked backdrop-filter layers. The header
-  // itself is transparent and creates a stacking context (isolation) so
-  // the two absolute-positioned blur layers sit behind the slots.
+  // Gradient blur: a single backdrop-filter layer masked by a linear
+  // gradient. Where the mask is opaque the full blur shows; where
+  // transparent the raw content shows through; in between they blend,
+  // producing a visible blur-strength gradient from top (full blur) to
+  // bottom (clear). No opaque fill.
   gradient: {
     backgroundColor: "transparent",
-    isolation: "isolate",
-  },
-
-  // Base layer: uniform weak blur + light tint across the whole bar.
-  gradientBase: {
-    position: "absolute",
-    inset: "0",
-    zIndex: "0",
-    backgroundColor: "color-mix(in srgb, var(--breeze-surface) 40%, transparent)",
-    backdropFilter: "blur(12px) saturate(160%)",
-    WebkitBackdropFilter: "blur(12px) saturate(160%)",
-  },
-
-  // Boost layer: stronger blur, masked so it fades in from top (transparent)
-  // to bottom (opaque). Where the mask is opaque, the boost layer stacks
-  // on top of the base layer — the viewer perceives a stronger blur. Where
-  // the mask is transparent, only the base layer's weak blur shows. This
-  // produces a true blur-strength gradient.
-  gradientBoost: {
-    position: "absolute",
-    inset: "0",
-    zIndex: "0",
-    backdropFilter: "blur(28px) saturate(180%)",
-    WebkitBackdropFilter: "blur(28px) saturate(180%)",
-    WebkitMaskImage: "linear-gradient(to bottom, transparent, #000)",
-    maskImage: "linear-gradient(to bottom, transparent, #000)",
+    backdropFilter: "blur(20px) saturate(180%)",
+    WebkitBackdropFilter: "blur(20px) saturate(180%)",
+    WebkitMaskImage: "linear-gradient(to bottom, #000 0%, transparent 100%)",
+    maskImage: "linear-gradient(to bottom, #000 0%, transparent 100%)",
   },
 
   // ── Variant: solid ─────────────────────────────────────────────────
@@ -146,11 +124,7 @@ const useStyles = makeStyles({
   },
 
   // ── Slots ──────────────────────────────────────────────────────────
-  // position: relative + zIndex: 1 lifts the slots above the gradient
-  // variant's absolute-positioned blur layers.
   left: {
-    position: "relative",
-    zIndex: "1",
     display: "flex",
     alignItems: "center",
     gap: "8px",
@@ -159,8 +133,6 @@ const useStyles = makeStyles({
   },
 
   center: {
-    position: "relative",
-    zIndex: "1",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -169,8 +141,6 @@ const useStyles = makeStyles({
   },
 
   right: {
-    position: "relative",
-    zIndex: "1",
     display: "flex",
     alignItems: "center",
     gap: "8px",
@@ -215,12 +185,6 @@ export function AppBar({
       style={{ height: `${height}px`, paddingInline: `${paddingX}px`, ...style }}
       role="banner"
     >
-      {variant === "gradient" && (
-        <>
-          <div className={styles.gradientBase} aria-hidden />
-          <div className={styles.gradientBoost} aria-hidden />
-        </>
-      )}
       {left != null && <div className={styles.left}>{left}</div>}
       {center != null && <div className={styles.center}>{center}</div>}
       {right != null && <div className={styles.right}>{right}</div>}
