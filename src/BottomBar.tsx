@@ -139,11 +139,8 @@ const useStyles = makeStyles({
 
   itemSelected: {
     color: breeze.color.brand,
-    backgroundColor: breeze.color.brandSoft,
-    borderRadius: breeze.radius.lg,
     ":hover": {
       color: breeze.color.brand,
-      backgroundColor: breeze.color.brandSoft,
     },
   },
 
@@ -162,11 +159,14 @@ const useStyles = makeStyles({
     justifyContent: "center",
     fontSize: "22px",
     lineHeight: "1",
-    transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
+    padding: "4px 12px",
+    borderRadius: breeze.radius.lg,
+    transition: `transform ${breeze.duration.normal} ${breeze.ease.out}, background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
   },
 
-  // Selected icon gets a subtle lift in icon-label mode.
+  // Selected icon gets a brand-soft pill background + subtle lift.
   iconWrapActive: {
+    backgroundColor: breeze.color.brandSoft,
     transform: "translateY(-1px)",
   },
 
@@ -178,6 +178,14 @@ const useStyles = makeStyles({
     overflow: "hidden",
     textOverflow: "ellipsis",
     maxWidth: "100%",
+    padding: "2px 8px",
+    borderRadius: breeze.radius.md,
+    transition: `background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
+  },
+
+  // Selected label pill — used in "label" mode where there is no icon.
+  labelPill: {
+    backgroundColor: breeze.color.brandSoft,
   },
 });
 
@@ -264,16 +272,21 @@ export function BottomBar({
               <span
                 className={[
                   styles.iconWrap,
-                  isSelected && (mode === "icon-label" || mode === "icon-label-always")
-                    ? styles.iconWrapActive
-                    : "",
+                  isSelected ? styles.iconWrapActive : "",
                 ].filter(Boolean).join(" ")}
               >
                 {item.icon}
               </span>
             )}
             {showLabel && item.label != null && (
-              <span className={styles.label}>{item.label}</span>
+              <span
+                className={[
+                  styles.label,
+                  isSelected && mode === "label" ? styles.labelPill : "",
+                ].filter(Boolean).join(" ")}
+              >
+                {item.label}
+              </span>
             )}
           </button>
         );
