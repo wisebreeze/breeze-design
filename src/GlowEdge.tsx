@@ -74,11 +74,13 @@ const useStyles = makeStyles({
     display: "inline-block",
   },
   // Clip layer: holds the beams, clips to the rounded rect.
+  // zIndex 2 so beams render above the content layer (zIndex 1).
   clip: {
     position: "absolute",
     inset: "0",
     overflow: "hidden",
     pointerEvents: "none",
+    zIndex: "2",
   },
   content: {
     position: "relative",
