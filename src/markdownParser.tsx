@@ -193,6 +193,25 @@ function renderInline(text: string): ReactNode[] {
     }
 
     if (ch === "[") {
+      // Footnote reference: [^id]
+      const fnMatch = FOOTNOTE_REF_RE.exec(text.slice(index));
+      if (fnMatch) {
+        flush();
+        const id = fnMatch[1];
+        nodes.push(
+          <a
+            key={nextKey("fnref")}
+            href={`#fn-${id}`}
+            id={`fnref-${id}`}
+            className="breeze-fn-ref"
+            style={{ fontSize: "0.75em", verticalAlign: "super", textDecoration: "none" }}
+          >
+            [{id}]
+          </a>,
+        );
+        index += fnMatch[0].length;
+        continue;
+      }
       const match = /^\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/.exec(text.slice(index));
       if (match) {
         flush();
@@ -246,6 +265,35 @@ function renderInline(text: string): ReactNode[] {
 
   flush();
   return nodes;
+}
+
+// ── Footnotes ────────────────────────────────────────────────────────
+
+// Footnote definition: `[^id]: text...` (possibly multi-line continuation
+// indented by 2+ spaces, but we keep it simple — single line).
+const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:\s*(.*)$/;
+// Footnote reference inline: `[^id]`.
+const FOOTNOTE_REF_RE = /^\[\^([^\]]+)\]/;
+
+interface FootnoteDef {
+  id: string;
+  text: string;
+}
+
+/** Scan lines, extract footnote definitions, return the remaining lines
+ *  and a map of id → definition text. */
+function extractFootnotes(lines: string[]): { lines: string[]; defs: Map<string, string> } {
+  const defs = new Map<string, string>();
+  const rest: string[] = [];
+  for (const line of lines) {
+    const m = FOOTNOTE_DEF_RE.exec(line);
+    if (m) {
+      defs.set(m[1], m[2]);
+    } else {
+      rest.push(line);
+    }
+  }
+  return { lines: rest, defs };
 }
 
 // ── Blocks ────────────────────────────────────────────────────────────
@@ -459,6 +507,37 @@ function renderBlocks(lines: string[]): ReactNode[] {
 
 /** Render a Markdown string to React nodes. */
 export function renderMarkdown(source: string): ReactNode {
-  const lines = source.replace(/\r\n?/g, "\n").split("\n");
-  return <>{renderBlocks(lines)}</>;
+  const rawLines = source.replace(/\r\n?/g, "\n").split("\n");
+  const { lines, defs } = extractFootnotes(rawLines);
+  const blocks = renderBlocks(lines);
+
+  // Append a footnotes section when definitions exist.
+  if (defs.size > 0) {
+    const items: ReactNode[] = [];
+    let i = 0;
+    for (const [id, text] of defs) {
+      i += 1;
+      items.push(
+        <li key={`fn-${id}`} id={`fn-${id}`} style={{ marginBottom: "4px" }}>
+          {renderInline(text)}{" "}
+          <a
+            href={`#fnref-${id}`}
+            style={{ textDecoration: "none", fontSize: "0.85em" }}
+            aria-label={`Back to reference ${id}`}
+          >
+            ↩
+          </a>
+        </li>,
+      );
+    }
+    blocks.push(
+      <section key="footnotes" style={{ marginTop: "2em", borderTop: "1px solid var(--breeze-stroke)", paddingTop: "1em" }}>
+        <ol style={{ paddingLeft: "1.5em", margin: 0, fontSize: "0.85em", color: "var(--breeze-text-2)" }}>
+          {items}
+        </ol>
+      </section>,
+    );
+  }
+
+  return <>{blocks}</>;
 }

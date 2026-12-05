@@ -34,6 +34,7 @@ import { Markdown } from "./Markdown";
 import { LinkRegular, ImageRegular, TableRegular } from "./icons";
 import { Dropdown } from "./Dropdown";
 import type { MenuItem } from "./Menu";
+import { Tooltip } from "./Tooltip";
 
 export type MarkdownViewMode = "edit" | "split" | "preview";
 
@@ -49,7 +50,8 @@ export type MarkdownTool =
   | "link"
   | "image"
   | "table"
-  | "hr";
+  | "hr"
+  | "footnote";
 
 export interface MarkdownEditorProps {
   /** Controlled Markdown source. */
@@ -101,6 +103,7 @@ const TOOL_META: Record<MarkdownTool, { label: string; glyph: ReactNode }> = {
   image: { label: "Image", glyph: <ImageRegular fontSize={16} /> },
   table: { label: "Table", glyph: <TableRegular fontSize={16} /> },
   hr: { label: "Divider", glyph: "—" },
+  footnote: { label: "Footnote", glyph: <span style={{ fontSize: "0.8em", verticalAlign: "super" }}>[^]</span> },
 };
 
 const ALL_TOOLS = Object.keys(TOOL_META) as MarkdownTool[];
@@ -389,6 +392,30 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
         case "hr":
           insertBlock("---");
           break;
+        case "footnote": {
+          // Insert a footnote reference [^n] at the caret and append a
+          // matching definition at the end of the document. n is the next
+          // unused footnote number.
+          const area = textareaRef.current;
+          if (!area) break;
+          const existing = draft.match(/\[\^(\d+)\]/g) ?? [];
+          const maxN = existing.reduce((m, s) => Math.max(m, parseInt(s.slice(2, -1), 10)), 0);
+          const n = maxN + 1;
+          const start = area.selectionStart;
+          const end = area.selectionEnd;
+          const ref = `[^${n}]`;
+          const before = draft.slice(0, start);
+          const after = draft.slice(end);
+          const needsNewline = before.length > 0 && !before.endsWith("\n");
+          const body = before + (needsNewline ? "" : "") + ref + after;
+          const defLead = body.length > 0 && !body.endsWith("\n") ? "\n\n" : "";
+          const next = body + defLead + `[^${n}]: footnote text`;
+          commit(next);
+          // Select the placeholder "footnote text" at the end.
+          const defTextStart = next.length - "footnote text".length;
+          restoreSelection(defTextStart, next.length);
+          break;
+        }
       }
     };
 
@@ -449,30 +476,31 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
                   onClick: () => prefixLines("heading", level),
                 }));
                 return (
-                  <Dropdown
-                    key="heading"
-                    items={headingItems}
-                    variant="text"
-                    size="sm"
-                    iconOnly
-                    icon={<span style={{ color: breeze.color.text2 }}>H</span>}
-                  />
+                  <Tooltip key="heading" content="Heading" placement="bottom">
+                    <Dropdown
+                      items={headingItems}
+                      variant="text"
+                      size="sm"
+                      iconOnly
+                      icon={<span style={{ color: breeze.color.text2 }}>H</span>}
+                    />
+                  </Tooltip>
                 );
               }
               return (
-                <Button
-                  key={tool}
-                  variant="text"
-                  size="sm"
-                  // Inline so Button's size class cannot win the padding
-                  // declaration through atomic-class order.
-                  style={{ minWidth: "30px", paddingInline: "6px", color: breeze.color.text2 }}
-                  aria-label={TOOL_META[tool].label}
-                  title={TOOL_META[tool].label}
-                  onClick={() => runTool(tool)}
-                >
-                  {TOOL_META[tool].glyph}
-                </Button>
+                <Tooltip key={tool} content={TOOL_META[tool].label} placement="bottom">
+                  <Button
+                    variant="text"
+                    size="sm"
+                    // Inline so Button's size class cannot win the padding
+                    // declaration through atomic-class order.
+                    style={{ minWidth: "30px", paddingInline: "6px", color: breeze.color.text2 }}
+                    aria-label={TOOL_META[tool].label}
+                    onClick={() => runTool(tool)}
+                  >
+                    {TOOL_META[tool].glyph}
+                  </Button>
+                </Tooltip>
               );
             })}
           </div>
