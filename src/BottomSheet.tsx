@@ -284,7 +284,12 @@ export function BottomSheet({
     if (dragY > DRAG_THRESHOLD) {
       close();
     } else {
-      setDragY(0);
+      // Snap back to the resting position from the current drag offset.
+      // Keep dragY as-is for one frame so the transition from
+      // translateY(dragY) → translateY(0) is visible, then clear it.
+      requestAnimationFrame(() => {
+        setDragY(0);
+      });
     }
   };
 
