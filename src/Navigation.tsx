@@ -87,7 +87,6 @@ const useStyles = makeStyles({
     flexDirection: "column",
     height: "100%",
     backgroundColor: breeze.color.surface,
-    borderRight: `1px solid ${breeze.color.stroke}`,
     userSelect: "none",
     overflow: "hidden",
     transitionProperty: "width",
