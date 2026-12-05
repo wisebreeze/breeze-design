@@ -153,21 +153,26 @@ const useStyles = makeStyles({
   },
 
   // Icon sizing container — keeps icons centred regardless of label.
+  // Horizontal padding is larger than vertical so the pill is wider than
+  // tall. scaleX animates from 0 → 1 on selection (and 1 → 0 on deselect)
+  // so the pill grows from the horizontal centre outward.
   iconWrap: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     fontSize: "22px",
     lineHeight: "1",
-    padding: "4px 12px",
+    padding: "4px 16px",
     borderRadius: breeze.radius.lg,
+    transformOrigin: "center",
+    transform: "scaleX(0)",
     transition: `transform ${breeze.duration.normal} ${breeze.ease.out}, background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
   },
 
-  // Selected icon gets a brand-soft pill background + subtle lift.
+  // Selected icon: pill expands from centre + subtle lift.
   iconWrapActive: {
     backgroundColor: breeze.color.brandSoft,
-    transform: "translateY(-1px)",
+    transform: "scaleX(1) translateY(-1px)",
   },
 
   label: {
@@ -178,14 +183,17 @@ const useStyles = makeStyles({
     overflow: "hidden",
     textOverflow: "ellipsis",
     maxWidth: "100%",
-    padding: "2px 8px",
+    padding: "2px 12px",
     borderRadius: breeze.radius.md,
-    transition: `background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
+    transformOrigin: "center",
+    transform: "scaleX(0)",
+    transition: `transform ${breeze.duration.normal} ${breeze.ease.out}, background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
   },
 
   // Selected label pill — used in "label" mode where there is no icon.
   labelPill: {
     backgroundColor: breeze.color.brandSoft,
+    transform: "scaleX(1)",
   },
 });
 
