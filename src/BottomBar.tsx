@@ -153,9 +153,8 @@ const useStyles = makeStyles({
   },
 
   // Icon sizing container — keeps icons centred regardless of label.
-  // Horizontal padding is larger than vertical so the pill is wider than
-  // tall. scaleX animates from 0 → 1 on selection (and 1 → 0 on deselect)
-  // so the pill grows from the horizontal centre outward.
+  // The pill is a ::before pseudo-element so the icon itself is never
+  // transformed; only the background layer scales from centre outward.
   iconWrap: {
     display: "flex",
     alignItems: "center",
@@ -164,15 +163,26 @@ const useStyles = makeStyles({
     lineHeight: "1",
     padding: "4px 16px",
     borderRadius: breeze.radius.lg,
-    transformOrigin: "center",
-    transform: "scaleX(0)",
-    transition: `transform ${breeze.duration.normal} ${breeze.ease.out}, background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
+    position: "relative",
+    "::before": {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      borderRadius: "inherit",
+      backgroundColor: breeze.color.brandSoft,
+      transform: "scaleX(0)",
+      transformOrigin: "center",
+      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
+      zIndex: "-1",
+    },
   },
 
-  // Selected icon: pill expands from centre + subtle lift.
+  // Selected icon: pill ::before expands from centre + subtle lift.
   iconWrapActive: {
-    backgroundColor: breeze.color.brandSoft,
-    transform: "scaleX(1) translateY(-1px)",
+    transform: "translateY(-1px)",
+    "::before": {
+      transform: "scaleX(1)",
+    },
   },
 
   label: {
@@ -185,15 +195,25 @@ const useStyles = makeStyles({
     maxWidth: "100%",
     padding: "2px 12px",
     borderRadius: breeze.radius.md,
-    transformOrigin: "center",
-    transform: "scaleX(0)",
-    transition: `transform ${breeze.duration.normal} ${breeze.ease.out}, background-color ${breeze.duration.fast} ${breeze.ease.standard}`,
+    position: "relative",
+    "::before": {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      borderRadius: "inherit",
+      backgroundColor: breeze.color.brandSoft,
+      transform: "scaleX(0)",
+      transformOrigin: "center",
+      transition: `transform ${breeze.duration.normal} ${breeze.ease.out}`,
+      zIndex: "-1",
+    },
   },
 
   // Selected label pill — used in "label" mode where there is no icon.
   labelPill: {
-    backgroundColor: breeze.color.brandSoft,
-    transform: "scaleX(1)",
+    "::before": {
+      transform: "scaleX(1)",
+    },
   },
 });
 
