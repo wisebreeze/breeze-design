@@ -227,10 +227,17 @@ export function BottomSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // ── Open / close lifecycle ──
-  const close = useCallback(() => {
+  // `dragClose` marks a close triggered by dragging past the threshold;
+  // the sheet should slide down from the current drag offset rather than
+  // replay the CSS close animation from translateY(0).
+  const [dragClose, setDragClose] = useState(false);
+
+  const close = useCallback((fromDrag = false) => {
+    if (fromDrag) setDragClose(true);
     setClosing(true);
     window.setTimeout(() => {
       setClosing(false);
+      setDragClose(false);
       setDragY(0);
       onOpenChange(false);
     }, ANIM_MS);
@@ -282,7 +289,7 @@ export function BottomSheet({
     if (!isDragging) return;
     setIsDragging(false);
     if (dragY > DRAG_THRESHOLD) {
-      close();
+      close(true);
     } else {
       // Snap back to the resting position from the current drag offset.
       // Keep dragY as-is for one frame so the transition from
@@ -302,7 +309,7 @@ export function BottomSheet({
 
   const sheetClasses = [
     styles.sheet,
-    closing ? styles.sheetClosing : "",
+    closing && !dragClose ? styles.sheetClosing : "",
     className ?? "",
   ].filter(Boolean).join(" ");
 
@@ -313,11 +320,15 @@ export function BottomSheet({
   };
 
   // During drag, override the animation transform with the live offset.
-  if (isDragging || dragY > 0) {
+  if (isDragging || dragY > 0 || dragClose) {
     sheetStyle.animation = "none";
-    sheetStyle.transform = `translateY(${dragY}px)`;
     sheetStyle.opacity = 1;
-    sheetStyle.transition = isDragging ? "none" : `transform ${ANIM_MS}ms ${breeze.ease.out}`;
+    sheetStyle.transition = `transform ${ANIM_MS}ms ${breeze.ease.out}`;
+    // When drag-closing, animate from the current drag offset down to
+    // fully off-screen. Otherwise (dragging / snap-back) use the live offset.
+    sheetStyle.transform = dragClose
+      ? "translateY(100%)"
+      : `translateY(${dragY}px)`;
   }
 
   return createPortal(
@@ -355,7 +366,7 @@ export function BottomSheet({
               <button
                 type="button"
                 className={styles.closeBtn}
-                onClick={close}
+                onClick={() => close()}
                 aria-label="Close"
               >
                 <DismissRegular />
