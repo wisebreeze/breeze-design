@@ -94,10 +94,6 @@ const useStyles = makeStyles({
   disabled: {
     cursor: "not-allowed",
     opacity: "0.45",
-    ":hover": {
-      backgroundColor: breeze.color.surface,
-      color: breeze.color.text2,
-    },
   },
 
   closeBtn: {
