@@ -155,6 +155,8 @@ export function GlowEdge({
   const wrapPaths = useRef<(SVGPathElement | null)[]>([]);
   const mainGrads = useRef<(SVGLinearGradientElement | null)[]>([]);
   const wrapGrads = useRef<(SVGLinearGradientElement | null)[]>([]);
+  const mainStops = useRef<Array<Array<SVGStopElement | null>>>([]);
+  const wrapStops = useRef<Array<Array<SVGStopElement | null>>>([]);
   const gradientId = useRef(`breeze-glow-${++gradientSeq}`);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -196,6 +198,26 @@ export function GlowEdge({
       grad.setAttribute("y2", String(p1.y));
     };
 
+    // Colours are keyed to the beam's progress along its whole length, not
+    // to each dash segment. That way the segment either side of the path's
+    // seam gets the same colour and the highlight doesn't break at the
+    // top-left corner.
+    const paintStops = (
+      stops: Array<SVGStopElement | null>,
+      from: string,
+      to: string,
+      progress: number[],
+    ) => {
+      stops.forEach((stop, idx) => {
+        if (!stop) return;
+        const p = progress[idx];
+        const fromPart = Math.max(0, Math.min(100, 100 - ((p - 0.2) / 0.6) * 100));
+        const opacity = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
+        stop.setAttribute("stop-color", `color-mix(in srgb, ${from} ${fromPart}%, ${to})`);
+        stop.setAttribute("stop-opacity", String(Math.max(0, Math.min(1, opacity))));
+      });
+    };
+
     const tick = (now: number) => {
       geometry.forEach((g, i) => {
         const beam = beams[i];
@@ -224,6 +246,25 @@ export function GlowEdge({
 
         setGradient(mainGrads.current[i], main, head, mainEnd);
         if (wraps) setGradient(wrapGrads.current[i], wrap, 0, wrapEnd);
+
+        const mixRange = [0, 0.3, 0.7, 1];
+        if (wraps) {
+          const seamProgress = (mainEnd - head) / g.width;
+          paintStops(
+            mainStops.current[i] ?? [],
+            beam.from,
+            beam.to,
+            mixRange.map((m) => m * seamProgress),
+          );
+          paintStops(
+            wrapStops.current[i] ?? [],
+            beam.from,
+            beam.to,
+            mixRange.map((m) => seamProgress + m * (1 - seamProgress)),
+          );
+        } else {
+          paintStops(mainStops.current[i] ?? [], beam.from, beam.to, mixRange);
+        }
       });
       raf = requestAnimationFrame(tick);
     };
@@ -246,20 +287,30 @@ export function GlowEdge({
                   id={`${gradientId.current}-main-${i}`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor={beams[i].from} stopOpacity={0} />
-                  <stop offset="30%" stopColor={beams[i].from} stopOpacity={1} />
-                  <stop offset="70%" stopColor={beams[i].to} stopOpacity={1} />
-                  <stop offset="100%" stopColor={beams[i].to} stopOpacity={0} />
+                  {[0, 30, 70, 100].map((offset, s) => (
+                    <stop
+                      key={offset}
+                      ref={(el) => { (mainStops.current[i] ??= [])[s] = el; }}
+                      offset={`${offset}%`}
+                      stopColor={beams[i].from}
+                      stopOpacity={0}
+                    />
+                  ))}
                 </linearGradient>
                 <linearGradient
                   ref={(el) => { wrapGrads.current[i] = el; }}
                   id={`${gradientId.current}-wrap-${i}`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor={beams[i].from} stopOpacity={0} />
-                  <stop offset="30%" stopColor={beams[i].from} stopOpacity={1} />
-                  <stop offset="70%" stopColor={beams[i].to} stopOpacity={1} />
-                  <stop offset="100%" stopColor={beams[i].to} stopOpacity={0} />
+                  {[0, 30, 70, 100].map((offset, s) => (
+                    <stop
+                      key={offset}
+                      ref={(el) => { (wrapStops.current[i] ??= [])[s] = el; }}
+                      offset={`${offset}%`}
+                      stopColor={beams[i].from}
+                      stopOpacity={0}
+                    />
+                  ))}
                 </linearGradient>
               </g>
             ))}
