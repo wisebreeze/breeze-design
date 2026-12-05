@@ -1,110 +1,102 @@
 /**
- * BreezeGrid — CSS Grid layout with declarative columns / rows / areas.
+ * BreezeGrid — CSS grid layout container.
  *
- * A thin wrapper around `display: grid` that maps friendly props to the
- * underlying CSS grid properties. Supports:
- *   - columns / rows: number (equal tracks), string (track list), or
- *     array of track sizes.
- *   - gap / rowGap / columnGap: number (px), named space token, or string.
- *   - areas: grid-template-areas (array of row strings).
- *   - justifyItems / alignItems / justify / align (content).
- *   - autoFlow: row / column / dense.
+ * A thin wrapper around CSS grid with typed props for columns, rows, gaps,
+ * and alignment. Supports both explicit track counts (number) and custom
+ * track templates (string).
  *
- * Per-item placement is via the `GridItem` helper (column/row span,
- * start/end, area name).
+ * Props:
+ *   - columns: number of equal columns, or a custom grid-template-columns
+ *     string (e.g. "1fr 2fr 1fr" or "repeat(3, 1fr)"). Default 1.
+ *   - rows: number of equal rows, or a custom grid-template-rows string.
+ *   - gap: number (px) or named token — applies to both row and column gap.
+ *   - rowGap / columnGap: override individual axes.
+ *   - justifyItems / alignItems: grid-item alignment within cells.
+ *   - justifyContent / alignItems: grid-track alignment within container.
+ *   - autoFlow: row / column / dense / row-dense / column-dense.
+ *   - areas: grid-template-areas string array.
  *
  * Usage:
- *   <Grid columns={3} gap={12}>
- *     <div>A</div>
- *     <div>B</div>
- *     <div>C</div>
+ *   <Grid columns={3} gap={16}>
+ *     <Card />
+ *     <Card />
+ *     <Card />
  *   </Grid>
  *
- *   <Grid columns="1fr 2fr" rows="auto 1fr" gap="lg">
- *     <Grid.Item area="header"><Header/></Grid.Item>
- *     <Grid.Item area="sidebar"><Sidebar/></Grid.Item>
- *     <Grid.Item area="main"><Main/></Grid.Item>
+ *   <Grid columns="1fr 2fr" rows="auto 1fr" gap={{ row: 8, col: 12 }}>
+ *     <Header />
+ *     <Sidebar />
+ *     <Main />
  *   </Grid>
  */
 
 import { type CSSProperties, type ReactNode } from "react";
 import { breeze } from "./tokens";
 
-// ── Types ─────────────────────────────────────────────────────────────
+export type GridGap = number | "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
 
-export type GridTrack = number | string;
-export type GridTracks = GridTrack | GridTrack[];
-export type GridGap = number | "xs" | "sm" | "md" | "lg" | "xl" | "xxl" | string;
-export type GridAutoFlow = "row" | "column" | "row dense" | "column dense";
-export type GridContentAlign =
-  | "start"
-  | "end"
-  | "center"
-  | "between"
-  | "around"
-  | "evenly"
-  | "stretch";
 export type GridItemAlign =
   | "start"
-  | "end"
   | "center"
+  | "end"
   | "stretch"
   | "baseline";
+
+export type GridTrackAlign =
+  | "start"
+  | "center"
+  | "end"
+  | "stretch"
+  | "space-around"
+  | "space-between"
+  | "space-evenly";
+
+export type GridAutoFlow =
+  | "row"
+  | "column"
+  | "dense"
+  | "row-dense"
+  | "column-dense";
 
 export interface GridProps {
   children?: ReactNode;
   /**
-   * Grid columns. Number = that many equal tracks; string = literal
-   * track list (e.g. "1fr 2fr 1fr"); array = mixed track sizes.
+   * Column tracks. A number renders N equal columns (1fr each); a string
+   * is used verbatim as grid-template-columns. Default 1.
    */
-  columns?: GridTracks;
-  /** Grid rows. Same format as columns. */
-  rows?: GridTracks;
-  /** Shorthand for row + column gap. */
+  columns?: number | string;
+  /**
+   * Row tracks. A number renders N equal rows (1fr each); a string is
+   * used verbatim as grid-template-rows.
+   */
+  rows?: number | string;
+  /** Gap between all tracks. Number = px; named tokens use design tokens. */
   gap?: GridGap;
-  /** Row gap only. */
+  /** Row gap (overrides `gap` for rows). */
   rowGap?: GridGap;
-  /** Column gap only. */
+  /** Column gap (overrides `gap` for columns). */
   columnGap?: GridGap;
-  /** grid-template-areas — array of row strings. */
-  areas?: string[];
-  /** grid-auto-flow. Default undefined. */
-  autoFlow?: GridAutoFlow;
-  /** Distributes the grid tracks within the container (align-content). */
-  align?: GridContentAlign;
-  /** Distributes the grid tracks within the container (justify-content). */
-  justify?: GridContentAlign;
-  /** Aligns items within their cell (align-items). Default "stretch". */
-  alignItems?: GridItemAlign;
-  /** Justifies items within their cell (justify-items). Default "stretch". */
+  /** Inline alignment of items within their grid area. */
   justifyItems?: GridItemAlign;
+  /** Block alignment of items within their grid area. */
+  alignItems?: GridItemAlign;
+  /** Inline alignment of the grid tracks within the container. */
+  justifyContent?: GridTrackAlign;
+  /** Block alignment of the grid tracks within the container. */
+  alignContent?: GridTrackAlign;
+  /** Auto-placement flow. Default "row". */
+  autoFlow?: GridAutoFlow;
+  /** grid-template-areas, each string is one row. */
+  areas?: string[];
+  /** Auto-column track size (e.g. "200px", "1fr", "minmax(100px, 1fr)"). */
+  autoColumns?: string;
+  /** Auto-row track size. */
+  autoRows?: string;
   className?: string;
   style?: CSSProperties;
 }
 
-export interface GridItemProps {
-  children?: ReactNode;
-  /** Column start: number, line name, or "span N". */
-  columnStart?: number | string;
-  /** Column end: number, line name, or "span N". */
-  columnEnd?: number | string;
-  /** Row start. */
-  rowStart?: number | string;
-  /** Row end. */
-  rowEnd?: number | string;
-  /** Shorthand: column span count. */
-  columnSpan?: number;
-  /** Shorthand: row span count. */
-  rowSpan?: number;
-  /** Place by area name (grid-area). */
-  area?: string;
-  className?: string;
-  style?: CSSProperties;
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────
-
-const SPACE_MAP: Record<string, string> = {
+const GAP_MAP: Record<Exclude<GridGap, number>, string> = {
   xs: breeze.space.xs,
   sm: breeze.space.sm,
   md: breeze.space.md,
@@ -113,129 +105,92 @@ const SPACE_MAP: Record<string, string> = {
   xxl: breeze.space.xxl,
 };
 
-function resolveGap(gap: GridGap | undefined): string | undefined {
-  if (gap == null) return undefined;
-  if (typeof gap === "number") return `${gap}px`;
-  if (gap in SPACE_MAP) return SPACE_MAP[gap];
-  return gap;
-}
-
-function resolveTracks(tracks: GridTracks | undefined): string | undefined {
-  if (tracks == null) return undefined;
-  if (typeof tracks === "number") return `repeat(${tracks}, minmax(0, 1fr))`;
-  if (typeof tracks === "string") return tracks;
-  // Array: map each entry; numbers become "Nfr", strings pass through.
-  return tracks
-    .map((t) => (typeof t === "number" ? `${t}fr` : t))
-    .join(" ");
-}
-
-const CONTENT_ALIGN_MAP: Record<GridContentAlign, string> = {
-  start: "start",
-  end: "end",
-  center: "center",
-  between: "space-between",
-  around: "space-around",
-  evenly: "space-evenly",
-  stretch: "stretch",
-};
-
 const ITEM_ALIGN_MAP: Record<GridItemAlign, string> = {
   start: "start",
-  end: "end",
   center: "center",
+  end: "end",
   stretch: "stretch",
   baseline: "baseline",
 };
 
-// ── GridItem ──────────────────────────────────────────────────────────
+const TRACK_ALIGN_MAP: Record<GridTrackAlign, string> = {
+  start: "start",
+  center: "center",
+  end: "end",
+  stretch: "stretch",
+  "space-around": "space-around",
+  "space-between": "space-between",
+  "space-evenly": "space-evenly",
+};
 
-export function GridItem({
-  children,
-  columnStart,
-  columnEnd,
-  rowStart,
-  rowEnd,
-  columnSpan,
-  rowSpan,
-  area,
-  className,
-  style,
-}: GridItemProps) {
-  const itemStyle: CSSProperties = { ...style };
+const AUTO_FLOW_MAP: Record<GridAutoFlow, string> = {
+  row: "row",
+  column: "column",
+  dense: "dense",
+  "row-dense": "row dense",
+  "column-dense": "column dense",
+};
 
-  if (area) {
-    itemStyle.gridArea = area;
-  } else {
-    if (columnStart != null) itemStyle.gridColumnStart = String(columnStart);
-    if (columnEnd != null) itemStyle.gridColumnEnd = String(columnEnd);
-    if (rowStart != null) itemStyle.gridRowStart = String(rowStart);
-    if (rowEnd != null) itemStyle.gridRowEnd = String(rowEnd);
-    if (columnSpan != null)
-      itemStyle.gridColumn = `span ${columnSpan}`;
-    if (rowSpan != null) itemStyle.gridRow = `span ${rowSpan}`;
-  }
-
-  return (
-    <div className={className} style={itemStyle}>
-      {children}
-    </div>
-  );
+function resolveGap(gap: GridGap | undefined): string | undefined {
+  if (gap === undefined) return undefined;
+  if (typeof gap === "number") return `${gap}px`;
+  return GAP_MAP[gap];
 }
 
-// ── Grid ──────────────────────────────────────────────────────────────
+function resolveTracks(tracks: number | string | undefined): string | undefined {
+  if (tracks === undefined) return undefined;
+  if (typeof tracks === "number") return `repeat(${tracks}, 1fr)`;
+  return tracks;
+}
 
 export function Grid({
   children,
-  columns,
+  columns = 1,
   rows,
   gap,
   rowGap,
   columnGap,
+  justifyItems,
+  alignItems,
+  justifyContent,
+  alignContent,
+  autoFlow = "row",
   areas,
-  autoFlow,
-  align,
-  justify,
-  alignItems = "stretch",
-  justifyItems = "stretch",
+  autoColumns,
+  autoRows,
   className,
   style,
 }: GridProps) {
-  const gridStyle: CSSProperties = {
+  const resolvedStyle: CSSProperties = {
     display: "grid",
+    gridTemplateColumns: resolveTracks(columns),
     ...style,
   };
 
-  const cols = resolveTracks(columns);
-  if (cols) gridStyle.gridTemplateColumns = cols;
-
-  const rws = resolveTracks(rows);
-  if (rws) gridStyle.gridTemplateRows = rws;
-
-  if (areas && areas.length) {
-    gridStyle.gridTemplateAreas = areas
-      .map((row) => `"${row}"`)
-      .join(" ");
-  }
+  const tmplRows = resolveTracks(rows);
+  if (tmplRows !== undefined) resolvedStyle.gridTemplateRows = tmplRows;
 
   const g = resolveGap(gap);
-  if (g) {
-    gridStyle.gap = g;
-  } else {
-    const rg = resolveGap(rowGap);
-    if (rg) gridStyle.rowGap = rg;
-    const cg = resolveGap(columnGap);
-    if (cg) gridStyle.columnGap = cg;
-  }
+  if (g !== undefined) resolvedStyle.gap = g;
+  const rg = resolveGap(rowGap);
+  if (rg !== undefined) resolvedStyle.rowGap = rg;
+  const cg = resolveGap(columnGap);
+  if (cg !== undefined) resolvedStyle.columnGap = cg;
 
-  if (autoFlow) gridStyle.gridAutoFlow = autoFlow;
-  if (align) gridStyle.alignContent = CONTENT_ALIGN_MAP[align];
-  if (justify) gridStyle.justifyContent = CONTENT_ALIGN_MAP[justify];
-  gridStyle.alignItems = ITEM_ALIGN_MAP[alignItems];
-  gridStyle.justifyItems = ITEM_ALIGN_MAP[justifyItems];
+  if (justifyItems) resolvedStyle.justifyItems = ITEM_ALIGN_MAP[justifyItems];
+  if (alignItems) resolvedStyle.alignItems = ITEM_ALIGN_MAP[alignItems];
+  if (justifyContent) resolvedStyle.justifyContent = TRACK_ALIGN_MAP[justifyContent];
+  if (alignContent) resolvedStyle.alignContent = TRACK_ALIGN_MAP[alignContent];
+  resolvedStyle.gridAutoFlow = AUTO_FLOW_MAP[autoFlow];
+
+  if (areas && areas.length > 0) {
+    resolvedStyle.gridTemplateAreas = areas.map((a) => `"${a}"`).join(" ");
+  }
+  if (autoColumns) resolvedStyle.gridAutoColumns = autoColumns;
+  if (autoRows) resolvedStyle.gridAutoRows = autoRows;
 
   return (
-    <div className={className} style={gridStyle}>
+    <div className={className} style={resolvedStyle}>
       {children}
     </div>
   );

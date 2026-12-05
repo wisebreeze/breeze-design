@@ -1,88 +1,92 @@
 /**
- * BreezeFlex — flexible box layout with full flex property control.
+ * BreezeFlex — flexible box layout container.
  *
- * Unlike Space (which is a simplified gap-only flex), Flex exposes every
- * flex container and item property: direction, wrap, justify, align,
- * gap, and per-item grow / shrink / basis / order via the `FlexItem`
- * helper or direct props on children.
+ * A thin wrapper around CSS flexbox with typed props for direction,
+ * justification, alignment, wrapping, and gap. Saves you from writing
+ * inline `style={{ display: "flex", ... }}` everywhere.
  *
- * Container props map directly to CSS flex properties:
- *   - direction → flexDirection
- *   - wrap → flexWrap
- *   - justify → justifyContent
- *   - align → alignItems
- *   - gap → gap (number = px, string = literal)
+ * Props:
+ *   - direction: row / column / row-reverse / column-reverse. Default row.
+ *   - justify: flex-start / center / flex-end / space-between /
+ *     space-around / space-evenly. Default flex-start.
+ *   - align: stretch / flex-start / center / flex-end / baseline.
+ *     Default stretch.
+ *   - wrap: nowrap / wrap / wrap-reverse. Default nowrap.
+ *   - gap: number (px) or a named token (xs/sm/md/lg/xl/xxl).
+ *   - inline: render as inline-flex instead of flex.
  *
  * Usage:
- *   <Flex direction="row" justify="between" align="center" gap={12}>
- *     <div>A</div>
- *     <Flex.Item grow={1}><div>B (fills remaining space)</div></Flex.Item>
- *     <div>C</div>
+ *   <Flex direction="column" gap={16}>
+ *     <Header />
+ *     <Main />
  *   </Flex>
  *
- *   <Flex direction="column" gap="md">
- *     <div>Top</div>
- *     <div>Bottom</div>
+ *   <Flex justify="between" align="center" wrap>
+ *     <Logo />
+ *     <Nav />
+ *     <User />
  *   </Flex>
  */
 
 import { type CSSProperties, type ReactNode } from "react";
 import { breeze } from "./tokens";
 
-// ── Types ─────────────────────────────────────────────────────────────
+export type FlexDirection =
+  | "row"
+  | "column"
+  | "row-reverse"
+  | "column-reverse";
 
-export type FlexDirection = "row" | "row-reverse" | "column" | "column-reverse";
-export type FlexWrap = "nowrap" | "wrap" | "wrap-reverse";
 export type FlexJustify =
   | "start"
-  | "end"
   | "center"
+  | "end"
   | "between"
   | "around"
   | "evenly";
+
 export type FlexAlign =
-  | "start"
-  | "end"
-  | "center"
   | "stretch"
+  | "start"
+  | "center"
+  | "end"
   | "baseline";
+
+export type FlexWrap = "nowrap" | "wrap" | "wrap-reverse";
+
+export type FlexGap = number | "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
 
 export interface FlexProps {
   children?: ReactNode;
   /** Main-axis direction. Default "row". */
   direction?: FlexDirection;
-  /** Whether items wrap. Default "nowrap". */
-  wrap?: FlexWrap | boolean;
   /** Main-axis distribution. Default "start". */
   justify?: FlexJustify;
   /** Cross-axis alignment. Default "stretch". */
   align?: FlexAlign;
-  /**
-   * Gap between items. Number = px; named sizes (xs/sm/md/lg/xl/xxl)
-   * map to space tokens; string passed through literally. Default 0.
-   */
-  gap?: number | "xs" | "sm" | "md" | "lg" | "xl" | "xxl" | string;
-  className?: string;
-  style?: CSSProperties;
-}
-
-export interface FlexItemProps {
-  children?: ReactNode;
-  /** flex-grow. Default 0. */
+  /** Wrapping behaviour. Default "nowrap". */
+  wrap?: FlexWrap;
+  /** Gap between items. Number = px; named tokens use design space tokens. */
+  gap?: FlexGap;
+  /** Row gap (overrides `gap` for the row axis). */
+  rowGap?: FlexGap;
+  /** Column gap (overrides `gap` for the column axis). */
+  columnGap?: FlexGap;
+  /** Render as inline-flex instead of flex. Default false. */
+  inline?: boolean;
+  /** Flex shorthand on the container (rarely needed). */
+  flex?: string;
+  /** Flex-grow on the container. */
   grow?: number;
-  /** flex-shrink. Default 1. */
+  /** Flex-shrink on the container. */
   shrink?: number;
-  /** flex-basis. Number = px, string = literal. Default "auto". */
-  basis?: number | string;
-  /** Display order among siblings. Default 0. */
-  order?: number;
+  /** Flex-basis on the container. */
+  basis?: string | number;
   className?: string;
   style?: CSSProperties;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────
-
-const SPACE_MAP: Record<string, string> = {
+const GAP_MAP: Record<Exclude<FlexGap, number>, string> = {
   xs: breeze.space.xs,
   sm: breeze.space.sm,
   md: breeze.space.md,
@@ -93,81 +97,69 @@ const SPACE_MAP: Record<string, string> = {
 
 const JUSTIFY_MAP: Record<FlexJustify, string> = {
   start: "flex-start",
-  end: "flex-end",
   center: "center",
+  end: "flex-end",
   between: "space-between",
   around: "space-around",
   evenly: "space-evenly",
 };
 
 const ALIGN_MAP: Record<FlexAlign, string> = {
-  start: "flex-start",
-  end: "flex-end",
-  center: "center",
   stretch: "stretch",
+  start: "flex-start",
+  center: "center",
+  end: "flex-end",
   baseline: "baseline",
 };
 
-function resolveGap(gap: FlexProps["gap"]): string | undefined {
-  if (gap == null) return undefined;
+function resolveGap(gap: FlexGap | undefined): string | undefined {
+  if (gap === undefined) return undefined;
   if (typeof gap === "number") return `${gap}px`;
-  if (gap in SPACE_MAP) return SPACE_MAP[gap];
-  return gap;
+  return GAP_MAP[gap];
 }
-
-// ── FlexItem ──────────────────────────────────────────────────────────
-
-export function FlexItem({
-  children,
-  grow = 0,
-  shrink = 1,
-  basis = "auto",
-  order,
-  className,
-  style,
-}: FlexItemProps) {
-  const itemStyle: CSSProperties = {
-    flexGrow: grow,
-    flexShrink: shrink,
-    flexBasis: typeof basis === "number" ? `${basis}px` : basis,
-    ...style,
-  };
-  if (order != null) itemStyle.order = order;
-  return (
-    <div className={className} style={itemStyle}>
-      {children}
-    </div>
-  );
-}
-
-// ── Flex ──────────────────────────────────────────────────────────────
 
 export function Flex({
   children,
   direction = "row",
-  wrap = "nowrap",
   justify = "start",
   align = "stretch",
+  wrap = "nowrap",
   gap,
+  rowGap,
+  columnGap,
+  inline = false,
+  flex,
+  grow,
+  shrink,
+  basis,
   className,
   style,
 }: FlexProps) {
-  const resolvedGap = resolveGap(gap);
-  const wrapValue =
-    typeof wrap === "boolean" ? (wrap ? "wrap" : "nowrap") : wrap;
-
-  const flexStyle: CSSProperties = {
-    display: "flex",
+  const resolvedStyle: CSSProperties = {
+    display: inline ? "inline-flex" : "flex",
     flexDirection: direction,
-    flexWrap: wrapValue,
     justifyContent: JUSTIFY_MAP[justify],
     alignItems: ALIGN_MAP[align],
+    flexWrap: wrap,
     ...style,
   };
-  if (resolvedGap) flexStyle.gap = resolvedGap;
+
+  const g = resolveGap(gap);
+  if (g !== undefined) resolvedStyle.gap = g;
+  const rg = resolveGap(rowGap);
+  if (rg !== undefined) resolvedStyle.rowGap = rg;
+  const cg = resolveGap(columnGap);
+  if (cg !== undefined) resolvedStyle.columnGap = cg;
+
+  if (flex !== undefined) resolvedStyle.flex = flex;
+  if (grow !== undefined) resolvedStyle.flexGrow = grow;
+  if (shrink !== undefined) resolvedStyle.flexShrink = shrink;
+  if (basis !== undefined) {
+    resolvedStyle.flexBasis = typeof basis === "number" ? `${basis}px` : basis;
+  }
 
   return (
-    <div className={className} style={flexStyle}>
+    <div className={className} style={resolvedStyle}>
       {children}
     </div>
   );
