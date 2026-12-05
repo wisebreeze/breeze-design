@@ -98,13 +98,23 @@ const useStyles = makeStyles({
   },
 
   // ── Variant: gradient ─────────────────────────────────────────────
-  // Gradient blur: a single backdrop-filter layer masked by a linear
-  // gradient. Where the mask is opaque the full blur shows; where
-  // transparent the raw content shows through; in between they blend,
-  // producing a visible blur-strength gradient from top (full blur) to
-  // bottom (clear). No opaque fill.
+  // Gradient blur on the background only. The header is transparent and
+  // creates a stacking context; an absolute-positioned layer behind the
+  // slots carries the backdrop-filter + mask so the blur-strength
+  // gradient affects only the background, never the slot content.
   gradient: {
     backgroundColor: "transparent",
+    isolation: "isolate",
+  },
+
+  // Background layer: backdrop-filter masked by a linear gradient. Where
+  // the mask is opaque the full blur shows; where transparent the raw
+  // content shows through; in between they blend, producing a visible
+  // blur-strength gradient from top (full blur) to bottom (clear).
+  gradientBg: {
+    position: "absolute",
+    inset: "0",
+    zIndex: "0",
     backdropFilter: "blur(20px) saturate(180%)",
     WebkitBackdropFilter: "blur(20px) saturate(180%)",
     WebkitMaskImage: "linear-gradient(to bottom, #000 0%, transparent 100%)",
@@ -124,7 +134,11 @@ const useStyles = makeStyles({
   },
 
   // ── Slots ──────────────────────────────────────────────────────────
+  // position: relative + zIndex: 1 lifts the slots above the gradient
+  // variant's absolute-positioned background layer.
   left: {
+    position: "relative",
+    zIndex: "1",
     display: "flex",
     alignItems: "center",
     gap: "8px",
@@ -133,6 +147,8 @@ const useStyles = makeStyles({
   },
 
   center: {
+    position: "relative",
+    zIndex: "1",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -141,6 +157,8 @@ const useStyles = makeStyles({
   },
 
   right: {
+    position: "relative",
+    zIndex: "1",
     display: "flex",
     alignItems: "center",
     gap: "8px",
@@ -185,6 +203,7 @@ export function AppBar({
       style={{ height: `${height}px`, paddingInline: `${paddingX}px`, ...style }}
       role="banner"
     >
+      {variant === "gradient" && <div className={styles.gradientBg} aria-hidden />}
       {left != null && <div className={styles.left}>{left}</div>}
       {center != null && <div className={styles.center}>{center}</div>}
       {right != null && <div className={styles.right}>{right}</div>}
