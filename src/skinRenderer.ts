@@ -7,7 +7,7 @@
  */
 
 export type SkinModel = "classic" | "slim";
-export type SkinPose = "none" | "idle" | "walk" | "run" | "wave" | "jump" | "sneak";
+export type SkinPose = "none" | "idle" | "walk" | "run" | "wave" | "sneak";
 
 type Vec3 = [number, number, number];
 type Vec2 = [number, number];
@@ -148,6 +148,13 @@ function mirrorUVSet(set: UVSet): UVSet {
   };
 }
 
+/** Swap the +X and -X faces of a UV set. The atlas names its right/left
+ *  strips from the character's point of view (right = -X when facing +Z),
+ *  while the geometry's "right" face is +X. */
+function swapSides(set: UVSet): UVSet {
+  return { ...set, right: set.left, left: set.right };
+}
+
 function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
   const slim = model === "slim";
   const armW = slim ? 3 : 4;
@@ -156,10 +163,13 @@ function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
   const spec: Record<PartId, { center: Vec3; size: Vec3; pivot: Vec3 }> = {
     head: { center: [0, 28, 0], size: [8, 8, 8], pivot: [0, 24, 0] },
     body: { center: [0, 18, 0], size: [8, 12, 4], pivot: [0, 12, 0] },
-    rightArm: { center: [armX, 18, 0], size: [armW, 12, 4], pivot: [armX, 24, 0] },
-    leftArm: { center: [-armX, 18, 0], size: [armW, 12, 4], pivot: [-armX, 24, 0] },
-    rightLeg: { center: [2, 6, 0], size: [4, 12, 4], pivot: [2, 12, 0] },
-    leftLeg: { center: [-2, 6, 0], size: [4, 12, 4], pivot: [-2, 12, 0] },
+    // Facing +Z, the character's right hand is on -X (as in the vanilla
+    // model). Getting this backwards mirrors the whole character and makes
+    // the wave swing into the head instead of away from it.
+    rightArm: { center: [-armX, 18, 0], size: [armW, 12, 4], pivot: [-armX, 24, 0] },
+    leftArm: { center: [armX, 18, 0], size: [armW, 12, 4], pivot: [armX, 24, 0] },
+    rightLeg: { center: [-2, 6, 0], size: [4, 12, 4], pivot: [-2, 12, 0] },
+    leftLeg: { center: [2, 6, 0], size: [4, 12, 4], pivot: [2, 12, 0] },
   };
 
   const uvBase: Record<PartId, UVSet> = { ...UV_BASE };
@@ -183,7 +193,7 @@ function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
     return {
       id,
       pivot: s.pivot,
-      base: { center: s.center, size: s.size, uv: uvBase[id] },
+      base: { center: s.center, size: s.size, uv: swapSides(uvBase[id]) },
       overlay: {
         center: s.center,
         size: [
@@ -191,7 +201,7 @@ function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
           s.size[1] + OVERLAY_GROW,
           s.size[2] + OVERLAY_GROW,
         ],
-        uv: uvOverlay[id],
+        uv: swapSides(uvOverlay[id]),
       },
     };
   });
@@ -270,18 +280,13 @@ function poseAngles(pose: SkinPose, time: number, id: PartId): [number, number] 
       if (id === "leftArm") return [0, -0.08];
       return [0, 0];
     }
-    case "jump": {
-      if (id === "rightArm") return [-2.1, 0];
-      if (id === "leftArm") return [2.1, 0];
-      if (id === "rightLeg") return [0, -0.28];
-      if (id === "leftLeg") return [0, 0.28];
-      return [0, 0];
-    }
     case "sneak": {
-      if (id === "body") return [0, 0.32];
-      if (id === "head") return [0, -0.18];
-      if (id === "rightArm" || id === "leftArm") return [0, -0.42];
-      if (id === "rightLeg" || id === "leftLeg") return [0, 0.2];
+      // A crouch reads as a gentle, uniform forward lean. Every joint has
+      // its own pivot, so mixing signs or large angles pulls the parts apart.
+      if (id === "head") return [0, 0.18];
+      if (id === "body") return [0, 0.12];
+      if (id === "rightArm" || id === "leftArm") return [0, 0.12];
+      if (id === "rightLeg" || id === "leftLeg") return [0, -0.06];
       return [0, 0];
     }
     case "idle": {

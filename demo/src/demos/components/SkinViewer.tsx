@@ -29,7 +29,6 @@ const POSES: { label: string; value: SkinPose }[] = [
   { label: "Walk", value: "walk" },
   { label: "Run", value: "run" },
   { label: "Wave", value: "wave" },
-  { label: "Jump", value: "jump" },
   { label: "Sneak", value: "sneak" },
 ];
 
@@ -144,7 +143,7 @@ export default function SkinViewerDemo() {
             Each pose drives the arm and leg pivot angles. Stick to `idle` when the viewer is decorative.
           </p>
           <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {(["walk", "run", "wave", "jump", "sneak"] as SkinPose[]).map((p) => (
+            {(["walk", "run", "wave", "sneak"] as SkinPose[]).map((p) => (
               <SkinViewer
                 key={p}
                 src={skinSrc}

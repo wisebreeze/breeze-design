@@ -9,7 +9,7 @@
  *   - Two body models: classic (4px arms) and slim (3px arms).
  *   - Optional second layer (hat / jacket / sleeves / trousers overlays),
  *     with transparent pixels left untouched.
- *   - Pose previews: none, idle, walk, run, wave, jump, sneak.
+ *   - Pose previews: none, idle, walk, run, wave, sneak.
  *   - Drag to orbit, wheel to zoom; `interactive={false}` locks the view.
  *   - `autoRotate` is OFF by default — the model stays where you put it.
  *
