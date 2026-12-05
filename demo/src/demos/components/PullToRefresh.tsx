@@ -57,7 +57,7 @@ function ListView({ count, last }: { count: number; last: string }) {
           }}
         >
           <Text variant="body">Item #{i + 1}</Text>
-          {i === 0 && <Tag size="sm" variant="brand">new</Tag>}
+          {i === 0 && <Tag variant="brand">new</Tag>}
         </li>
       ))}
       <li style={{ padding: "16px", textAlign: "center" }}>

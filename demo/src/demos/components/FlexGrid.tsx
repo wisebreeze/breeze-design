@@ -1,4 +1,4 @@
-import { Flex, FlexItem, Grid, GridItem, Text, Segmented } from "@breeze-design/react";
+import { Flex, Grid, Text, Segmented } from "@breeze-design/react";
 import { useState } from "react";
 
 function Section({ title, hint, children }: {
@@ -127,22 +127,22 @@ export default function FlexGridDemo() {
 
       <Section
         title="Flex — grow item"
-        hint="FlexItem with grow=1 fills remaining space."
+        hint="A box with flexGrow fills the remaining space."
       >
         <Flex gap={12} align="stretch">
           <Box>Fixed</Box>
-          <FlexItem grow={1}>
+          <div style={{ flexGrow: 1, minWidth: 0 }}>
             <Box color="var(--breeze-success-soft)">Grows to fill</Box>
-          </FlexItem>
+          </div>
           <Box>Fixed</Box>
         </Flex>
       </Section>
 
       <Section
         title="Flex — wrap"
-        hint="wrap=true lets items flow to the next line when they don't fit."
+        hint="wrap='wrap' lets items flow to the next line when they don't fit."
       >
-        <Flex wrap gap={12}>
+        <Flex wrap="wrap" gap={12}>
           {Array.from({ length: 8 }, (_, i) => (
             <Box key={i}>{i + 1}</Box>
           ))}
@@ -174,21 +174,21 @@ export default function FlexGridDemo() {
 
       <Section
         title="Grid — span"
-        hint="GridItem with columnSpan makes an item cover multiple columns."
+        hint="A child with gridColumn spans multiple columns."
       >
         <Grid columns={3} gap={12}>
           <Box>1</Box>
           <Box>2</Box>
           <Box>3</Box>
-          <GridItem columnSpan={2}>
+          <div style={{ gridColumn: "span 2" }}>
             <Box color="var(--breeze-accent-soft)">Spans 2 columns</Box>
-          </GridItem>
+          </div>
           <Box>5</Box>
           <Box>6</Box>
           <Box>7</Box>
-          <GridItem columnSpan={3}>
+          <div style={{ gridColumn: "span 3" }}>
             <Box color="var(--breeze-warning-soft)">Spans all 3 columns</Box>
-          </GridItem>
+          </div>
         </Grid>
       </Section>
 
@@ -206,18 +206,18 @@ export default function FlexGridDemo() {
             "footer footer",
           ]}
         >
-          <GridItem area="header">
+          <div style={{ gridArea: "header" }}>
             <Box color="var(--breeze-brand-soft)">Header</Box>
-          </GridItem>
-          <GridItem area="sidebar">
+          </div>
+          <div style={{ gridArea: "sidebar" }}>
             <Box color="var(--breeze-accent-soft)">Sidebar</Box>
-          </GridItem>
-          <GridItem area="main">
+          </div>
+          <div style={{ gridArea: "main" }}>
             <Box color="var(--breeze-success-soft)">Main content</Box>
-          </GridItem>
-          <GridItem area="footer">
+          </div>
+          <div style={{ gridArea: "footer" }}>
             <Box color="var(--breeze-warning-soft)">Footer</Box>
-          </GridItem>
+          </div>
         </Grid>
       </Section>
 
