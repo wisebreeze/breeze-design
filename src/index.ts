@@ -61,6 +61,8 @@ export type { PaginationProps } from "./Pagination";
 export { Pagination } from "./Pagination";
 export type { FabProps, FabVariant, FabGroupPlacement, FabGroupDirection, FabGroupProps } from "./Fab";
 export { Fab, FabGroup } from "./Fab";
+export type { GlowEdgeSide, GlowBeam, GlowEdgeProps } from "./GlowEdge";
+export { GlowEdge } from "./GlowEdge";
 export type { MenuItem, MenuAction, MenuDivider, MenuSubmenu, SubmenuTrigger } from "./Menu";
 export { Menu } from "./Menu";
 export type { DropdownProps, DropdownTrigger, DropdownAppearance } from "./Dropdown";

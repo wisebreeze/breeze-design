@@ -80,6 +80,7 @@ import AppBarDemo from "./demos/components/AppBar";
 import BottomBarDemo from "./demos/components/BottomBar";
 import BottomSheetDemo from "./demos/components/BottomSheet";
 import ChipsDemo from "./demos/components/Chips";
+import GlowEdgeDemo from "./demos/components/GlowEdge";
 
 interface DemoEntry {
   path: string;
@@ -114,6 +115,7 @@ const demos: DemoEntry[] = [
   { path: "/dropdown", title: "Dropdown", icon: "📋" },
   { path: "/empty", title: "Empty", icon: "📭" },
   { path: "/fab", title: "Fab", icon: "➕" },
+  { path: "/glow-edge", title: "GlowEdge", icon: "✨" },
   { path: "/form", title: "Form", icon: "📝" },
   { path: "/image", title: "Image", icon: "🖼️" },
   { path: "/input", title: "Input", icon: "📝" },
@@ -295,6 +297,7 @@ export default function App() {
           <Route path="/bottom-bar" element={<BottomBarDemo />} />
           <Route path="/bottom-sheet" element={<BottomSheetDemo />} />
           <Route path="/chips" element={<ChipsDemo />} />
+          <Route path="/glow-edge" element={<GlowEdgeDemo />} />
         </Routes>
       </Layout>
     </BrowserRouter>
