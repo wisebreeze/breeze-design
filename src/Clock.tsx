@@ -13,8 +13,7 @@
  *
  * Nesting (`nest`): a smaller dial inside the main one.
  *   - nest="minute"   : inner ring picks minutes, outer picks hours
- *   - nest="second"   : inner ring picks seconds, outer picks hour/minute
- *   - nest="stopwatch": outer dial picks 0-59 seconds, and a small 30-minute
+ *   - nest="stopwatch": outer dial picks 0-59 seconds (second hand only), and a small 30-minute
  *                       counter dial sits below the centre (a classic
  *                       stopwatch register: 0-30, driving `minute`)
  *
@@ -45,12 +44,11 @@ export type ClockNumbers = "all" | "numbers" | "none";
 /**
  * Inner dial layout:
  *   - "minute" : inner ring picks minutes (outer picks hours)
- *   - "second" : inner ring picks seconds (stopwatch)
  *   - "stopwatch": small 30-minute counter dial at the bottom centre, the way
  *                  a stopwatch carries its chronograph register; the outer
  *                  dial picks seconds 0-59.
  */
-export type ClockNest = "minute" | "second" | "stopwatch";
+export type ClockNest = "minute" | "stopwatch";
 
 export interface ClockValue {
   hour: number;
@@ -280,8 +278,7 @@ export function Clock({
     innerUnit === "stopwatch" ? "minute" : innerUnit;
   const outerUnit: ClockView =
     nest === "minute" ? "hour"
-    : nest === "stopwatch" ? (activeView === "second" ? "second" : "hour")
-    : nest === "second" && activeView === "second" ? "hour"
+    : nest === "stopwatch" ? "second"
     : activeView;
 
   const radius = size / 2;
@@ -351,7 +348,7 @@ export function Clock({
   const hourDeg = ((time.hour % 12) + time.minute / 60) * 30;
   const minuteDeg = (time.minute + (time.second ?? 0) / 60) * TICK;
   const secondDeg = (time.second ?? 0) * TICK;
-  const showSecond = views.includes("second") || readOnly || nest === "second" || nest === "stopwatch" || time.second !== undefined;
+  const showSecond = views.includes("second") || readOnly || nest === "stopwatch" || time.second !== undefined;
 
   const handColor = (unit: ClockView) =>
     !readOnly && unit === (ring === "inner" ? innerEditUnit : outerUnit) ? accent : breeze.color.text;
@@ -392,9 +389,15 @@ export function Clock({
             })}
         </div>
 
-        <Hand deg={hourDeg} len={radius * 0.5} width={4} color={handColor("hour")} />
-        <Hand deg={minuteDeg} len={radius * 0.74} width={3} color={handColor("minute")} />
-        {showSecond && <Hand deg={secondDeg} len={radius * 0.86} width={1.5} color={handColor("second")} />}
+        {nest !== "stopwatch" && (
+          <Hand deg={hourDeg} len={radius * 0.5} width={4} color={handColor("hour")} />
+        )}
+        {nest !== "stopwatch" && (
+          <Hand deg={minuteDeg} len={radius * 0.74} width={3} color={handColor("minute")} />
+        )}
+        {showSecond && (
+          <Hand deg={secondDeg} len={radius * 0.86} width={1.5} color={handColor("second")} />
+        )}
 
         {innerUnit && innerUnit !== "stopwatch" && (
           <div
@@ -468,29 +471,12 @@ export function Clock({
               />
             ))}
             {/* Register hand: one full turn per 30 minutes. */}
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                transitionProperty: "transform",
-                transitionDuration: breeze.duration.normal,
-                transitionTimingFunction: breeze.ease.out,
-                transform: `rotate(${((time.minute % 30) + (time.second ?? 0) / 60) * 12}deg)`,
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  bottom: "50%",
-                  width: 2,
-                  height: subRadius * 0.82,
-                  marginLeft: -1,
-                  borderRadius: breeze.radius.full,
-                  backgroundColor: accent,
-                }}
-              />
-            </div>
+            <Hand
+              deg={((time.minute % 30) + (time.second ?? 0) / 60) * 12}
+              len={subRadius * 0.82}
+              width={2}
+              color={accent}
+            />
             <span
               style={{
                 position: "absolute",
@@ -534,10 +520,26 @@ export function Clock({
   );
 }
 
+/**
+ * A hand that always rotates the short way round. CSS transitions on a
+ * wrapped 0-359deg value would sweep the long way (11 -> 1 jumps through
+ * 180deg); keep an unwrapped angle and add the shortest signed delta on each
+ * change, so the hand eases clockwise or counter-clockwise depending on which
+ * path is shorter.
+ */
 function Hand({ deg, len, width, color }: { deg: number; len: number; width: number; color: string }) {
   const styles = useStyles();
+  const [angle, setAngle] = useState(deg);
+  const prev = useRef(deg);
+  if (deg !== prev.current) {
+    let delta = (deg - prev.current) % DEG;
+    if (delta > DEG / 2) delta -= DEG;
+    if (delta < -DEG / 2) delta += DEG;
+    prev.current = deg;
+    setAngle((a) => a + delta);
+  }
   return (
-    <div className={styles.handLayer} style={{ transform: `rotate(${deg}deg)` }} aria-hidden="true">
+    <div className={styles.handLayer} style={{ transform: `rotate(${angle}deg)` }} aria-hidden="true">
       <span className={styles.hand} style={{ width, height: len, backgroundColor: color }} />
     </div>
   );
