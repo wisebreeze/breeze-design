@@ -139,6 +139,7 @@ const useStyles = makeStyles({
     padding: "10px 0 4px",
     cursor: "grab",
     touchAction: "none",
+    userSelect: "none",
     flexShrink: 0,
   },
   handleBar: {
@@ -278,10 +279,14 @@ export function BottomSheet({
 
   // ── Drag handling ──
   const onPointerDown = (e: ReactPointerEvent) => {
+    // Without this the browser starts its native text/URL drag gesture when
+    // the pointer leaves the sheet — you end up dragging page text or the
+    // address bar instead of the sheet.
+    e.preventDefault();
     dragStartY.current = e.clientY;
     setIsDragging(true);
     setHasDragged(true);
-    (e.target as Element).setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
@@ -360,6 +365,8 @@ export function BottomSheet({
         {/* Drag handle */}
         <div
           className={styles.handle}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
