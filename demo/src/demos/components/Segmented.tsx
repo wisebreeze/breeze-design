@@ -72,11 +72,16 @@ function Overflow() {
 function Vertical() {
   const [v1, setV1] = useState("grid");
   const [v2, setV2] = useState("list");
+  const [v3, setV3] = useState("opt-5");
+  const overflowOpts = Array.from({ length: 10 }, (_, i) => ({ value: `opt-${i}`, label: `Option ${i + 1}` }));
   return (
-    <Section title="Vertical" hint="Stack segments vertically with the vertical prop. The indicator slides up and down.">
-      <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+    <Section title="Vertical" hint="Stack segments vertically with the vertical prop. The indicator slides up and down. When options overflow, a custom scrollbar appears on the right edge.">
+      <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "flex-start" }}>
         <Segmented options={segOptions} value={v1} onChange={setV1} vertical />
         <Segmented options={segOptions} value={v2} onChange={setV2} variant="filled" vertical />
+        <div style={{ maxHeight: "160px" }}>
+          <Segmented options={overflowOpts} value={v3} onChange={setV3} vertical />
+        </div>
       </div>
     </Section>
   );

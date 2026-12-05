@@ -171,6 +171,38 @@ const useStyles = makeStyles({
     height: "6px",
     backgroundColor: breeze.color.strokeStrong,
   },
+  // Vertical scrollbar — runs along the right edge.
+  scrollTrackVertical: {
+    position: "absolute",
+    right: "2px",
+    top: "0",
+    bottom: "0",
+    width: "6px",
+    pointerEvents: "none",
+    display: "flex",
+    alignItems: "flex-end",
+    flexDirection: "column",
+  },
+  scrollThumbVertical: {
+    position: "absolute",
+    right: "0",
+    width: "2px",
+    borderRadius: breeze.radius.full,
+    backgroundColor: breeze.color.stroke,
+    pointerEvents: "auto",
+    cursor: "pointer",
+    transitionProperty: "width, background-color",
+    transitionDuration: breeze.duration.fast,
+    transitionTimingFunction: breeze.ease.standard,
+    ":hover": {
+      width: "6px",
+      backgroundColor: breeze.color.strokeStrong,
+    },
+  },
+  scrollThumbVerticalActive: {
+    width: "6px",
+    backgroundColor: breeze.color.strokeStrong,
+  },
 });
 
 export interface SegmentedOption {
@@ -276,39 +308,48 @@ export function Segmented({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [thumbW, setThumbW] = useState(0);
   const [thumbX, setThumbX] = useState(0);
+  const [thumbH, setThumbH] = useState(0);
+  const [thumbY, setThumbY] = useState(0);
   const [trackInset, setTrackInset] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef<{ mouseX: number; scrollLeft: number } | null>(null);
+  const dragStartV = useRef<{ mouseY: number; scrollTop: number } | null>(null);
 
   const updateThumb = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
     if (vertical) {
-      // Vertical mode: no custom scrollbar — segments are usually few
-      // enough to fit without scrolling. Native scroll is hidden too.
-      setThumbW(0);
-      return;
+      const { scrollHeight, clientHeight, scrollTop, offsetWidth } = el;
+      const inset = radiusInset || offsetWidth / 2;
+      setTrackInset(inset);
+      if (scrollHeight <= clientHeight) {
+        setThumbH(0);
+        return;
+      }
+      const trackHeight = clientHeight - inset * 2;
+      const ratio = trackHeight / scrollHeight;
+      const h = Math.max(ratio * trackHeight, 24);
+      const maxScroll = scrollHeight - clientHeight;
+      const y = maxScroll > 0 ? (scrollTop / maxScroll) * (trackHeight - h) : 0;
+      setThumbH(h);
+      setThumbY(y);
+    } else {
+      const { scrollWidth, clientWidth, scrollLeft, offsetHeight } = el;
+      const inset = radiusInset || offsetHeight / 2;
+      setTrackInset(inset);
+      if (scrollWidth <= clientWidth) {
+        setThumbW(0);
+        return;
+      }
+      const trackWidth = clientWidth - inset * 2;
+      const ratio = trackWidth / scrollWidth;
+      const w = Math.max(ratio * trackWidth, 24);
+      const maxScroll = scrollWidth - clientWidth;
+      const x = maxScroll > 0 ? (scrollLeft / maxScroll) * (trackWidth - w) : 0;
+      setThumbW(w);
+      setThumbX(x);
     }
-    const { scrollWidth, clientWidth, scrollLeft, offsetHeight } = el;
-    // The capsule (pill) has borderRadius:full, so the curved part extends
-    // offsetHeight/2 from each end. Inset the scrollbar track by that
-    // amount so the thumb stays within the straight bottom edge. In compact
-    // mode the radius is only 4px, so the inset is just that 4px corner.
-    const inset = radiusInset || offsetHeight / 2;
-    setTrackInset(inset);
-    if (scrollWidth <= clientWidth) {
-      setThumbW(0);
-      return;
-    }
-    // The thumb travels within the inset track, not the full clientWidth.
-    const trackWidth = clientWidth - inset * 2;
-    const ratio = trackWidth / scrollWidth;
-    const w = Math.max(ratio * trackWidth, 24);
-    const maxScroll = scrollWidth - clientWidth;
-    const x = maxScroll > 0 ? (scrollLeft / maxScroll) * (trackWidth - w) : 0;
-    setThumbW(w);
-    setThumbX(x);
   }, [radiusInset, vertical]);
 
   useEffect(() => {
@@ -343,7 +384,11 @@ export function Segmented({
     e.stopPropagation();
     const el = scrollRef.current;
     if (!el) return;
-    dragStart.current = { mouseX: e.clientX, scrollLeft: el.scrollLeft };
+    if (vertical) {
+      dragStartV.current = { mouseY: e.clientY, scrollTop: el.scrollTop };
+    } else {
+      dragStart.current = { mouseX: e.clientX, scrollLeft: el.scrollLeft };
+    }
     setDragging(true);
   };
 
@@ -351,17 +396,29 @@ export function Segmented({
     if (!dragging) return;
     const onMove = (e: MouseEvent) => {
       const el = scrollRef.current;
-      if (!el || !dragStart.current) return;
-      const { scrollWidth, clientWidth } = el;
-      const dx = e.clientX - dragStart.current.mouseX;
-      const maxScroll = scrollWidth - clientWidth;
-      const thumbRange = clientWidth - thumbW;
-      if (thumbRange <= 0) return;
-      el.scrollLeft = dragStart.current.scrollLeft + dx * (maxScroll / thumbRange);
+      if (!el) return;
+      if (vertical) {
+        if (!dragStartV.current) return;
+        const { scrollHeight, clientHeight } = el;
+        const dy = e.clientY - dragStartV.current.mouseY;
+        const maxScroll = scrollHeight - clientHeight;
+        const thumbRange = clientHeight - thumbH;
+        if (thumbRange <= 0) return;
+        el.scrollTop = dragStartV.current.scrollTop + dy * (maxScroll / thumbRange);
+      } else {
+        if (!dragStart.current) return;
+        const { scrollWidth, clientWidth } = el;
+        const dx = e.clientX - dragStart.current.mouseX;
+        const maxScroll = scrollWidth - clientWidth;
+        const thumbRange = clientWidth - thumbW;
+        if (thumbRange <= 0) return;
+        el.scrollLeft = dragStart.current.scrollLeft + dx * (maxScroll / thumbRange);
+      }
     };
     const onUp = () => {
       setDragging(false);
       dragStart.current = null;
+      dragStartV.current = null;
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -369,7 +426,7 @@ export function Segmented({
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [dragging, thumbW]);
+  }, [dragging, thumbW, thumbH, vertical]);
 
   return (
     <div
@@ -434,10 +491,8 @@ export function Segmented({
         })}
       </div>
 
-      {/* Custom overlay scrollbar — zero height cost, draggable.
-          trackInset = capsule height / 2, keeping the thumb within the
-          straight bottom edge (inside the rounded curve, not clipped). */}
-      {thumbW > 0 && (
+      {/* Custom overlay scrollbar — zero height/width cost, draggable. */}
+      {!vertical && thumbW > 0 && (
         <div
           className={styles.scrollTrack}
           style={{ left: `${trackInset}px`, right: `${trackInset}px` }}
@@ -445,6 +500,18 @@ export function Segmented({
           <div
             className={`${styles.scrollThumb} ${hovered || dragging ? styles.scrollThumbActive : ""}`}
             style={{ width: `${thumbW}px`, transform: `translateX(${thumbX}px)` }}
+            onMouseDown={handleThumbMouseDown}
+          />
+        </div>
+      )}
+      {vertical && thumbH > 0 && (
+        <div
+          className={styles.scrollTrackVertical}
+          style={{ top: `${trackInset}px`, bottom: `${trackInset}px` }}
+        >
+          <div
+            className={`${styles.scrollThumbVertical} ${hovered || dragging ? styles.scrollThumbVerticalActive : ""}`}
+            style={{ height: `${thumbH}px`, transform: `translateY(${thumbY}px)` }}
             onMouseDown={handleThumbMouseDown}
           />
         </div>
