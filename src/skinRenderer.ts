@@ -59,9 +59,10 @@ const UV_BASE: Record<PartId, UVSet> = {
     left: [48, 20, 4, 8], back: [52, 20, 4, 8],
   },
   leftArm: {
-    top: [36, 16, 4, 4], bottom: [40, 16, 4, 4],
-    right: [32, 20, 4, 8], front: [36, 20, 4, 8],
-    left: [40, 20, 4, 8], back: [44, 20, 4, 8],
+    // The 64×64 atlas gives the left arm its own strip in the lower half.
+    top: [36, 48, 4, 4], bottom: [40, 48, 4, 4],
+    right: [32, 52, 4, 8], front: [36, 52, 4, 8],
+    left: [40, 52, 4, 8], back: [44, 52, 4, 8],
   },
   rightLeg: {
     top: [4, 16, 4, 4], bottom: [8, 16, 4, 4],
@@ -69,9 +70,9 @@ const UV_BASE: Record<PartId, UVSet> = {
     left: [8, 20, 4, 8], back: [12, 20, 4, 8],
   },
   leftLeg: {
-    top: [20, 16, 4, 4], bottom: [24, 16, 4, 4],
-    right: [16, 20, 4, 8], front: [20, 20, 4, 8],
-    left: [24, 20, 4, 8], back: [28, 20, 4, 8],
+    top: [20, 48, 4, 4], bottom: [24, 48, 4, 4],
+    right: [16, 52, 4, 8], front: [20, 52, 4, 8],
+    left: [24, 52, 4, 8], back: [28, 52, 4, 8],
   },
 };
 
@@ -92,9 +93,9 @@ const UV_OVERLAY: Record<PartId, UVSet> = {
     left: [48, 36, 4, 8], back: [52, 36, 4, 8],
   },
   leftArm: {
-    top: [36, 32, 4, 4], bottom: [40, 32, 4, 4],
-    right: [32, 36, 4, 8], front: [36, 36, 4, 8],
-    left: [40, 36, 4, 8], back: [44, 36, 4, 8],
+    top: [52, 48, 4, 4], bottom: [56, 48, 4, 4],
+    right: [48, 52, 4, 8], front: [52, 52, 4, 8],
+    left: [56, 52, 4, 8], back: [60, 52, 4, 8],
   },
   rightLeg: {
     top: [4, 32, 4, 4], bottom: [8, 32, 4, 4],
@@ -102,9 +103,9 @@ const UV_OVERLAY: Record<PartId, UVSet> = {
     left: [8, 36, 4, 8], back: [12, 36, 4, 8],
   },
   leftLeg: {
-    top: [20, 32, 4, 4], bottom: [24, 32, 4, 4],
-    right: [16, 36, 4, 8], front: [20, 36, 4, 8],
-    left: [24, 36, 4, 8], back: [28, 36, 4, 8],
+    top: [4, 48, 4, 4], bottom: [8, 48, 4, 4],
+    right: [0, 52, 4, 8], front: [4, 52, 4, 8],
+    left: [8, 52, 4, 8], back: [12, 52, 4, 8],
   },
 };
 
@@ -115,9 +116,9 @@ const UV_SLIM_RIGHT: UVSet = {
   left: [46, 20, 3, 8], back: [49, 20, 3, 8],
 };
 const UV_SLIM_LEFT: UVSet = {
-  top: [36, 16, 3, 4], bottom: [39, 16, 3, 4],
-  right: [32, 20, 4, 8], front: [35, 20, 3, 8],
-  left: [38, 20, 3, 8], back: [41, 20, 3, 8],
+  top: [36, 48, 3, 4], bottom: [39, 48, 3, 4],
+  right: [32, 52, 4, 8], front: [35, 52, 3, 8],
+  left: [38, 52, 3, 8], back: [41, 52, 3, 8],
 };
 const UV_SLIM_RIGHT_OVERLAY: UVSet = {
   top: [44, 32, 3, 4], bottom: [47, 32, 3, 4],
@@ -125,9 +126,9 @@ const UV_SLIM_RIGHT_OVERLAY: UVSet = {
   left: [46, 36, 3, 8], back: [49, 36, 3, 8],
 };
 const UV_SLIM_LEFT_OVERLAY: UVSet = {
-  top: [36, 32, 3, 4], bottom: [39, 32, 3, 4],
-  right: [32, 36, 4, 8], front: [35, 36, 3, 8],
-  left: [38, 36, 3, 8], back: [41, 36, 3, 8],
+  top: [52, 48, 3, 4], bottom: [55, 48, 3, 4],
+  right: [48, 52, 4, 8], front: [51, 52, 3, 8],
+  left: [54, 52, 3, 8], back: [57, 52, 3, 8],
 };
 
 // ── Geometry ─────────────────────────────────────────────────────────
@@ -172,8 +173,9 @@ function makeParts(model: SkinModel, legacy: boolean): PartDef[] {
   if (legacy) {
     // The 64×32 layout stores only one arm and one leg; the other side is
     // sampled from the same pixels with the texture flipped.
-    uvBase.leftArm = mirrorUVSet(uvBase.rightArm);
-    uvBase.leftLeg = mirrorUVSet(uvBase.rightLeg);
+    // Legacy skins predate slim arms, so mirror the classic 4px strip.
+    uvBase.leftArm = mirrorUVSet(UV_BASE.rightArm);
+    uvBase.leftLeg = mirrorUVSet(UV_BASE.rightLeg);
   }
 
   return (Object.keys(spec) as PartId[]).map((id) => {
