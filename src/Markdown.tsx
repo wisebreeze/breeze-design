@@ -232,9 +232,9 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
       const offsetTop = destRect.top - scrollerRect.top + scroller.scrollTop;
 
       // Mark the scroller so the editor's scroll-sync logic (in
-      // MarkdownEditor) knows to stay out of the way — otherwise the sync
-      // would overwrite preview.scrollTop mid-animation and cancel the
-      // smooth scroll. Cleared after the animation likely completes.
+      // MarkdownEditor) knows this is a footnote navigation, not a normal
+      // user scroll — it should follow proportionally instead of fighting
+      // the animation. Cleared after the animation likely completes.
       scroller.setAttribute("data-breeze-fnnav", "1");
       scroller.scrollTo({ top: offsetTop, behavior: "smooth" });
       window.setTimeout(() => scroller.removeAttribute("data-breeze-fnnav"), 600);
