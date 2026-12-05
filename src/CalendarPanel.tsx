@@ -198,10 +198,12 @@ const useStyles = makeStyles({
   },
 
   // ── Date grid (full) ────────────────────────────────────────────────
-  // The full grid drops the 2px gap so a range reads as one continuous band,
-  // and paints the selected day as a filled pill in the middle of the cell.
-  // `&&` on the band rules: the base cell's `:hover` tint would otherwise
-  // win the atomic-class order and punch holes in the band.
+  // Two pseudo-element layers, both on the day-number centre line:
+  //   ::before — the range bar: a 30px strip running edge-to-edge behind the
+  //              number (transparent unless the day is in range)
+  //   ::after  — the hover circle: 30px, same size and position as the chip
+  // Keeping the bar slim instead of tinting the whole 52px cell is what makes
+  // a range read as a range instead of a slab.
   cellFull: {
     position: "relative",
     display: "flex", flexDirection: "column", alignItems: "center",
@@ -210,11 +212,19 @@ const useStyles = makeStyles({
     border: "none", backgroundColor: "transparent",
     fontSize: breeze.text.sm, color: breeze.color.text,
     cursor: "pointer", userSelect: "none",
-    // Hover paints a circle right behind the day number (30px, same size as
-    // the chip) instead of tinting the whole rectangular cell, which read as
-    // a heavy square block. The pseudo-element is centred on the chip and
-    // sits under it, so the pointer can be anywhere in the cell.
     "::before": {
+      content: '""',
+      position: "absolute",
+      top: "4px",
+      left: "0",
+      right: "0",
+      height: "30px",
+      backgroundColor: "transparent",
+      transitionProperty: "background-color",
+      transitionDuration: breeze.duration.fast,
+      pointerEvents: "none",
+    },
+    "::after": {
       content: '""',
       position: "absolute",
       top: "4px",
@@ -228,41 +238,39 @@ const useStyles = makeStyles({
       transitionDuration: breeze.duration.fast,
       pointerEvents: "none",
     },
-    ":hover::before": { backgroundColor: breeze.color.brandSoft },
+    ":hover::after": { backgroundColor: breeze.color.brandSoft },
   },
-  // The range band tints the whole cell.
+  // In-range days: light brand bar across the cell. The hover circle deepens
+  // one step so it stays visible on top of the bar.
   cellFullBand: {
-    "&&": { backgroundColor: breeze.color.brandSoft },
+    "&&::before": { backgroundColor: breeze.color.brandSoft },
+    "&&:hover::after": { backgroundColor: `color-mix(in srgb, ${breeze.color.brand} 16%, transparent)` },
   },
-  // Range endpoints cap the band: the whole cell turns solid brand and only
-  // the outer side is rounded, so the range reads as one bar instead of a
-  // circle dropped on a light strip. Hover darkens the block (and the
-  // ::before hover circle is switched off — it would punch a soft circle
-  // through the solid fill).
+  // Range endpoints: the bar turns solid brand and only the outer side is
+  // rounded, so start + band + end join into one capped bar. Hover adds a
+  // light wash instead of a brand circle (invisible on solid brand).
   cellFullRangeStart: {
-    "&&": {
+    "&&::before": {
       backgroundColor: breeze.color.brand,
       borderTopLeftRadius: breeze.radius.md,
       borderBottomLeftRadius: breeze.radius.md,
     },
-    "&&:hover": { backgroundColor: breeze.color.brandHover },
-    "&&:hover::before": { backgroundColor: "transparent" },
+    "&&:hover::after": { backgroundColor: `color-mix(in srgb, ${breeze.color.textOnBrand} 18%, transparent)` },
   },
   cellFullRangeEnd: {
-    "&&": {
+    "&&::before": {
       backgroundColor: breeze.color.brand,
       borderTopRightRadius: breeze.radius.md,
       borderBottomRightRadius: breeze.radius.md,
     },
-    "&&:hover": { backgroundColor: breeze.color.brandHover },
-    "&&:hover::before": { backgroundColor: "transparent" },
+    "&&:hover::after": { backgroundColor: `color-mix(in srgb, ${breeze.color.textOnBrand} 18%, transparent)` },
   },
   cellExtraSolid: { color: breeze.color.textOnBrand, opacity: 0.9 },
   cellFullOtherMonth: { color: breeze.color.text3 },
   cellFullDisabled: {
     color: breeze.color.text3,
     cursor: "not-allowed",
-    "&&:hover::before": { backgroundColor: "transparent" },
+    "&&:hover::after": { backgroundColor: "transparent" },
   },
   dayChip: {
     position: "relative",
@@ -283,6 +291,14 @@ const useStyles = makeStyles({
     boxShadow: `inset 0 0 0 1px ${breeze.color.brand}`,
     color: breeze.color.brand,
     fontWeight: breeze.weight.semibold,
+  },
+  // Range endpoints: the solid fill lives on the cell's ::before bar, so the
+  // chip itself stays transparent and only carries the on-brand text color.
+  dayChipEdge: {
+    backgroundColor: "transparent",
+    color: breeze.color.textOnBrand,
+    fontWeight: breeze.weight.semibold,
+    "&&:hover": { backgroundColor: "transparent", color: breeze.color.textOnBrand },
   },
   cellExtra: {
     fontSize: "10px", lineHeight: "1.3", color: breeze.color.text3,
@@ -628,7 +644,9 @@ export function CalendarPanel({
                 <span
                   className={[
                     styles.dayChip,
-                    isMarked ? styles.dayChipSelected : undefined,
+                    edgeStart || edgeEnd
+                      ? styles.dayChipEdge
+                      : isMarked ? styles.dayChipSelected : undefined,
                     isToday && !isMarked ? styles.dayChipToday : undefined,
                   ].filter(Boolean).join(" ")}
                 >
