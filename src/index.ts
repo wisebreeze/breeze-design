@@ -53,6 +53,8 @@ export type { SpinnerProps, SpinnerSize } from "./Spinner";
 export { Spinner } from "./Spinner";
 export type { LoadingOverlayProps } from "./LoadingOverlay";
 export { LoadingOverlay } from "./LoadingOverlay";
+export type { SkinViewerProps, SkinModel, SkinPose } from "./SkinViewer";
+export { SkinViewer } from "./SkinViewer";
 export type {
   ProgressType,
   ProgressStatus,

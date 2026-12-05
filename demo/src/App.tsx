@@ -69,6 +69,7 @@ import Watermark from "./demos/components/Watermark";
 import ColorPicker from "./demos/components/ColorPicker";
 import Timeline from "./demos/components/Timeline";
 import Skeleton from "./demos/components/Skeleton";
+import SkinViewerDemo from "./demos/components/SkinViewer";
 import Statistic from "./demos/components/Statistic";
 import Result from "./demos/components/Result";
 import Empty from "./demos/components/Empty";
@@ -156,6 +157,7 @@ const demos: DemoEntry[] = [
   { path: "/segmented", title: "Segmented", icon: "🔀" },
   { path: "/select", title: "Select", icon: "📋" },
   { path: "/skeleton", title: "Skeleton", icon: "💀" },
+  { path: "/skin-viewer", title: "SkinViewer", icon: "🧍" },
   { path: "/slider", title: "Slider", icon: "🎚️" },
   { path: "/snackbar", title: "Snackbar", icon: "📢" },
   { path: "/space", title: "Space", icon: "␣" },
@@ -295,6 +297,7 @@ export default function App() {
           <Route path="/color-picker" element={<ColorPicker />} />
           <Route path="/timeline" element={<Timeline />} />
           <Route path="/skeleton" element={<Skeleton />} />
+          <Route path="/skin-viewer" element={<SkinViewerDemo />} />
           <Route path="/statistic" element={<Statistic />} />
           <Route path="/result" element={<Result />} />
           <Route path="/empty" element={<Empty />} />
