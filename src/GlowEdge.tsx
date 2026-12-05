@@ -1,35 +1,20 @@
 /**
- * BreezeGlowEdge — animated gradient light beams along element edges.
+ * BreezeGlowEdge — animated gradient light beams that orbit an element's border.
  *
- * Renders one or more moving gradient "comet" lines that orbit the entire
- * border of a container. Each beam follows a rounded-rectangle motion path,
- * so it turns the card corners instead of stopping at a straight edge.
+ * Beams follow a rounded-rectangle path generated from the measured box, so
+ * they turn the card corners smoothly instead of jumping between straight
+ * edges. Each beam has its own colors, length, thickness, duration, delay,
+ * direction and starting edge.
  *
- * Features:
- *   - Multiple beams, each with its own color, length, thickness, duration,
- *     direction, and delay.
- *   - `edge` picks where on the perimeter the beam starts (top / right /
- *     bottom / left); every beam then loops the whole border.
- *   - The path is generated from the measured box and corner radius, so it
- *     stays correct on resize.
- *   - The container clips overflow so beams stay within the rounded rect.
- *
- * Usage:
- *   <GlowEdge
- *     radius={12}
- *     beams={[
- *       { edge: "top",    from: "#6366f1", to: "#ec4899", width: 60, duration: 3000 },
- *       { edge: "right",  from: "#ec4899", to: "#f59e0b", width: 80, duration: 4000, delay: 500 },
- *       { edge: "bottom", from: "#f59e0b", to: "#10b981", width: 40, duration: 2500, reverse: true },
- *     ]}
- *   >
- *     <Card>Content with glowing edges</Card>
- *   </GlowEdge>
+ *   - `edge` picks where on the perimeter the beam starts its loop.
+ *   - The path is rebuilt on resize / radius change.
+ *   - Drawing uses SVG stroke-dash so the beam itself bends around arcs.
  */
 
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -48,11 +33,11 @@ export interface GlowBeam {
   from: string;
   /** Gradient end color. */
   to: string;
-  /** Beam length in px (along the travel axis). Default 60. */
+  /** Beam length in px (along the path). Default 60. */
   width?: number;
-  /** Beam thickness in px (perpendicular to travel). Default 2. */
+  /** Beam thickness in px. Default 2. */
   thickness?: number;
-  /** One-way travel duration in ms. Default 3000. */
+  /** One full lap duration in ms. Default 3000. */
   duration?: number;
   /** Start delay in ms. Default 0. */
   delay?: number;
@@ -80,8 +65,6 @@ const useStyles = makeStyles({
     position: "relative",
     display: "inline-block",
   },
-  // Clip layer: holds the beams, clips to the rounded rect.
-  // zIndex 2 so beams render above the content layer (zIndex 1).
   clip: {
     position: "absolute",
     inset: "0",
@@ -89,21 +72,72 @@ const useStyles = makeStyles({
     pointerEvents: "none",
     zIndex: "2",
   },
+  svg: {
+    position: "absolute",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+  },
   content: {
     position: "relative",
     zIndex: "1",
   },
-  // Each beam is a gradient segment pinned to a rounded-rect motion path
-  // generated from the measured box. The path makes it turn the corners
-  // instead of stopping at a straight edge.
-  beam: {
-    position: "absolute",
-    top: "0",
-    left: "0",
-    pointerEvents: "none",
-    willChange: "offset-distance",
-  },
 });
+
+// ── Geometry ──────────────────────────────────────────────────────────
+
+interface BeamGeometry {
+  d: string;
+  perimeter: number;
+  start: number;
+  width: number;
+  thickness: number;
+}
+
+function buildGeometry(beam: GlowBeam, w: number, h: number, radius: number): BeamGeometry {
+  const thickness = beam.thickness ?? 2;
+  const inset = thickness / 2;
+  const bw = Math.max(0, w - inset * 2);
+  const bh = Math.max(0, h - inset * 2);
+  const r = Math.min(Math.max(0, radius - inset), Math.min(bw, bh) / 2);
+  const x = inset;
+  const y = inset;
+
+  const d = [
+    `M ${x + r} ${y}`,
+    `H ${x + bw - r}`,
+    `A ${r} ${r} 0 0 1 ${x + bw} ${y + r}`,
+    `V ${y + bh - r}`,
+    `A ${r} ${r} 0 0 1 ${x + bw - r} ${y + bh}`,
+    `H ${x + r}`,
+    `A ${r} ${r} 0 0 1 ${x} ${y + bh - r}`,
+    `V ${y + r}`,
+    `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+    "Z",
+  ].join(" ");
+
+  const topRun = bw - 2 * r;
+  const sideRun = bh - 2 * r;
+  const arc = (Math.PI * r) / 2;
+  const perimeter = 2 * topRun + 2 * sideRun + 4 * arc;
+  const starts: Record<GlowEdgeSide, number> = {
+    top: 0,
+    right: topRun + arc,
+    bottom: topRun + arc + sideRun + arc,
+    left: topRun + arc + sideRun + arc + topRun + arc,
+  };
+
+  return {
+    d,
+    perimeter,
+    start: starts[beam.edge],
+    width: beam.width ?? 60,
+    thickness,
+  };
+}
+
+let gradientSeq = 0;
 
 // ── Component ─────────────────────────────────────────────────────────
 
@@ -117,12 +151,13 @@ export function GlowEdge({
 }: GlowEdgeProps) {
   const styles = useStyles();
   const clipRef = useRef<HTMLDivElement>(null);
-  const beamEls = useRef<(HTMLDivElement | null)[]>([]);
-  const animations = useRef<Animation[]>([]);
+  const mainPaths = useRef<(SVGPathElement | null)[]>([]);
+  const wrapPaths = useRef<(SVGPathElement | null)[]>([]);
+  const mainGrads = useRef<(SVGLinearGradientElement | null)[]>([]);
+  const wrapGrads = useRef<(SVGLinearGradientElement | null)[]>([]);
+  const gradientId = useRef(`breeze-glow-${++gradientSeq}`);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
-  // Motion paths are pixel-based, so they have to be rebuilt when the box
-  // resizes. The clip layer is the path's containing block.
   useLayoutEffect(() => {
     const el = clipRef.current;
     if (!el) return;
@@ -133,78 +168,68 @@ export function GlowEdge({
     return () => ro.disconnect();
   }, []);
 
+  const geometry = useMemo(
+    () => beams.map((beam) => buildGeometry(beam, size.w, size.h, radius)),
+    [beams, size.w, size.h, radius],
+  );
+
+  // One rAF loop drives every beam. Stroke-dash segments follow the arcs,
+  // and the gradient endpoints are sampled from the actual path, so the
+  // comet stretches around corners instead of jumping between edges.
   useEffect(() => {
-    animations.current.forEach((a) => a.cancel());
-    animations.current = [];
-    const { w, h } = size;
-    if (!w || !h) return;
+    if (!size.w || !size.h) return;
+    let raf = 0;
+    const begin = performance.now();
 
-    beams.forEach((beam, i) => {
-      const el = beamEls.current[i];
-      if (!el) return;
-      const thickness = beam.thickness ?? 2;
-      const duration = beam.duration ?? 3000;
-      const delay = beam.delay ?? 0;
-      const reverse = beam.reverse ?? false;
-      const inset = thickness / 2;
-      const bw = Math.max(0, w - inset * 2);
-      const bh = Math.max(0, h - inset * 2);
-      const r = Math.min(Math.max(0, radius - inset), Math.min(bw, bh) / 2);
-      const x = inset;
-      const y = inset;
-
-      // Rounded rectangle: four straight runs joined by quarter-circle arcs.
-      // offset-path follows the arcs, so the beam turns the card corners.
-      const d = [
-        `M ${x + r} ${y}`,
-        `H ${x + bw - r}`,
-        `A ${r} ${r} 0 0 1 ${x + bw} ${y + r}`,
-        `V ${y + bh - r}`,
-        `A ${r} ${r} 0 0 1 ${x + bw - r} ${y + bh}`,
-        `H ${x + r}`,
-        `A ${r} ${r} 0 0 1 ${x} ${y + bh - r}`,
-        `V ${y + r}`,
-        `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
-        "Z",
-      ].join(" ");
-
-      el.style.offsetPath = `path("${d}")`;
-      el.style.offsetRotate = "auto";
-      el.style.offsetAnchor = "center";
-
-      const topRun = bw - 2 * r;
-      const sideRun = bh - 2 * r;
-      const arc = (Math.PI * r) / 2;
-      const perimeter = 2 * topRun + 2 * sideRun + 4 * arc;
-      const starts: Record<GlowEdgeSide, number> = {
-        top: 0,
-        right: topRun + arc,
-        bottom: topRun + arc + sideRun + arc,
-        left: topRun + arc + sideRun + arc + topRun + arc,
-      };
-      const start = perimeter > 0 ? (starts[beam.edge] / perimeter) * 100 : 0;
-
-      const anim = el.animate(
-        [
-          { offsetDistance: `${start}%` },
-          { offsetDistance: `${start + 100}%` },
-        ],
-        {
-          duration,
-          delay,
-          iterations: Infinity,
-          easing: "linear",
-          direction: reverse ? "reverse" : "normal",
-        },
-      );
-      animations.current.push(anim);
-    });
-
-    return () => {
-      animations.current.forEach((a) => a.cancel());
-      animations.current = [];
+    const setGradient = (
+      grad: SVGLinearGradientElement | null,
+      path: SVGPathElement | null,
+      from: number,
+      to: number,
+    ) => {
+      if (!grad || !path) return;
+      const p0 = path.getPointAtLength(from);
+      const p1 = path.getPointAtLength(to);
+      grad.setAttribute("x1", String(p0.x));
+      grad.setAttribute("y1", String(p0.y));
+      grad.setAttribute("x2", String(p1.x));
+      grad.setAttribute("y2", String(p1.y));
     };
-  }, [size, beams, radius]);
+
+    const tick = (now: number) => {
+      geometry.forEach((g, i) => {
+        const beam = beams[i];
+        const duration = beam.duration ?? 3000;
+        const delay = beam.delay ?? 0;
+        const t = Math.max(0, now - begin - delay);
+        const progress = (t / duration) % 1;
+        const dir = beam.reverse ? -1 : 1;
+        const head = (((g.start + dir * progress * g.perimeter) % g.perimeter) + g.perimeter) % g.perimeter;
+        const tail = head + g.width;
+        const wraps = tail > g.perimeter;
+        const mainEnd = wraps ? g.perimeter : tail;
+        const wrapEnd = tail - g.perimeter;
+
+        const main = mainPaths.current[i];
+        const wrap = wrapPaths.current[i];
+        if (!main || !wrap) return;
+
+        main.style.strokeDasharray = `${mainEnd - head} ${g.perimeter}`;
+        main.style.strokeDashoffset = `${-head}`;
+        wrap.style.strokeDasharray = wraps ? `${wrapEnd} ${g.perimeter}` : `0 ${g.perimeter}`;
+        wrap.style.strokeDashoffset = "0";
+        // A zero-length dash with round caps still paints a dot; hide the
+        // spare path outright when the beam doesn't cross the seam.
+        wrap.style.opacity = wraps ? "1" : "0";
+
+        setGradient(mainGrads.current[i], main, head, mainEnd);
+        if (wraps) setGradient(wrapGrads.current[i], wrap, 0, wrapEnd);
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [geometry, beams, size.w, size.h]);
 
   return (
     <div
@@ -212,31 +237,54 @@ export function GlowEdge({
       style={{ borderRadius: `${radius}px`, ...style }}
     >
       <div ref={clipRef} className={styles.clip} style={{ borderRadius: `${radius}px` }}>
-        {beams.map((beam, i) => {
-          const {
-            from,
-            to,
-            width = 60,
-            thickness = 2,
-          } = beam;
-          const beamStyle: CSSProperties = {
-            // The beam rotates with the path, so a single horizontal gradient
-            // reads correctly on all four edges and through the corners.
-            background: `linear-gradient(to right, transparent, ${from}, ${to}, transparent)`,
-            width: `${width}px`,
-            height: `${thickness}px`,
-          };
-
-          return (
-            <div
-              key={i}
-              ref={(el) => { beamEls.current[i] = el; }}
-              className={styles.beam}
-              style={beamStyle}
-              aria-hidden
-            />
-          );
-        })}
+        <svg className={styles.svg}>
+          <defs>
+            {geometry.map((_, i) => (
+              <g key={i}>
+                <linearGradient
+                  ref={(el) => { mainGrads.current[i] = el; }}
+                  id={`${gradientId.current}-main-${i}`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor={beams[i].from} stopOpacity={0} />
+                  <stop offset="30%" stopColor={beams[i].from} stopOpacity={1} />
+                  <stop offset="70%" stopColor={beams[i].to} stopOpacity={1} />
+                  <stop offset="100%" stopColor={beams[i].to} stopOpacity={0} />
+                </linearGradient>
+                <linearGradient
+                  ref={(el) => { wrapGrads.current[i] = el; }}
+                  id={`${gradientId.current}-wrap-${i}`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor={beams[i].from} stopOpacity={0} />
+                  <stop offset="30%" stopColor={beams[i].from} stopOpacity={1} />
+                  <stop offset="70%" stopColor={beams[i].to} stopOpacity={1} />
+                  <stop offset="100%" stopColor={beams[i].to} stopOpacity={0} />
+                </linearGradient>
+              </g>
+            ))}
+          </defs>
+          {geometry.map((g, i) => (
+            <g key={i}>
+              <path
+                ref={(el) => { mainPaths.current[i] = el; }}
+                d={g.d}
+                fill="none"
+                stroke={`url(#${gradientId.current}-main-${i})`}
+                strokeWidth={g.thickness}
+                strokeLinecap="round"
+              />
+              <path
+                ref={(el) => { wrapPaths.current[i] = el; }}
+                d={g.d}
+                fill="none"
+                stroke={`url(#${gradientId.current}-wrap-${i})`}
+                strokeWidth={g.thickness}
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
+        </svg>
       </div>
       <div className={styles.content} style={{ padding: `${padding}px` }}>
         {children}
