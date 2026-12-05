@@ -53,9 +53,11 @@ function Section({ title, hint, children }: {
  *  anchor to this container, not the viewport. */
 function PreviewBox({
   height = 240,
+  style,
   children,
 }: {
   height?: number;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   return (
@@ -67,6 +69,7 @@ function PreviewBox({
         borderRadius: "8px",
         border: "1px solid var(--breeze-stroke)",
         background: "var(--breeze-surface-2)",
+        ...style,
       }}
     >
       {children}

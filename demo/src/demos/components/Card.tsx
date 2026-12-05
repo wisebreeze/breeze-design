@@ -107,7 +107,7 @@ export default function CardDemo() {
           titleIcon={<AddRegular fontSize={16} />}
           extra={
             <>
-              <Tag size="sm" variant="brand">12 active</Tag>
+              <Tag variant="brand">12 active</Tag>
               <Button size="sm" variant="text">Manage</Button>
             </>
           }
