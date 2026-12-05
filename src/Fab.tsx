@@ -186,6 +186,21 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
 
   if (!mounted) return null;
 
+  // Callers (e.g. SpeedDial) drive their own enter/exit transform, opacity
+  // and timing. Don't overwrite those with the visibility animation when
+  // they were supplied explicitly.
+  const visualStyle: CSSProperties = { ...style };
+  if (visualStyle.transform === undefined) {
+    visualStyle.transform = shown ? "scale(1)" : "scale(0)";
+  }
+  if (visualStyle.opacity === undefined) {
+    visualStyle.opacity = shown ? 1 : 0;
+  }
+  if (visualStyle.transition === undefined) {
+    visualStyle.transition =
+      "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1)";
+  }
+
   return (
     <button
       ref={ref}
@@ -193,13 +208,7 @@ export const Fab = forwardRef<HTMLButtonElement, FabProps>(function Fab(
       className={classes}
       aria-label={ariaLabel}
       onClick={onClick}
-      style={{
-        ...style,
-        transform: shown ? "scale(1)" : "scale(0)",
-        opacity: shown ? 1 : 0,
-        transition:
-          "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-      }}
+      style={visualStyle}
     >
       <span className={styles.icon}>{icon}</span>
       {text && <span className={styles.label}>{text}</span>}
