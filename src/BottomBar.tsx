@@ -125,7 +125,7 @@ const useStyles = makeStyles({
     alignItems: "center",
     justifyContent: "center",
     gap: "4px",
-    padding: "8px 4px",
+    padding: "8px 12px",
     border: "none",
     background: "transparent",
     cursor: "pointer",
@@ -139,8 +139,11 @@ const useStyles = makeStyles({
 
   itemSelected: {
     color: breeze.color.brand,
+    backgroundColor: breeze.color.brandSoft,
+    borderRadius: breeze.radius.lg,
     ":hover": {
       color: breeze.color.brand,
+      backgroundColor: breeze.color.brandSoft,
     },
   },
 
