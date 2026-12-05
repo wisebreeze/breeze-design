@@ -31,6 +31,7 @@ import { breeze } from "./tokens";
 import { Button } from "./Button";
 import { Segmented } from "./Segmented";
 import { Markdown } from "./Markdown";
+import { LinkRegular, ImageRegular, TableRegular } from "./icons";
 
 export type MarkdownViewMode = "edit" | "split" | "preview";
 
@@ -94,9 +95,9 @@ const TOOL_META: Record<MarkdownTool, { label: string; glyph: ReactNode }> = {
   quote: { label: "Quote", glyph: "❝" },
   ul: { label: "Bullet list", glyph: "•" },
   ol: { label: "Numbered list", glyph: "1." },
-  link: { label: "Link", glyph: "🔗" },
-  image: { label: "Image", glyph: "🖼" },
-  table: { label: "Table", glyph: "▦" },
+  link: { label: "Link", glyph: <LinkRegular fontSize={16} /> },
+  image: { label: "Image", glyph: <ImageRegular fontSize={16} /> },
+  table: { label: "Table", glyph: <TableRegular fontSize={16} /> },
   hr: { label: "Divider", glyph: "—" },
 };
 

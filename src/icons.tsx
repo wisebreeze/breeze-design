@@ -125,6 +125,24 @@ export const PersonRegular = svg(
   "M10 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 8.5c3.6 0 6.5 2.02 6.5 4.5v1a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-1c0-2.48 2.9-4.5 6.5-4.5z",
 );
 
+// Link — two interlocking rounded-rectangle links (chain link).
+// Path data from @fluentui/system-icons (Link20Regular, MIT).
+export const LinkRegular = svg(
+  "M10.5 4a3.5 3.5 0 0 1 .67 6.93l-.01-1.05A2.5 2.5 0 0 0 10.5 5h-3a2.5 2.5 0 0 0 0 5h1.5a.5.5 0 0 1 0 1h-1.5a3.5 3.5 0 0 1 0-7h3zM9.5 16a3.5 3.5 0 0 1-.67-6.93l.01 1.05A2.5 2.5 0 0 0 9.5 15h3a2.5 2.5 0 0 0 0-5h-1.5a.5.5 0 0 1 0-1h1.5a3.5 3.5 0 0 1 0 7h-3z",
+);
+
+// Image — picture frame with a sun and mountains.
+// Path data from @fluentui/system-icons (Image20Regular, MIT).
+export const ImageRegular = svg(
+  "M6 3a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6zm8 1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8zM7.5 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 14v-1.29l2.65-2.65a1.5 1.5 0 0 1 2.12 0L11.5 11.79l1.94-1.94a1.5 1.5 0 0 1 2.12 0L16 10.29V14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z",
+);
+
+// Table — a 2×2 grid drawn as thin filled lines so it stays crisp at
+// small sizes and matches the filled style of the other icons.
+export const TableRegular = svg(
+  "M3 3h14v1H3zM3 16h14v1H3zM3 3h1v14H3zM16 3h1v14h-1zM9.5 3h1v14h-1zM3 9.5h14v1H3z",
+);
+
 // ── Status icons ──────────────────────────────────────────────────────
 //
 // Same 20×20 grid, but stroked instead of filled: a thin ring plus a glyph
