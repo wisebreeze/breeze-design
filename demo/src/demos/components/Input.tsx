@@ -14,6 +14,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export default function InputDemo() {
   const [v1, setV1] = useState("");
   const [v2, setV2] = useState("");
+  const [v3, setV3] = useState("");
+  const [v4, setV4] = useState("");
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
       <header style={{ marginBottom: "32px" }}>
@@ -59,6 +61,29 @@ export default function InputDemo() {
             showCount
             countPlacement="bottom-right"
             style={{ width: "400px" }}
+          />
+        </Row>
+        <Row label="Emoji-safe (code points)">
+          <Input
+            value={v3}
+            onChange={setV3}
+            placeholder="Type emoji…"
+            maxLength={10}
+            showCount
+            style={{ width: "300px" }}
+          />
+        </Row>
+        <Row label="Grapheme clusters">
+          <Input
+            value={v4}
+            onChange={setV4}
+            placeholder="Skin tones / families count once"
+            maxLength={10}
+            showCount
+            countBy={(v) => (globalThis.Intl?.Segmenter
+              ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(v)).length
+              : Array.from(v).length)}
+            style={{ width: "300px" }}
           />
         </Row>
       </section>

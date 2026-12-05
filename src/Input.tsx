@@ -59,6 +59,26 @@ export type InputStatus = "default" | "success" | "warning" | "error";
 type InputHTMLAttrs = InputHTMLAttributes<HTMLInputElement> &
   TextareaHTMLAttributes<HTMLTextAreaElement>;
 
+/** Count a string by Unicode code points (an emoji counts once). */
+function countCodePoints(value: string) {
+  let n = 0;
+  for (const _ of value) n += 1;
+  return n;
+}
+
+/** Count the first `limit` code points as a string (surrogate-pair safe). */
+function sliceCodePoints(value: string, limit: number) {
+  if (countCodePoints(value) <= limit) return value;
+  let out = "";
+  let n = 0;
+  for (const ch of value) {
+    if (n >= limit) break;
+    out += ch;
+    n += 1;
+  }
+  return out;
+}
+
 export interface InputProps extends Omit<InputHTMLAttrs, "size" | "onChange" | "onInput"> {
   /** Visual style. Default "filled". */
   appearance?: InputAppearance;
@@ -82,6 +102,16 @@ export interface InputProps extends Omit<InputHTMLAttrs, "size" | "onChange" | "
   tip?: ReactNode;
   /** Show a "n / maxLength" counter. Requires maxLength. */
   showCount?: boolean;
+  /**
+   * How characters are counted against maxLength (both the native limit and
+   * the counter). Default "codePoints", which counts an emoji or any other
+   * astral character as one (UTF-16 `.length` would count it as two).
+   *   - "codePoints": by Unicode code point (grapheme-unaware but emoji-safe)
+   *   - "codeUnits" : plain string `.length` (surrogate pairs count as two)
+   *   - (value: string) => number: custom counter, e.g. Intl.Segmenter for
+   *     full grapheme clusters (skin tones, ZWJ families)
+   */
+  countBy?: "codePoints" | "codeUnits" | ((value: string) => number);
   /**
    * Where to render the character counter when `showCount` is on.
    * - "below" (default): below the input, right-aligned in the tip row.
@@ -384,6 +414,7 @@ const Input = forwardRef<
     disabled,
     readOnly,
     maxLength,
+    countBy = "codePoints",
     ...rest
   },
   ref,
@@ -401,10 +432,17 @@ const Input = forwardRef<
   // Wrap the (value: string) => void callbacks into native event handlers.
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setInnerValue(e.currentTarget.value);
-      onChange?.(e.currentTarget.value);
+      const raw = e.currentTarget.value;
+      // Custom counting: clamp to maxLength by the chosen unit, then push the
+      // clamped string back into the DOM so a half-typed emoji never sticks.
+      const next = countBy !== "codeUnits" && maxLength !== undefined
+        ? sliceCodePoints(raw, maxLength)
+        : raw;
+      if (next !== raw) e.currentTarget.value = next;
+      setInnerValue(next);
+      onChange?.(next);
     },
-    [onChange],
+    [onChange, countBy, maxLength],
   );
   const handleInput = useCallback(
     (e: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -526,7 +564,11 @@ const Input = forwardRef<
   // Use the controlled value when provided, otherwise fall back to the
   // uncontrolled innerValue so the counter updates as the user types.
   const currentValue = value ?? innerValue;
-  const valueLength = typeof currentValue === "string" ? currentValue.length : 0;
+  const count = (v: string) =>
+    countBy === "codeUnits" ? v.length
+    : countBy === "codePoints" ? countCodePoints(v)
+    : countBy(v);
+  const valueLength = typeof currentValue === "string" ? count(currentValue) : 0;
   const showCountRow = showCount && maxLength !== undefined && countPlacement === "below";
   const showCountOverlay = showCount && maxLength !== undefined && countPlacement === "bottom-right";
   const showTipRow = !!tip || showCountRow;
@@ -596,13 +638,17 @@ const Input = forwardRef<
 
   const sharedInputProps = {
     ref: setRefs,
-    value,
     onChange: handleChange,
     onInput: handleInput,
     onKeyDown: handleKeyDown,
     disabled,
     readOnly,
-    maxLength,
+    // Always controlled from the component's view of the value so the
+    // code-point clamp applies in uncontrolled mode too.
+    value: currentValue,
+    // A native maxLength counts UTF-16 units, which would cut emoji in half
+    // and fire before a code-point limit; enforce the limit ourselves instead.
+    maxLength: countBy === "codeUnits" ? maxLength : undefined,
     onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setFocused(true);
       (restOnFocus as ((e: unknown) => void) | undefined)?.(e);
