@@ -18,9 +18,10 @@
  *   <Fab icon={<AddRegular />} text="New" variant="primary" visible onClick={...} />
  */
 
-import { forwardRef, useEffect, useState, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { makeStyles } from "@griffel/react";
 import { breeze } from "./tokens";
+import { Tooltip } from "./Tooltip";
 
 export type FabVariant = "primary" | "standard";
 
@@ -318,6 +319,234 @@ export function FabGroup({
   return (
     <div className={classes} style={{ ...padding, ...style }}>
       {children}
+    </div>
+  );
+}
+
+// ── SpeedDial ─────────────────────────────────────────────────────────
+
+/**
+ * BreezeSpeedDial — a Fab that expands into a stack of action Fabs.
+ *
+ * Renders a single primary Fab. On hover or click it reveals a vertical
+ * stack of secondary Fabs above it, each with an optional label tooltip.
+ * The whole cluster (trigger + actions) is one hover region, so moving the
+ * pointer from the trigger up to an action Fab does NOT collapse the dial.
+ *
+ * Hover/click coordination (the tricky part):
+ *   - Hover opens, leave closes (with a small close delay).
+ *   - Click toggles a "pinned" state. When pinned the dial stays open even
+ *     after the pointer leaves — so click-to-open then click-to-close works
+ *     reliably without hover fighting the click. This is what fixes the
+ *     "click opens but won't close" problem: a click that opens pins the
+ *     dial, and the next click unpins + closes.
+ *
+ * Usage:
+ *   <SpeedDial
+ *     icon={<AddRegular />}
+ *     aria-label="Actions"
+ *     actions={[
+ *       { key: "edit", icon: <EditRegular />, label: "Edit", onClick: onEdit },
+ *     ]}
+ *   />
+ */
+
+export interface SpeedDialAction {
+  /** Stable key. */
+  key: string;
+  /** Icon for the action Fab. */
+  icon: ReactNode;
+  /** Label shown as a tooltip beside the Fab (and used for aria-label). */
+  label: string;
+  /** Visual variant of the action Fab. Default "standard". */
+  variant?: FabVariant;
+  onClick?: () => void;
+}
+
+export interface SpeedDialProps {
+  /** The trigger Fab icon. */
+  icon: ReactNode;
+  /** Trigger Fab variant. Default "primary". */
+  variant?: FabVariant;
+  /** Accessibility label for the trigger. */
+  "aria-label": string;
+  /** Action Fabs revealed on open. */
+  actions: SpeedDialAction[];
+  /**
+   * Positioning mode, same semantics as Fab.
+   *   - "fixed" (default): fixed to the bottom-right of the viewport.
+   *   - "absolute": absolute-positioned relative to the nearest positioned
+   *     ancestor (use for demos / isolated containers).
+   *   - false: no positioning, flows in normal layout.
+   */
+  floating?: "fixed" | "absolute" | false;
+  /** Gap between action Fabs and between the top action and the trigger, in px. Default 12. */
+  gap?: number;
+  /** Close delay after the pointer leaves the cluster, in ms. Default 150. */
+  closeDelay?: number;
+  /** Rotate the trigger icon 45° when open. Default true. */
+  rotateIconOnOpen?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const speedDialUseStyles = makeStyles({
+  root: {
+    display: "inline-flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    zIndex: "100",
+  },
+  floatingFixed: {
+    position: "fixed",
+    bottom: "24px",
+    right: "24px",
+  },
+  floatingAbsolute: {
+    position: "absolute",
+    bottom: "24px",
+    right: "24px",
+  },
+  actions: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+  },
+  actionItem: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  triggerIcon: {
+    display: "inline-flex",
+    transitionProperty: "transform",
+    transitionDuration: breeze.duration.normal,
+    transitionTimingFunction: breeze.ease.standard,
+  },
+});
+
+export function SpeedDial({
+  icon,
+  variant = "primary",
+  "aria-label": ariaLabel,
+  actions,
+  floating = "fixed",
+  gap = 12,
+  closeDelay = 150,
+  rotateIconOnOpen = true,
+  className,
+  style,
+}: SpeedDialProps) {
+  const styles = speedDialUseStyles();
+  const [open, setOpen] = useState(false);
+  // pinned: the dial was opened by a click and should stay open until the
+  // next click, regardless of hover. This decouples click-toggle from hover
+  // so the two never fight over the `open` state.
+  const [pinned, setPinned] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimer.current !== undefined) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+  }, []);
+
+  const handleEnter = useCallback(() => {
+    // Hover only opens when the dial isn't pinned by a click.
+    if (pinned) return;
+    clearCloseTimer();
+    setOpen(true);
+  }, [pinned, clearCloseTimer]);
+
+  const handleLeave = useCallback(() => {
+    // Hover only closes when the dial isn't pinned by a click.
+    if (pinned) return;
+    clearCloseTimer();
+    closeTimer.current = window.setTimeout(() => setOpen(false), closeDelay);
+  }, [pinned, clearCloseTimer, closeDelay]);
+
+  const handleTriggerClick = useCallback(() => {
+    clearCloseTimer();
+    // Toggle: closing un-pins, opening pins.
+    setPinned((prev) => {
+      const next = !prev;
+      setOpen(next);
+      return next;
+    });
+  }, [clearCloseTimer]);
+
+  const handleActionClick = useCallback((action: SpeedDialAction) => {
+    action.onClick?.();
+    setOpen(false);
+    setPinned(false);
+  }, []);
+
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
+  const rootClasses = [
+    styles.root,
+    floating === "fixed" && styles.floatingFixed,
+    floating === "absolute" && styles.floatingAbsolute,
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      className={rootClasses}
+      style={{ rowGap: `${gap}px`, ...style }}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      {/* Action stack — always rendered so the enter animation can play;
+          visibility is driven by per-item transform/opacity. */}
+      <div className={styles.actions} style={{ rowGap: `${gap}px`, marginBottom: `${gap}px` }}>
+        {actions.map((action, i) => {
+          // Stagger: actions further from the trigger start later.
+          const delay = open ? i * 35 : (actions.length - 1 - i) * 25;
+          return (
+            <div key={action.key} className={styles.actionItem}>
+              <Tooltip content={action.label} placement="left">
+                <Fab
+                  floating={false}
+                  icon={action.icon}
+                  variant={action.variant ?? "standard"}
+                  visible
+                  aria-label={action.label}
+                  onClick={() => handleActionClick(action)}
+                  style={{
+                    transform: open ? "scale(1)" : "scale(0)",
+                    opacity: open ? 1 : 0,
+                    transition:
+                      "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease",
+                    transitionDelay: `${delay}ms`,
+                    pointerEvents: open ? "auto" : "none",
+                  }}
+                />
+              </Tooltip>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Trigger */}
+      <Fab
+        floating={false}
+        icon={
+          <span
+            className={styles.triggerIcon}
+            style={{ transform: open && rotateIconOnOpen ? "rotate(45deg)" : "rotate(0deg)" }}
+          >
+            {icon}
+          </span>
+        }
+        variant={variant}
+        visible
+        aria-label={ariaLabel}
+        onClick={handleTriggerClick}
+      />
     </div>
   );
 }

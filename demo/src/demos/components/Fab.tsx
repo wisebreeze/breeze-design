@@ -234,10 +234,11 @@ export default function FabDemo() {
 
       <Section
         title="Speed Dial"
-        hint="Hover or click the primary Fab to expand a stack of actions. The whole cluster is one hover region — moving the pointer from the trigger up to an action does not collapse it. Click an action to run it and close."
+        hint="Hover or click the primary Fab to expand a stack of actions. The whole cluster is one hover region — moving the pointer from the trigger up to an action does not collapse it. Click toggles a pinned state: click to open (stays open), click again to close."
       >
-        <PreviewBox style={{ height: "320px" }}>
+        <PreviewBox style={{ height: "320px", position: "relative" }}>
           <SpeedDial
+            floating="absolute"
             icon={<AddRegular />}
             aria-label="Actions"
             actions={[
