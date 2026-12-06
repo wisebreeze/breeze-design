@@ -1,6 +1,6 @@
 # Breeze Design
 
-![MIT License](https://img.shields.io/badge/license-MIT-blue.svg) ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg) ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg) [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react) [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
+![MIT License](https://img.shields.io/badge/license-MIT-blue.svg) ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg) ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6.svg) ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg) [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react) [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
@@ -81,7 +81,7 @@ const styles = makeStyles({
 
 ## Tech stack
 
-- React 18+ + TypeScript 5.7 (strict)
+- React 18+ + TypeScript 7.1 (strict)
 - `@griffel/react` — CSS-in-JS style engine (`makeStyles` / `shorthands`)
 - Inline SVG icons (extracted from Fluent System Icons, MIT)
 - CSS transitions + `getBoundingClientRect` measurement for sliding indicators (Tabs, Segmented) and mount/unmount animations (Fab) — no animation library

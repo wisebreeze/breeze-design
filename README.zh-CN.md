@@ -2,7 +2,7 @@
 
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6.svg)
 ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
 
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
@@ -87,7 +87,7 @@ const styles = makeStyles({
 
 ## 技术栈
 
-- React 18+ + TypeScript 5.7（严格模式）
+- React 18+ + TypeScript 7.1（严格模式）
 - `@griffel/react` —— CSS-in-JS 样式引擎（`makeStyles` / `shorthands`）
 - 内联 SVG 图标（提取自 Fluent System Icons，MIT）
 - CSS transition + `getBoundingClientRect` 测量，用于滑动指示器（Tabs、Segmented）和挂载/卸载动画（Fab）——无动画库
