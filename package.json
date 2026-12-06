@@ -1,6 +1,6 @@
 {
   "name": "@breeze-design/react",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "A modern React UI library built on design tokens.",
   "author": "wisebreeze",
   "license": "MIT",
