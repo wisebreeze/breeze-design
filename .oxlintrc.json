@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["dist/**", "demo/dist/**", "changelogs/**"],
+  "plugins": ["eslint", "typescript", "react"],
+  "env": {
+    "browser": true,
+    "es2022": true
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "typescript/no-explicit-any": "warn",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "off",
+    "react/react-in-jsx-scope": "off",
+    "eslint/no-control-regex": "off",
+    "eslint/no-underscore-dangle": "off",
+    "eslint/no-shadow": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "react/immutability": "off",
+    "react/purity": "off",
+    "react/use-memo": "off",
+    "react/memo-dependencies": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/no-unstable-nested-components": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/Upload.tsx", "demo/src/demos/components/Flex.tsx", "demo/src/demos/components/Grid.tsx"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["**/*.config.ts", "demo/vite.config.ts"],
+      "env": {
+        "node": true
+      }
+    }
+  ]
+}

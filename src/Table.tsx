@@ -924,7 +924,7 @@ function FilterDropdown<Row>({
 
 // ── Editable cell ─────────────────────────────────────────────────────
 
-function EditableCell<Row extends TableRow<Row>>({
+function EditableCell({
   value,
   onSave,
   type = "text",
