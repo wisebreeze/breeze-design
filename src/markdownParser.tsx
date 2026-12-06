@@ -408,11 +408,6 @@ const FOOTNOTE_DEF_RE = /^\[\^([^\]]+)\]:\s*(.*)$/;
 // Footnote reference inline: `[^id]`.
 const FOOTNOTE_REF_RE = /^\[\^([^\]]+)\]/;
 
-interface FootnoteDef {
-  id: string;
-  text: string;
-}
-
 /** Scan lines, extract footnote definitions, return the remaining lines
  *  and a map of id → definition text. */
 function extractFootnotes(lines: string[]): { lines: string[]; defs: Map<string, string> } {
@@ -685,9 +680,7 @@ export function renderMarkdown(source: string): ReactNode {
   // Append a footnotes section when definitions exist.
   if (defs.size > 0) {
     const items: ReactNode[] = [];
-    let i = 0;
     for (const [id, text] of defs) {
-      i += 1;
       items.push(
         <li key={`fn-${id}`} id={`fn-${id}`} style={{ marginBottom: "4px" }}>
           {renderInline(text)}{" "}
