@@ -13,9 +13,6 @@ export default defineConfig({
   // Wipe dist/ before each build.
   clean: true,
 
-  // Keep the bundle in a single file per format — no code splitting.
-  splitting: false,
-
   // Source maps are opt-in for consumers; skip them in the published build.
   sourcemap: false,
 
