@@ -55,7 +55,7 @@
     "lint:fix": "oxlint src demo/src tsdown.config.ts --fix"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=18"
   },
   "peerDependencies": {
     "react": ">=18",
