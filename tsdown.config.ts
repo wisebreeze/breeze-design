@@ -1,19 +1,10 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { defineConfig } from "tsdown";
 
-// TypeScript 7 emits declarations with a native binary that writes to the OS
-// temp folder first. On Windows that folder can reject directory creation for
-// the binary, so keep the scratch directory inside the project instead.
-if (process.platform === "win32") {
-  const scratch = join(process.cwd(), "node_modules", ".dts-tmp");
-  mkdirSync(scratch, { recursive: true });
-  process.env.TMPDIR = scratch;
-  process.env.TMP = scratch;
-  process.env.TEMP = scratch;
-}
-
 export default defineConfig({
+  // TypeScript 7 always emits declarations through its native compiler, which
+  // the dts plugin still labels experimental. Nothing to act on per build.
+  suppressWarnings: [/TypeScript Go is experimental/],
+
   // Entry point — the barrel export in src/index.ts
   entry: ["src/index.ts"],
 
