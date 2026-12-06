@@ -38,7 +38,7 @@ breeze-design/
 │   ├── icons.tsx       # Inlined SVG icons
 │   └── *.tsx           # Components
 ├── dist/               # Build output (gitignored)
-├── tsup.config.ts      # Build config
+├── tsdown.config.ts    # Build config
 └── tsconfig.json
 ```
 

@@ -41,7 +41,7 @@ export default defineConfig(
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
   {
-    files: ["**/*.config.{ts,js}", "tsup.config.ts", "demo/vite.config.ts"],
+    files: ["**/*.config.{ts,js}", "demo/vite.config.ts"],
     languageOptions: { globals: { ...globals.node } },
   },
 );
