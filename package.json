@@ -19,6 +19,10 @@
     "breeze",
     "breeze-design"
   ],
+  "funding": {
+    "type": "custom",
+    "url": "https://www.ifdian.net/a/zybreeze"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wisebreeze/breeze-design.git"
@@ -49,6 +53,9 @@
     "prepublishOnly": "npm run build",
     "lint": "oxlint src demo/src tsdown.config.ts",
     "lint:fix": "oxlint src demo/src tsdown.config.ts --fix"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   },
   "peerDependencies": {
     "react": ">=18",
