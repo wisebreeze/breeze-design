@@ -41,7 +41,7 @@ import {
   type ReactNode,
   type KeyboardEvent,
 } from "react";
-import { makeStyles, shorthands } from "@griffel/react";
+import { makeStyles, shorthands } from "./style/react";
 import { breeze } from "./tokens";
 
 /** A message waiting in the send queue. */

@@ -55,7 +55,7 @@ breeze-design/
 - Every component must:
   - Be exported from `src/index.ts`
   - Have its props interface exported (e.g. `export interface ButtonProps`)
-  - Use `makeStyles` from `@griffel/react` for styling
+  - Use `makeStyles` from `./style/react` for styling
   - Reference design tokens via `breeze.color.*`, `breeze.space.*`, etc.
   - Support `className` prop for consumer overrides
   - Be forward-ref when it wraps a DOM element

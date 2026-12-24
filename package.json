@@ -12,7 +12,8 @@
     "design-system",
     "design-tokens",
     "component-library",
-    "griffel",
+    "css-in-js",
+    "atomic-css",
     "typescript",
     "theming",
     "dark-mode",
@@ -41,14 +42,30 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./style": {
+      "types": "./dist/style/index.d.ts",
+      "import": "./dist/style/index.js",
+      "require": "./dist/style/index.cjs"
+    },
+    "./style/precompiled": {
+      "types": "./dist/style/precompiled.d.ts",
+      "import": "./dist/style/precompiled.js",
+      "require": "./dist/style/precompiled.cjs"
+    },
+    "./breeze.css": "./dist/breeze.css",
     "./tokens.css": "./src/tokens.css"
   },
   "files": [
     "dist",
-    "src/tokens.css"
+    "src/tokens.css",
+    "scripts/extract-styles.mjs",
+    "scripts/extract-styles.d.mts",
+    "breeze-style.config.mjs"
   ],
   "scripts": {
     "build": "tsdown",
+    "extract": "node scripts/extract-styles.mjs",
+    "test:style": "node scripts/style-engine.test.mjs",
     "type-check": "tsc --noEmit",
     "prepublishOnly": "npm run build",
     "lint": "oxlint src demo/src tsdown.config.ts",
@@ -60,9 +77,6 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
-  },
-  "dependencies": {
-    "@griffel/react": "^1.7.8"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

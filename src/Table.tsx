@@ -45,7 +45,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { Checkbox } from "./Checkbox";
 import { Empty } from "./Empty";

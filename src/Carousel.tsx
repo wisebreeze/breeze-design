@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { ChevronLeftRegular } from "./icons";
 

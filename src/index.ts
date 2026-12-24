@@ -273,3 +273,21 @@ export {
   WarningCircleRegular,
   DismissCircleRegular,
 } from "./icons";
+
+// Framework-agnostic style engine and React adapter.
+export * from "./style/index.ts";
+export {
+  makeStyles,
+  makeResetStyles,
+  makeStaticStyles,
+  mergeClasses,
+  keyframes,
+  shorthands,
+  configureEngine,
+  createDOMRenderer,
+  createSSRRenderer,
+  registerPrecompiledStyles,
+  RendererProvider,
+  StyleDirectionProvider,
+  useStyleRenderer,
+} from "./style/react";

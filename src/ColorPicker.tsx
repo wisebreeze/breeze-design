@@ -28,7 +28,7 @@ import {
 } from "react";
 import { forwardRef } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { useAnchoredPanel } from "./useAnchoredPanel";
 import { ChevronDownRegular, DismissRegular } from "./icons";

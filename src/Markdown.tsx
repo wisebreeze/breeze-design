@@ -15,7 +15,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { renderMarkdown } from "./markdownParser";
 

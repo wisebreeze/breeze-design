@@ -3,7 +3,7 @@
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6.svg)
-![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg)
+![Breeze Style](https://img.shields.io/badge/style--engine-Breeze-0a6cff.svg)
 
 [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
@@ -21,7 +21,7 @@
 - **浅色/深色/跟随系统主题**：通过 `BreezeProvider` 驱动——在包裹层设置 `data-breeze-theme`（并同步到 `<html>`，供 portal 渲染的组件使用）
 - **强调色色阶生成**：向 `BreezeProvider` 传入一个十六进制种子色，即可通过 HSL 色调偏移生成完整的品牌色阶（brand、hover、pressed、soft、stroke）
 - **响应式窗口尺寸上下文**：`useBreezeWindowSize()` 暴露离散分档（`small` / `medium` / `large`）及原始像素宽度，使用 rAF 节流的 resize 处理
-- **零重型依赖**：仅依赖 `@griffel/react`（CSS-in-JS 样式引擎，约 30 KB gzip）。无 Fluent UI、无 framer-motion、无 i18n 框架。图标为内联 SVG。
+- **零运行时依赖**：内置框架无关的原子 CSS 引擎（约 9 KB gzip），同时支持运行时与编译时模式。无 Fluent UI、无 framer-motion、无 i18n 框架。图标为内联 SVG。
 
 ## 安装
 
@@ -88,9 +88,24 @@ const styles = makeStyles({
 ## 技术栈
 
 - React 18+ + TypeScript 7.1（严格模式）
-- `@griffel/react` —— CSS-in-JS 样式引擎（`makeStyles` / `shorthands`）
+- 内置 Breeze Style Engine —— 框架无关的原子 CSS-in-JS（`makeStyles`、`shorthands`、`keyframes`、`mergeClasses`、`makeResetStyles`、`makeStaticStyles`），支持 SSR 与编译时提取
 - 内联 SVG 图标（提取自 Fluent System Icons，MIT）
 - CSS transition + `getBoundingClientRect` 测量，用于滑动指示器（Tabs、Segmented）和挂载/卸载动画（Fab）——无动画库
+
+## 样式引擎
+
+样式引擎与框架无关，运行时和编译时共用同一套 Griffel 风格对象语法：
+
+```ts
+// React（运行时或预编译）
+import { makeStyles, shorthands } from "@breeze-design/react";
+
+// Vue / Svelte / 原生 —— 不引入 React
+import { createStylesHook, createSSRRenderer, makeStyles } from "@breeze-design/react/style";
+```
+
+- **运行时模式（默认）**：按需编译样式对象，按 bucket 注入原子规则到 `<style>`；支持动态样式与 SSR（`createSSRRenderer().renderStyleTags()`、`extractCritical(html)`）。
+- **编译时模式（供开发者按需启用）**：`npm run build` 提取全部静态 `makeStyles` 为 `breeze.css` 与签名到类名的映射（`@breeze-design/react/style/precompiled`）。同时引入 `@breeze-design/react/breeze.css` 与 `@breeze-design/react/style/precompiled`（或调用 `configureEngine({ usePrecompiled: true })`）即零运行时注入；未命中预编译的样式自动回退到运行时编译。默认构建仍完全走运行时。可通过 `breeze-style.config.mjs` 或 `node scripts/extract-styles.mjs --prefix=... --dir=...` 自定义。
 
 ## 浏览器支持
 

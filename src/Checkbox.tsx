@@ -29,7 +29,7 @@
  */
 
 import { forwardRef, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 
 export type ChoiceSize = "sm" | "md" | "lg";

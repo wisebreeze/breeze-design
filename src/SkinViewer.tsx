@@ -33,7 +33,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { drawSkin, type SkinModel, type SkinPose } from "./skinRenderer";
 

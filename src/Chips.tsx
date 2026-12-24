@@ -22,7 +22,7 @@
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { DismissRegular } from "./icons";
 

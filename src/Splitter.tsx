@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { Children, isValidElement } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import {
   ChevronLeftRegular,
   ChevronRightRegular,

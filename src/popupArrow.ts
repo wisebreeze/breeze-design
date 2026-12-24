@@ -8,7 +8,7 @@
  * path so it is rounded rather than sharp.
  */
 
-import type { GriffelStyle } from "@griffel/react";
+import type { StyleObject } from "./style/index.ts";
 
 /** Width of the arrow box. The rounded tip protrudes about 3px past the bubble. */
 export const ARROW_SIZE = 12;
@@ -86,7 +86,7 @@ function roundedArrowPath(size: number, outerRadius: number, tipRadius: number) 
 }
 
 /** Styles for the arrow box. Pass the same colour twice for a borderless bubble. */
-export function getArrowStyle(bubbleBg: string, borderColor: string): GriffelStyle {
+export function getArrowStyle(bubbleBg: string, borderColor: string): StyleObject {
   return {
     position: "absolute",
     width: `${ARROW_SIZE}px`,

@@ -35,7 +35,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { useBreezeWindowSize } from "./Provider";
 

@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { BreezeDate, breezeDate } from "./utils/dateUtils";
 import { ChevronLeftRegular, ChevronRightRegular } from "./icons";

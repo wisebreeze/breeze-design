@@ -47,7 +47,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 
 export type InputAppearance = "filled" | "outline" | "underline" | "none";

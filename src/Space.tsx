@@ -30,7 +30,7 @@
  */
 
 import { Children, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 
 export type SpaceDirection = "horizontal" | "vertical";

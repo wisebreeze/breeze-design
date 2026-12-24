@@ -38,7 +38,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { ChevronRightRegular, ChevronDownRegular } from "./icons";
 import { breeze } from "./tokens";
 import { Input } from "./Input";

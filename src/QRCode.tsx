@@ -19,7 +19,7 @@
  */
 
 import { useMemo, type CSSProperties, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { encodeQr, type QrErrorLevel } from "./qrEncode";
 import { CheckmarkCircleRegular } from "./icons";

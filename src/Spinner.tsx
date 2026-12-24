@@ -14,7 +14,7 @@
  * No Fluent UI dependency — pure SVG + CSS keyframe animation.
  */
 
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 
 export type SpinnerSize = "tiny" | "small" | "medium" | "large";
 

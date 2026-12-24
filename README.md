@@ -1,6 +1,6 @@
 # Breeze Design
 
-![MIT License](https://img.shields.io/badge/license-MIT-blue.svg) ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg) ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6.svg) ![Griffel](https://img.shields.io/badge/style--engine-Griffel-0078d4.svg) [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react) [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
+![MIT License](https://img.shields.io/badge/license-MIT-blue.svg) ![React 18+](https://img.shields.io/badge/react-%E2%89%A518-61dafb.svg) ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6.svg) ![Breeze Style](https://img.shields.io/badge/style--engine-Breeze-0a6cff.svg) [![npm version](https://img.shields.io/npm/v/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react) [![npm downloads](https://img.shields.io/npm/dm/@breeze-design/react.svg)](https://www.npmjs.com/package/@breeze-design/react)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
@@ -15,7 +15,7 @@ Built for [BreezeLauncher](https://github.com/wisebreeze) and extracted as a sta
 - **Light / dark / system theming** via `BreezeProvider` — sets `data-breeze-theme` on a wrapper (and mirrors onto `<html>` for portal-rendered components)
 - **Accent-color ramp generation** — pass a single hex seed to `BreezeProvider` and the full brand ramp (brand, hover, pressed, soft, stroke) is derived via HSL tonal shifts
 - **Responsive window-size context** — `useBreezeWindowSize()` exposes discrete buckets (`small` / `medium` / `large`) plus raw pixel width, with rAF-throttled resize handling
-- **Zero heavy dependencies** — only `@griffel/react` (CSS-in-JS style engine, ~30 KB gzip). No Fluent UI, no framer-motion, no i18n framework. Icons are inlined SVGs.
+- **Zero runtime dependencies** — built-in framework-agnostic atomic CSS engine (~9 KB gzip) with runtime and compile-time modes. No Fluent UI, no framer-motion, no i18n framework. Icons are inlined SVGs.
 
 ## Install
 
@@ -82,9 +82,24 @@ const styles = makeStyles({
 ## Tech stack
 
 - React 18+ + TypeScript 7.1 (strict)
-- `@griffel/react` — CSS-in-JS style engine (`makeStyles` / `shorthands`)
+- Built-in Breeze Style Engine — framework-agnostic atomic CSS-in-JS (`makeStyles`, `shorthands`, `keyframes`, `mergeClasses`, `makeResetStyles`, `makeStaticStyles`) with SSR and compile-time extraction
 - Inline SVG icons (extracted from Fluent System Icons, MIT)
 - CSS transitions + `getBoundingClientRect` measurement for sliding indicators (Tabs, Segmented) and mount/unmount animations (Fab) — no animation library
+
+## Style engine
+
+The style engine is framework-agnostic and uses the same Griffel-style object syntax in both modes:
+
+```ts
+// React (runtime or precompiled)
+import { makeStyles, shorthands } from "@breeze-design/react";
+
+// Vue / Svelte / vanilla — no React import
+import { createStylesHook, createSSRRenderer, makeStyles } from "@breeze-design/react/style";
+```
+
+- **Runtime mode (default)**: compiles style objects on demand and injects atomic rules into `<style>` tags per bucket. Works with dynamic styles and SSR (`createSSRRenderer().renderStyleTags()`, `extractCritical(html)`).
+- **Compile-time mode (opt-in for developers)**: `npm run build` extracts all static `makeStyles` sheets into `breeze.css` plus a signature-to-class manifest (`@breeze-design/react/style/precompiled`). Import both `@breeze-design/react/breeze.css` and `@breeze-design/react/style/precompiled` (or call `configureEngine({ usePrecompiled: true })`) to use precompiled classes with zero runtime injection; unmatched sheets fall back to the runtime compiler automatically. The default build stays fully runtime. Customize via `breeze-style.config.mjs` or `node scripts/extract-styles.mjs --prefix=... --dir=...`.
 
 ## Browser support
 

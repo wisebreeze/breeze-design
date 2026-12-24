@@ -38,7 +38,7 @@ import {
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { makeStyles, shorthands } from "@griffel/react";
+import { makeStyles, shorthands } from "./style/react";
 import { breeze } from "./tokens";
 
 // ── Types ─────────────────────────────────────────────────────────────

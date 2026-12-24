@@ -36,7 +36,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { Input, type InputProps } from "./Input";
 import { AddRegular, MinusRegular, ChevronUpRegular, ChevronDownRegular } from "./icons";
 import { breeze } from "./tokens";

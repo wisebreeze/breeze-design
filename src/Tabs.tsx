@@ -41,7 +41,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { AddRegular, DismissRegular, MoreHorizontalRegular } from "./icons";
 import { breeze } from "./tokens";
 import { Dropdown } from "./Dropdown";

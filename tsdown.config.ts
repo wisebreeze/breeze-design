@@ -1,12 +1,23 @@
 import { defineConfig } from "tsdown";
+import { extractStyles } from "./scripts/extract-styles.mjs";
 
 export default defineConfig({
+  // Compile-time extraction shares the runtime compiler and emits both
+  // dist/breeze.css and the precompiled class manifest before bundling.
+  plugins: [
+    {
+      name: "breeze-style-extract",
+      buildStart: async () => {
+        await extractStyles();
+      },
+    },
+  ],
   // TypeScript 7 always emits declarations through its native compiler, which
   // the dts plugin still labels experimental. Nothing to act on per build.
   suppressWarnings: [/TypeScript Go is experimental/],
 
   // Entry point — the barrel export in src/index.ts
-  entry: ["src/index.ts"],
+  entry: ["src/index.ts", "src/style/index.ts", "src/style/precompiled.ts"],
 
   // Output both ESM (for Vite/Webpack/Rollup) and CJS (for Node/Jest/SSR)
   format: ["esm", "cjs"],
@@ -39,6 +50,6 @@ export default defineConfig({
   // Peer deps and runtime deps are provided by the consumer — never bundle
   // them into the output.
   deps: {
-    neverBundle: ["react", "react-dom", "react/jsx-runtime", "@griffel/react"],
+    neverBundle: ["react", "react-dom", "react/jsx-runtime"],
   },
 });

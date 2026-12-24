@@ -48,7 +48,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 
 export type MasonryGap = "xs" | "sm" | "md" | "lg" | "xl" | "xxl" | number;
 

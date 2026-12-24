@@ -35,7 +35,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { useBreezeWindowSize } from "./Provider";
 import { Spinner } from "./Spinner";

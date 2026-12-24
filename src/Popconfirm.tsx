@@ -29,7 +29,7 @@
  */
 
 import { useCallback, useState, type ReactNode } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { Popover, type PopoverPlacement, type PopoverTriggerAction } from "./Popover";
 import { Button, type ButtonProps } from "./Button";

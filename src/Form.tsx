@@ -49,7 +49,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { Button } from "./Button";
 import { Tooltip } from "./Tooltip";

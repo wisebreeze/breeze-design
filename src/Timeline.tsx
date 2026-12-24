@@ -27,7 +27,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { Spinner } from "./Spinner";
 import { CheckmarkCircleRegular, DismissCircleRegular } from "./icons";

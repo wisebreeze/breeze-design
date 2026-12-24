@@ -35,7 +35,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { makeStyles } from "@griffel/react";
+import { makeStyles } from "./style/react";
 
 // ── Types ─────────────────────────────────────────────────────────────
 
