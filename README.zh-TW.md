@@ -45,7 +45,6 @@ Peer 相依：`react` 和 `react-dom`（>=18）。
 
 ```tsx
 import { BreezeProvider, Button, Card, Text } from "@breeze-design/react";
-import "@breeze-design/react/tokens.css";
 
 function App() {
   return (
@@ -104,7 +103,7 @@ import { makeStyles, shorthands } from "@breeze-design/react";
 import { createStylesHook, createSSRRenderer, makeStyles } from "@breeze-design/react/style";
 ```
 
-- **執行期模式（預設）**：按需編譯樣式物件，依 bucket 注入原子規則到 `<style>`；支援動態樣式與 SSR（`createSSRRenderer().renderStyleTags()`、`extractCritical(html)`）。
+- **執行期模式（預設）**：設計權杖已內嵌並自動注入，直接匯入元件即可使用，無需引入任何 CSS；樣式物件按需編譯，依 bucket 注入原子規則到 `<style>`；支援動態樣式與 SSR（`createSSRRenderer().renderStyleTags()`、`extractCritical(html)`）。
 - **編譯期模式（開發者按需啟用）**：`npm run build` 提取全部靜態 `makeStyles` 為 `breeze.css` 與簽名到類名的對應（`@breeze-design/react/style/precompiled`）。同時引入 `@breeze-design/react/breeze.css` 與 `@breeze-design/react/style/precompiled`（或呼叫 `configureEngine({ usePrecompiled: true })`）即零執行期注入；未命中預編譯的樣式自動回退到執行期編譯。預設建置仍完全走執行期。可透過 `breeze-style.config.mjs` 或 `node scripts/extract-styles.mjs --prefix=... --dir=...` 自訂。
 
 ## 瀏覽器支援

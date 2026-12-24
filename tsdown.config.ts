@@ -2,8 +2,8 @@ import { defineConfig } from "tsdown";
 import { extractStyles } from "./scripts/extract-styles.mjs";
 
 export default defineConfig({
-  // Compile-time extraction shares the runtime compiler and emits both
-  // dist/breeze.css and the precompiled class manifest before bundling.
+  // Compile-time extraction shares the runtime compiler and emits optional
+  // dist/compile-time/* assets plus the inlined tokens module before bundling.
   plugins: [
     {
       name: "breeze-style-extract",
@@ -16,8 +16,8 @@ export default defineConfig({
   // the dts plugin still labels experimental. Nothing to act on per build.
   suppressWarnings: [/TypeScript Go is experimental/],
 
-  // Entry point — the barrel export in src/index.ts
-  entry: ["src/index.ts", "src/style/index.ts", "src/style/precompiled.ts"],
+  // Single self-contained entry — no hashed shared chunks, no CSS imports.
+  entry: ["src/index.ts"],
 
   // Output both ESM (for Vite/Webpack/Rollup) and CJS (for Node/Jest/SSR)
   format: ["esm", "cjs"],
@@ -40,6 +40,9 @@ export default defineConfig({
   outExtensions: ({ format }) => ({
     js: format === "cjs" ? ".cjs" : ".js",
   }),
+
+  // Self-contained entries: no hashed shared chunks to manage or import.
+  outputOptions: { codeSplitting: false },
 
   // Rolldown prints a per-hook timing table on every build; it is noise for
   // a single-entry library build.

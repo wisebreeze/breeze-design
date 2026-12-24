@@ -25,7 +25,7 @@
 ## Implementation notes
 
 - Avoid new runtime dependencies. The QR encoder is handwritten, and lunar calendar data was deliberately removed: components expose render hooks and callers provide their own data.
-- The built-in style engine (`src/style/`) runs in runtime mode by default; compile-time extraction (`scripts/extract-styles.mjs`, configured by `breeze-style.config.mjs`) is opt-in via `@breeze-design/react/style/precompiled` + `breeze.css`.
+- The built-in style engine (`src/style/`) runs in runtime mode by default and injects design tokens automatically (`src/style/tokens.ts`, generated from `src/tokens.css`) so consumers need no CSS import; compile-time extraction (`scripts/extract-styles.mjs`, configured by `breeze-style.config.mjs`) is opt-in via `@breeze-design/react/style/precompiled` + `@breeze-design/react/breeze.css`.
 - Atomic classes can lose to variant hover rules. Use inline styles or `"&&"` selectors when overriding component styles.
 - Logical properties can lose to physical shorthands. Write physical longhands (`paddingLeft`, `borderRightColor`, etc.) when overriding.
 - Promises and callbacks that change across renders should be stabilized with `useCallback` when used in effects; effects that measure DOM must run in `useLayoutEffect`.

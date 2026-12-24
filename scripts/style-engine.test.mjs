@@ -48,6 +48,9 @@ assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
 assert.ok(/\{ color: red; \}/.test(css));
 assert.ok(css.includes("border: 1px solid blue;"));
 assert.ok(css.includes("border: 1px solid transparent;"));
+// Design tokens are injected automatically — no CSS import needed.
+assert.ok(css.includes("--breeze-brand: #0a6cff;"));
+assert.ok(renderer.renderStyleTags().includes('data-breeze-tokens="true"'));
 
 // 2. && doubles the class selector for higher specificity.
 const doubled = [...renderer["rulesByKey"].values()].find((r) =>
@@ -106,6 +109,7 @@ assert.ok(renderer.renderToString().includes("body { margin: 0; }"));
 // 9. Critical CSS extraction.
 const critical = renderer.extractCritical(`<div class="${classes.root}"></div>`);
 assert.ok(critical.includes("display: inline-flex;"));
+assert.ok(critical.includes("--breeze-brand: #0a6cff;"));
 assert.ok(!critical.includes("box-sizing: border-box;"));
 
 // 10. Compile-time precompiled map compatibility.
@@ -119,7 +123,7 @@ assert.deepEqual(useCompiled({ renderer: preRenderer }), {
   root: "b-precompiled-root",
   item: "b-precompiled-item",
 });
-assert.equal(preRenderer.renderToString(), "");
+assert.ok(!preRenderer.renderToString().includes("color: green;"));
 configureEngine({ usePrecompiled: "auto" });
 
 // 11. DOM renderer inserts per-bucket style tags and rehydrates SSR output.
@@ -138,7 +142,17 @@ const mockDoc = {
       setAttribute(key, value) {
         this.attributes[key] = value;
       },
+      remove() {
+        const index = createdTags.indexOf(this);
+        if (index !== -1) createdTags.splice(index, 1);
+      },
     };
+  },
+  querySelector(selector) {
+    const match = selector.match(/^style\[([a-z-]+)="([^"]+)"\]$/);
+    if (!match) return null;
+    const [, key, value] = match;
+    return createdTags.find((tag) => tag.attributes[key] === value) ?? null;
   },
   querySelectorAll() {
     return [];
@@ -149,7 +163,11 @@ const useDom = makeStyles({ root: { color: "purple", ":hover": { color: "orange"
 useDom({ renderer: dom });
 assert.ok(createdTags.some((tag) => tag.textContent.includes("color: purple;")));
 assert.ok(createdTags.some((tag) => tag.textContent.includes("color: orange;")));
-assert.ok(createdTags.every((tag) => tag.attributes["data-breeze-style"] === "dom"));
+assert.ok(createdTags.some((tag) => tag.attributes["data-breeze-tokens"] === "true" && tag.textContent.includes("--breeze-brand: #0a6cff;")));
+assert.ok(createdTags.every((tag) => !tag.attributes["data-breeze-style"] || tag.attributes["data-breeze-style"] === "dom"));
+const tokenTagsBefore = createdTags.filter((tag) => tag.attributes["data-breeze-tokens"] === "true").length;
+createDOMRenderer(mockDoc);
+assert.equal(createdTags.filter((tag) => tag.attributes["data-breeze-tokens"] === "true").length, tokenTagsBefore);
 dom.insert(resolveStyles({ root: { color: "purple", ":hover": { color: "orange" } } }).rules);
 assert.equal(createdTags.reduce((n, tag) => n + (tag.textContent.match(/color: purple;/g) ?? []).length, 0), 1);
 

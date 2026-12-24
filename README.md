@@ -39,7 +39,6 @@ Peer dependencies: `react` and `react-dom` (>=18).
 
 ```tsx
 import { BreezeProvider, Button, Card, Text } from "@breeze-design/react";
-import "@breeze-design/react/tokens.css";
 
 function App() {
   return (
@@ -98,7 +97,7 @@ import { makeStyles, shorthands } from "@breeze-design/react";
 import { createStylesHook, createSSRRenderer, makeStyles } from "@breeze-design/react/style";
 ```
 
-- **Runtime mode (default)**: compiles style objects on demand and injects atomic rules into `<style>` tags per bucket. Works with dynamic styles and SSR (`createSSRRenderer().renderStyleTags()`, `extractCritical(html)`).
+- **Runtime mode (default)**: design tokens are inlined and injected automatically, so importing a component is all you need — no CSS import. Style objects compile on demand and inject atomic rules into `<style>` tags per bucket. Works with dynamic styles and SSR (`createSSRRenderer().renderStyleTags()`, `extractCritical(html)`).
 - **Compile-time mode (opt-in for developers)**: `npm run build` extracts all static `makeStyles` sheets into `breeze.css` plus a signature-to-class manifest (`@breeze-design/react/style/precompiled`). Import both `@breeze-design/react/breeze.css` and `@breeze-design/react/style/precompiled` (or call `configureEngine({ usePrecompiled: true })`) to use precompiled classes with zero runtime injection; unmatched sheets fall back to the runtime compiler automatically. The default build stays fully runtime. Customize via `breeze-style.config.mjs` or `node scripts/extract-styles.mjs --prefix=... --dir=...`.
 
 ## Browser support

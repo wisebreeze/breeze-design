@@ -43,24 +43,19 @@
       "require": "./dist/index.cjs"
     },
     "./style": {
-      "types": "./dist/style/index.d.ts",
-      "import": "./dist/style/index.js",
-      "require": "./dist/style/index.cjs"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
     },
     "./style/precompiled": {
-      "types": "./dist/style/precompiled.d.ts",
-      "import": "./dist/style/precompiled.js",
-      "require": "./dist/style/precompiled.cjs"
+      "import": "./dist/compile-time/precompiled.js",
+      "require": "./dist/compile-time/precompiled.cjs"
     },
-    "./breeze.css": "./dist/breeze.css",
-    "./tokens.css": "./src/tokens.css"
+    "./breeze.css": "./dist/compile-time/breeze.css",
+    "./tokens.css": "./dist/compile-time/tokens.css"
   },
   "files": [
-    "dist",
-    "src/tokens.css",
-    "scripts/extract-styles.mjs",
-    "scripts/extract-styles.d.mts",
-    "breeze-style.config.mjs"
+    "dist"
   ],
   "scripts": {
     "build": "tsdown",

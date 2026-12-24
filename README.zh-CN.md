@@ -45,7 +45,6 @@ Peer 依赖：`react` 和 `react-dom`（>=18）。
 
 ```tsx
 import { BreezeProvider, Button, Card, Text } from "@breeze-design/react";
-import "@breeze-design/react/tokens.css";
 
 function App() {
   return (
@@ -104,7 +103,7 @@ import { makeStyles, shorthands } from "@breeze-design/react";
 import { createStylesHook, createSSRRenderer, makeStyles } from "@breeze-design/react/style";
 ```
 
-- **运行时模式（默认）**：按需编译样式对象，按 bucket 注入原子规则到 `<style>`；支持动态样式与 SSR（`createSSRRenderer().renderStyleTags()`、`extractCritical(html)`）。
+- **运行时模式（默认）**：设计令牌已内联并自动注入，直接导入组件即可使用，无需引入任何 CSS；样式对象按需编译，按 bucket 注入原子规则到 `<style>`；支持动态样式与 SSR（`createSSRRenderer().renderStyleTags()`、`extractCritical(html)`）。
 - **编译时模式（供开发者按需启用）**：`npm run build` 提取全部静态 `makeStyles` 为 `breeze.css` 与签名到类名的映射（`@breeze-design/react/style/precompiled`）。同时引入 `@breeze-design/react/breeze.css` 与 `@breeze-design/react/style/precompiled`（或调用 `configureEngine({ usePrecompiled: true })`）即零运行时注入；未命中预编译的样式自动回退到运行时编译。默认构建仍完全走运行时。可通过 `breeze-style.config.mjs` 或 `node scripts/extract-styles.mjs --prefix=... --dir=...` 自定义。
 
 ## 浏览器支持

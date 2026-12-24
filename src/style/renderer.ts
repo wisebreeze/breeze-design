@@ -10,6 +10,7 @@
 import { hashString } from "./hash.ts";
 import { resolveResetStyles, resolveStaticStyles, resolveStyles, ruleToCSS, rulesToCSS } from "./resolve.ts";
 import { styleSignature } from "./signature.ts";
+import { TOKENS_CSS } from "./tokens.ts";
 import {
   STYLE_BUCKET_ORDER,
   type AtomicClassInfo,
@@ -87,6 +88,8 @@ function fingerprint(css: string): string {
 
 abstract class BaseRenderer implements StyleRenderer {
   abstract readonly kind: "dom" | "ssr";
+  /** Design tokens are always present so importing a component needs no CSS import. */
+  protected readonly staticCSS: string[] = [TOKENS_CSS];
   protected readonly rulesByKey = new Map<string, CompiledRule>();
   protected readonly fingerprints = new Set<string>();
   protected readonly classInfo = new Map<string, AtomicClassInfo>();
@@ -132,7 +135,9 @@ abstract class BaseRenderer implements StyleRenderer {
   }
 
   cssRules(): string {
-    return rulesToCSS([...this.rulesByKey.values()]);
+    return [...this.staticCSS, rulesToCSS([...this.rulesByKey.values()])]
+      .filter(Boolean)
+      .join("\n");
   }
 
   renderToString(): string {
@@ -143,7 +148,7 @@ abstract class BaseRenderer implements StyleRenderer {
 
   renderStyleTags(): string {
     const css = this.renderToString();
-    return css ? `<style data-breeze-style="ssr">${css}</style>` : "";
+    return css ? `<style data-breeze-style="ssr" data-breeze-tokens="true">${css}</style>` : "";
   }
 
   extractCritical(html: string): string {
@@ -170,7 +175,9 @@ abstract class BaseRenderer implements StyleRenderer {
     const keyframes = [...this.rulesByKey.values()].filter(
       (rule) => rule.bucket === "k" && keyframeNames.has(rule.selector),
     );
-    return [css, ...keyframes.map(ruleToCSS)].filter(Boolean).join("\n");
+    return [...this.staticCSS, css, ...keyframes.map(ruleToCSS)]
+      .filter(Boolean)
+      .join("\n");
   }
 
   rehydrate(): void {
@@ -194,12 +201,27 @@ export class DOMRenderer extends BaseRenderer {
   private readonly options: DOMRendererOptions;
   private readonly tags = new Map<StyleBucketName, HTMLStyleElement>();
   private readonly bucketText = new Map<StyleBucketName, string[]>();
+  private tokenTag: HTMLStyleElement | null = null;
 
   constructor(doc: Document = document, options: DOMRendererOptions = {}) {
     super();
     this.doc = doc;
     this.options = options;
     if (options.rehydrate !== false) this.rehydrate();
+    this.ensureTokens();
+  }
+
+  private ensureTokens(): void {
+    const existing = this.doc.querySelector('style[data-breeze-tokens="true"]');
+    if (existing) {
+      this.tokenTag = existing as HTMLStyleElement;
+      return;
+    }
+    const tag = this.doc.createElement("style");
+    tag.setAttribute("data-breeze-tokens", "true");
+    (this.options.container ?? this.doc.head ?? this.doc.documentElement).appendChild(tag);
+    tag.textContent = TOKENS_CSS;
+    this.tokenTag = tag;
   }
 
   private tagFor(bucket: StyleBucketName): HTMLStyleElement {
@@ -242,6 +264,8 @@ export class DOMRenderer extends BaseRenderer {
 
   /** Remove all generated style elements and clear caches. */
   dispose(): void {
+    this.tokenTag?.remove();
+    this.tokenTag = null;
     for (const tag of this.tags.values()) tag.remove();
     this.tags.clear();
     this.bucketText.clear();

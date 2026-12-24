@@ -23,11 +23,14 @@ export default {
   includeTokensCss: true,
   tokensCss: "src/tokens.css",
   /** Combined stylesheet path (tokens + all component rules). */
-  cssOutput: "dist/breeze.css",
+  cssOutput: "dist/compile-time/breeze.css",
   /** Generated signature -> class map consumed by the runtime. */
-  manifestOutput: "src/style/precompiled.ts",
+  manifestOutput: "dist/compile-time/precompiled.js",
+  cjsManifestOutput: "dist/compile-time/precompiled.cjs",
+  /** Inlined tokens module for automatic runtime injection. */
+  tokensModule: "src/style/tokens.ts",
   /** Build report path. */
-  reportOutput: "dist/style-manifest.json",
+  reportOutput: "dist/compile-time/manifest.json",
   /** Write the precompiled class manifest. Disable with --no-precompiled. */
   precompiled: true,
   /** Extra identifiers available when evaluating style objects at build time. */
