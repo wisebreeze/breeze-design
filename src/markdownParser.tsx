@@ -12,6 +12,13 @@
 
 import type { ReactNode } from "react";
 import { InfoRegular, LightbulbRegular, FlagRegular, WarningRegular, ErrorCircleRegular } from "./icons";
+import { CodeBlock, type CodeBlockVariant } from "./CodeBlock";
+
+/** Rendering options threaded through nested block containers. */
+export interface MarkdownRenderOptions {
+  /** CodeBlock preset used for fenced code blocks. Default "basic". */
+  codeBlockVariant?: CodeBlockVariant;
+}
 
 const LIST_RE = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -479,7 +486,7 @@ function parseList(lines: string[], start: number) {
   return { items, ordered, startNumber, next: index };
 }
 
-function renderBlocks(lines: string[]): ReactNode[] {
+function renderBlocks(lines: string[], options: MarkdownRenderOptions = {}): ReactNode[] {
   const blocks: ReactNode[] = [];
   let index = 0;
   let key = 0;
@@ -505,9 +512,13 @@ function renderBlocks(lines: string[]): ReactNode[] {
       }
       if (index < lines.length) index += 1;
       blocks.push(
-        <pre key={nextKey("pre")} data-language={fence[2] || undefined}>
-          <code>{body.join("\n")}</code>
-        </pre>,
+        <CodeBlock
+          key={nextKey("codeblock")}
+          variant={options.codeBlockVariant}
+          language={fence[2] || undefined}
+          code={body.join("\n")}
+          style={{ margin: "0 0 14px" }}
+        />,
       );
       continue;
     }
@@ -561,7 +572,7 @@ function renderBlocks(lines: string[]): ReactNode[] {
             <span aria-hidden style={{ display: "inline-flex", alignItems: "center", lineHeight: 0 }}>{alertMeta.icon}</span>
             {alertMeta.title}
           </div>
-          <div>{renderBlocks(inner)}</div>
+          <div>{renderBlocks(inner, options)}</div>
         </div>,
       );
       continue;
@@ -576,7 +587,7 @@ function renderBlocks(lines: string[]): ReactNode[] {
         inner.push(quote[1]);
         index += 1;
       }
-      blocks.push(<blockquote key={nextKey("quote")}>{renderBlocks(inner)}</blockquote>);
+      blocks.push(<blockquote key={nextKey("quote")}>{renderBlocks(inner, options)}</blockquote>);
       continue;
     }
 
@@ -646,7 +657,7 @@ function renderBlocks(lines: string[]): ReactNode[] {
               )}
               {item.lines.length === 1
                 ? renderInline(item.lines[0])
-                : renderBlocks(item.lines)}
+                : renderBlocks(item.lines, options)}
             </li>
           ))}
         </Tag>,
@@ -672,10 +683,13 @@ function renderBlocks(lines: string[]): ReactNode[] {
 }
 
 /** Render a Markdown string to React nodes. */
-export function renderMarkdown(source: string): ReactNode {
+export function renderMarkdown(
+  source: string,
+  options: MarkdownRenderOptions = {},
+): ReactNode {
   const rawLines = source.replace(/\r\n?/g, "\n").split("\n");
   const { lines, defs } = extractFootnotes(rawLines);
-  const blocks = renderBlocks(lines);
+  const blocks = renderBlocks(lines, options);
 
   // Append a footnotes section when definitions exist.
   if (defs.size > 0) {

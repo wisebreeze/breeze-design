@@ -18,10 +18,14 @@ import {
 import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
 import { renderMarkdown } from "./markdownParser";
+import type { CodeBlockVariant } from "./CodeBlock";
 
 export interface MarkdownProps {
   /** Markdown source. */
   value: string;
+  /** CodeBlock preset for fenced code blocks: "basic" (header, gutter, copy)
+   *  or "bare" (just the framed source). Default "basic". */
+  codeBlockVariant?: CodeBlockVariant;
   className?: string;
   style?: CSSProperties;
 }
@@ -68,28 +72,14 @@ export const useMarkdownStyles = makeStyles({
     "& em": { fontStyle: "italic" },
     "& del": { color: breeze.color.text3 },
 
-    "& code": {
+    // Inline code only: skip <code> inside a <pre>, which belongs to the
+    // CodeBlock rendered for fenced code.
+    "& :not(pre) > code": {
       padding: "2px 5px",
       borderRadius: breeze.radius.sm,
       backgroundColor: breeze.color.surface2,
       fontFamily: breeze.font.mono,
       fontSize: "0.88em",
-    },
-    "& pre": {
-      margin: "0 0 14px",
-      padding: "14px 16px",
-      overflowX: "auto",
-      borderRadius: breeze.radius.md,
-      backgroundColor: breeze.color.surface2,
-      fontFamily: breeze.font.mono,
-      fontSize: "12.5px",
-      lineHeight: "1.6",
-    },
-    "& pre code": {
-      padding: "0",
-      borderRadius: "0",
-      backgroundColor: "transparent",
-      fontSize: "inherit",
     },
 
     "& blockquote": {
@@ -188,7 +178,7 @@ export const useMarkdownStyles = makeStyles({
 });
 
 export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
-  function Markdown({ value, className, style }, ref) {
+  function Markdown({ value, codeBlockVariant, className, style }, ref) {
     const styles = useMarkdownStyles();
 
     // Intercept clicks on footnote links (both the inline reference and the
@@ -247,7 +237,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
         style={style}
         onClick={handleClick}
       >
-        {value.trim() ? renderMarkdown(value) : (
+        {value.trim() ? renderMarkdown(value, { codeBlockVariant }) : (
           <p className={styles.empty}>Nothing to preview</p>
         )}
       </div>

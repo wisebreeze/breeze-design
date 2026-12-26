@@ -2,6 +2,8 @@
  * BreezeCodeBlock — framed source snippet with a header, line numbers and
  * optional editing.
  *
+ *   - `variant`: "basic" (default) keeps the header, line-number gutter and
+ *     copy action; "bare" drops them so only the framed source remains.
  *   - Header shows `filename` and/or `language`, plus an `actions` slot on
  *     the right. A copy button is built in (`copyable`, default true).
  *   - Body renders line numbers that stay aligned when `wrap` is enabled:
@@ -51,7 +53,12 @@ const FONT_SIZE = "13px";
 // width the text layer actually gets, not the raw scroll viewport.
 const CODE_PADDING_X = 16;
 
+export type CodeBlockVariant = "basic" | "bare";
+
 export interface CodeBlockProps {
+  /** Visual preset. "basic" shows the header, gutter and copy action;
+   *  "bare" drops the header, line numbers and copy button by default. */
+  variant?: CodeBlockVariant;
   /** Controlled source text. */
   code?: string;
   /** Initial text when `code` is not supplied. */
@@ -62,9 +69,9 @@ export interface CodeBlockProps {
   language?: string;
   /** Extra controls rendered to the right of the header, before the copy button. */
   actions?: ReactNode;
-  /** Show the built-in copy button. Default true. */
+  /** Show the built-in copy button. Default true for "basic", false for "bare". */
   copyable?: boolean;
-  /** Render the line-number gutter. Default true. */
+  /** Render the line-number gutter. Default true for "basic", false for "bare". */
   lineNumbers?: boolean;
   /** Replace the static text with an editable textarea. Default false. */
   editable?: boolean;
@@ -181,6 +188,15 @@ const useStyles = makeStyles({
     color: breeze.color.text,
     tabSize: 2,
   },
+  // Non-editable code uses a <code> child; pin its font explicitly because
+  // the UA stylesheet switches <code> to its own generic monospace, which
+  // would diverge from the textarea/pre metrics when `editable` is on.
+  codeText: {
+    fontFamily: breeze.font.mono,
+    fontSize: "inherit",
+    fontWeight: "inherit",
+    lineHeight: "inherit",
+  },
   textarea: {
     display: "block",
     boxSizing: "border-box",
@@ -257,13 +273,14 @@ async function copyToClipboard(text: string): Promise<boolean> {
 export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
   function CodeBlock(
     {
+      variant = "basic",
       code,
       defaultCode,
       filename,
       language,
       actions,
-      copyable = true,
-      lineNumbers = true,
+      copyable,
+      lineNumbers,
       editable = false,
       wrap = false,
       maxHeight = 360,
@@ -276,6 +293,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     ref,
   ) {
     const styles = useStyles();
+    const resolvedCopyable = copyable ?? variant !== "bare";
+    const resolvedLineNumbers = lineNumbers ?? variant !== "bare";
     const [draft, setDraft] = useState(defaultCode ?? code ?? "");
     const [copied, setCopied] = useState(false);
     const [metrics, setMetrics] = useState<Metrics>(INITIAL_METRICS);
@@ -347,9 +366,9 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       observer.observe(scroll);
       if (gutterRef.current) observer.observe(gutterRef.current);
       return () => observer.disconnect();
-    }, [draft, wrap, lineNumbers]);
+    }, [draft, wrap, resolvedLineNumbers]);
 
-    const totalHeight = lineNumbers
+    const totalHeight = resolvedLineNumbers
       ? metrics.heights.reduce((sum, h) => sum + h, 0)
       : lines.length * LINE_HEIGHT;
 
@@ -380,7 +399,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       filename !== undefined ||
       language !== undefined ||
       actions !== undefined ||
-      copyable;
+      resolvedCopyable;
 
     const textWidth = wrap ? "100%" : `${metrics.width}px`;
 
@@ -398,7 +417,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
             </div>
             <div className={styles.headerActions}>
               {actions}
-              {copyable && (
+              {resolvedCopyable && (
                 <Button
                   variant="text"
                   size="sm"
@@ -424,7 +443,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
           style={{ maxHeight }}
         >
           <div className={styles.inner}>
-            {lineNumbers && (
+            {resolvedLineNumbers && (
               <div
                 ref={gutterRef}
                 className={styles.gutter}
@@ -472,7 +491,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
                     minHeight: `${Math.max(totalHeight, LINE_HEIGHT)}px`,
                   }}
                 >
-                  <code>{draft}</code>
+                  <code className={styles.codeText}>{draft}</code>
                 </pre>
               )}
 

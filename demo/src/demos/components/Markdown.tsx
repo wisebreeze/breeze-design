@@ -55,6 +55,16 @@ const SAMPLE = [
   "That is the whole surface: headings, paragraphs, hard breaks, code, quotes, lists, tables, links, images and rules.",
 ].join("\n");
 
+const CODE_SAMPLE = [
+  "Fenced blocks render through `CodeBlock`; `codeBlockVariant` picks its preset.",
+  "",
+  "```tsx",
+  "export function greet(name: string) {",
+  "  return `Hello, ${name}`;",
+  "}",
+  "```",
+].join("\n");
+
 export default function MarkdownDemo() {
   const [doc, setDoc] = useState(SAMPLE);
 
@@ -93,6 +103,18 @@ export default function MarkdownDemo() {
             }}
           >
             <Markdown value={SAMPLE} />
+          </div>
+        </div>
+
+        <div>
+          <h3 style={sectionTitle}>Code block presets</h3>
+          <p style={sectionDesc}>
+            Fenced code uses `CodeBlock`. Pass `codeBlockVariant="basic"` for the header, gutter and copy button,
+            or `"bare"` for just the framed source.
+          </p>
+          <div style={{ display: "grid", gap: "16px" }}>
+            <Markdown value={CODE_SAMPLE} />
+            <Markdown value={CODE_SAMPLE} codeBlockVariant="bare" />
           </div>
         </div>
 

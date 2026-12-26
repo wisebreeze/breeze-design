@@ -126,7 +126,7 @@ export default function CodeBlockDemo() {
           <p style={sectionDesc}>
             No header, no gutter: `lineNumbers={false}` and `copyable={false}` leave just the framed source.
           </p>
-          <CodeBlock code={'const answer = 42;\nconsole.log(answer);'} lineNumbers={false} copyable={false} />
+          <CodeBlock variant="bare" code={'const answer = 42;\nconsole.log(answer);'} />
         </div>
       </section>
     </div>
