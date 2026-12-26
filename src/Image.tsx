@@ -721,8 +721,16 @@ function PreviewOverlay() {
   // thumbnail box, and a double rAF later clears the transform to fly center.
   // Any frame that already shows the centred state would flash, so nothing
   // is shown until the start transform is known.
+  //
+  // Only play this when the overlay is *opened*. Switching between images
+  // (prev/next buttons or arrow keys) changes `index` while the overlay is
+  // already visible — that must not restart the flight; those transitions
+  // just fade out and in via the `switching` opacity state.
+  const wasVisibleRef = useRef(false);
   useEffect(() => {
-    if (!previewState.visible) return;
+    const wasVisible = wasVisibleRef.current;
+    wasVisibleRef.current = previewState.visible;
+    if (!previewState.visible || wasVisible) return;
     const thumbRect = () => {
       const entry = current ? thumbRegistry.get(current.id) : undefined;
       const r = entry?.getBoundingClientRect();
