@@ -49,7 +49,7 @@ assert.ok(/\{ color: red; \}/.test(css));
 assert.ok(css.includes("border: 1px solid blue;"));
 assert.ok(css.includes("border: 1px solid transparent;"));
 // Design tokens are injected automatically — no CSS import needed.
-assert.ok(css.includes("--breeze-brand: #0a6cff;"));
+assert.ok(css.includes("--breeze-color-primary: #0153cc;"));
 assert.ok(renderer.renderStyleTags().includes('data-breeze-tokens="true"'));
 
 // 2. && doubles the class selector for higher specificity.
@@ -109,7 +109,7 @@ assert.ok(renderer.renderToString().includes("body { margin: 0; }"));
 // 9. Critical CSS extraction.
 const critical = renderer.extractCritical(`<div class="${classes.root}"></div>`);
 assert.ok(critical.includes("display: inline-flex;"));
-assert.ok(critical.includes("--breeze-brand: #0a6cff;"));
+assert.ok(critical.includes("--breeze-color-primary: #0153cc;"));
 assert.ok(!critical.includes("box-sizing: border-box;"));
 
 // 10. Compile-time precompiled map compatibility.
@@ -163,12 +163,32 @@ const useDom = makeStyles({ root: { color: "purple", ":hover": { color: "orange"
 useDom({ renderer: dom });
 assert.ok(createdTags.some((tag) => tag.textContent.includes("color: purple;")));
 assert.ok(createdTags.some((tag) => tag.textContent.includes("color: orange;")));
-assert.ok(createdTags.some((tag) => tag.attributes["data-breeze-tokens"] === "true" && tag.textContent.includes("--breeze-brand: #0a6cff;")));
+assert.ok(createdTags.some((tag) => tag.attributes["data-breeze-tokens"] === "true" && tag.textContent.includes("--breeze-color-primary: #0153cc;")));
 assert.ok(createdTags.every((tag) => !tag.attributes["data-breeze-style"] || tag.attributes["data-breeze-style"] === "dom"));
 const tokenTagsBefore = createdTags.filter((tag) => tag.attributes["data-breeze-tokens"] === "true").length;
 createDOMRenderer(mockDoc);
 assert.equal(createdTags.filter((tag) => tag.attributes["data-breeze-tokens"] === "true").length, tokenTagsBefore);
 dom.insert(resolveStyles({ root: { color: "purple", ":hover": { color: "orange" } } }).rules);
 assert.equal(createdTags.reduce((n, tag) => n + (tag.textContent.match(/color: purple;/g) ?? []).length, 0), 1);
+
+// 12. MD3-style color scheme generation.
+const { generateBrandRamp, generateColorScheme } = await import("../src/utils/colorUtils.ts");
+const lightScheme = generateColorScheme("#0a6cff", "light");
+const darkScheme = generateColorScheme("#0a6cff", "dark");
+assert.equal(lightScheme["--breeze-color-primary"], "#0153cc");
+assert.equal(darkScheme["--breeze-color-primary"], "#a7c8ff");
+assert.equal(lightScheme["--breeze-color-on-primary"], "#ffffff");
+assert.equal(darkScheme["--breeze-color-on-primary"], "#002a70");
+assert.equal(Object.keys(lightScheme).length, Object.keys(darkScheme).length);
+assert.match(lightScheme["--breeze-color-surface"], /^#[0-9a-f]{6}$/);
+// Static tokens.css fallbacks match the generated default seed.
+assert.equal(
+  generateBrandRamp("#0a6cff", "light")["--breeze-brand"],
+  lightScheme["--breeze-color-primary"],
+);
+// A different seed produces a different scheme in the same shape.
+const otherScheme = generateColorScheme("#16a34a", "light");
+assert.notEqual(otherScheme["--breeze-color-primary"], lightScheme["--breeze-color-primary"]);
+assert.equal(otherScheme["--breeze-color-error"], lightScheme["--breeze-color-error"]);
 
 console.log("All style engine smoke tests passed.");

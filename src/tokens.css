@@ -5,149 +5,119 @@
  * sets data-breeze-theme="light" or "dark" on its wrapper div, and the
  * matching token set cascades to all Breeze components inside.
  *
- * Tokens are grouped: color, spacing, radius, typography, shadow, motion.
+ * Color is organized as a Material Design 3 style tonal scheme:
  *
- * A :root copy of the light token set is also exported so that
- * portal-rendered Breeze components (e.g. Menu, which mounts on
- * document.body via createPortal and therefore escapes the BreezeProvider
- * subtree) still resolve the CSS variables. The BreezeProvider-scoped
- * rules below override these for the in-tree content when a dark theme
- * is active; portals that need dark values read the data-breeze-theme
- * attribute that BreezeProvider also mirrors onto <html>.
+ *   - `--breeze-color-*` are MD3-style semantic roles (primary, on-primary,
+ *     primary-container, secondary, tertiary, error, success, warning,
+ *     surface / surface-container-* / on-surface, outline, ...). The values
+ *     below are the defaults for the built-in seed #0a6cff; BreezeProvider
+ *     regenerates the full role set for any accent via generateColorScheme()
+ *     (OKLCH tonal palettes -> MD3 light/dark tone assignments) and injects
+ *     it under [data-breeze-accent="<seed>"].
+ *   - `--breeze-*` are the component-facing semantic tokens. They are
+ *     aliases of the roles (hover/pressed use color-mix on the role), so
+ *     every component follows the active scheme automatically.
+ *
+ * A :root copy of the light token set is also present so that portal-rendered
+ * Breeze components (e.g. Menu, which mounts on document.body via
+ * createPortal and therefore escapes the BreezeProvider subtree) still
+ * resolve the CSS variables. BreezeProvider also mirrors data-breeze-theme
+ * and data-breeze-accent onto <html> so portals pick up the active scheme.
+ *
+ * Tokens are grouped: color, spacing, radius, typography, shadow, motion.
  */
 
-:root {
-  /* ── Brand ─────────────────────────────────────────────── */
-  --breeze-brand: #0a6cff;
-  --breeze-brand-hover: #0058d4;
-  --breeze-brand-pressed: #004bb3;
-  --breeze-brand-soft: rgba(10, 108, 255, 0.10);
-  --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
-  --breeze-menu-selected-hover: rgba(10, 108, 255, 0.20);
-
-  /* ── Danger (hover/pressed derived for button states) ──── */
-  --breeze-danger-hover: #c82336;
-  --breeze-danger-pressed: #a51d2c;
-
-  /* ── Surface ───────────────────────────────────────────── */
-  --breeze-bg: #f5f6f8;
-  --breeze-surface: #ffffff;
-  --breeze-surface-2: #eef0f3;
-  --breeze-card: #ffffff;
-  --breeze-card-hover: #eef0f3;
-  --breeze-elevated: #ffffff;
-  --breeze-overlay: rgba(0, 0, 0, 0.45);
-
-  /* ── Stroke ────────────────────────────────────────────── */
-  --breeze-stroke: #d1d5db;
-  --breeze-stroke-strong: #9ca3af;
-
-  /* ── Text ──────────────────────────────────────────────── */
-  --breeze-text: #1a1a1a;
-  --breeze-text-2: #5a5a5a;
-  --breeze-text-3: #8a8a8a;
-  --breeze-text-on-brand: #ffffff;
-
-  /* ── Status ────────────────────────────────────────────── */
-  --breeze-success: #16a34a;
-  --breeze-success-soft: rgba(22, 163, 74, 0.14);
-  --breeze-warning: #ca7400;
-  --breeze-warning-soft: rgba(202, 116, 0, 0.14);
-  --breeze-danger: #e62d42;
-  --breeze-danger-soft: rgba(230, 45, 66, 0.14);
-  --breeze-accent: #8957e5;
-  --breeze-accent-soft: rgba(137, 87, 229, 0.16);
-
-  /* ── Skeleton shimmer ─────────────────────────────────── */
-  /* Peak color of the gradient sweep. Light mode uses a dark tint so
-     the sweep reads as a soft shadow passing over; dark mode uses a
-     muted white that stays gentle on dark surfaces. */
-  --breeze-skeleton-shimmer: rgba(0, 0, 0, 0.08);
-
-  /* ── Spacing ───────────────────────────────────────────── */
-  --breeze-space-xs: 4px;
-  --breeze-space-sm: 8px;
-  --breeze-space-md: 12px;
-  --breeze-space-lg: 16px;
-  --breeze-space-xl: 24px;
-  --breeze-space-2xl: 32px;
-
-  /* ── Radius ────────────────────────────────────────────── */
-  --breeze-radius-sm: 4px;
-  --breeze-radius-md: 8px;
-  --breeze-radius-lg: 12px;
-  --breeze-radius-full: 9999px;
-
-  /* ── Typography ────────────────────────────────────────── */
-  --breeze-font: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-  --breeze-font-mono: "Cascadia Code", "Sarasa Mono SC", monospace;
-  --breeze-text-xs: 11px;
-  --breeze-text-sm: 13px;
-  --breeze-text-base: 14px;
-  --breeze-text-md: 15px;
-  --breeze-text-lg: 16px;
-  --breeze-text-xl: 20px;
-  --breeze-text-2xl: 24px;
-  --breeze-text-3xl: 32px;
-  --breeze-weight-normal: 400;
-  --breeze-weight-medium: 500;
-  --breeze-weight-semibold: 600;
-  --breeze-weight-bold: 700;
-
-  /* ── Shadow ────────────────────────────────────────────── */
-  --breeze-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --breeze-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --breeze-shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
-
-  /* ── Motion ────────────────────────────────────────────── */
-  --breeze-duration-fast: 120ms;
-  --breeze-duration-normal: 200ms;
-  --breeze-duration-slow: 320ms;
-  --breeze-ease: cubic-bezier(0.33, 0, 0.67, 1);
-  --breeze-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
+:root,
 [data-breeze-theme] {
-  /* ── Brand ─────────────────────────────────────────────── */
-  --breeze-brand: #0a6cff;
-  --breeze-brand-hover: #0058d4;
-  --breeze-brand-pressed: #004bb3;
-  --breeze-brand-soft: rgba(10, 108, 255, 0.10);
-  --breeze-brand-stroke: rgba(10, 108, 255, 0.35);
-  --breeze-menu-selected-hover: rgba(10, 108, 255, 0.20);
+  color-scheme: light;
 
-  /* ── Danger (hover/pressed derived for button states) ──── */
-  --breeze-danger-hover: #c82336;
-  --breeze-danger-pressed: #a51d2c;
+  /* ── Color roles — light (MD3 tonal scheme, seed #0a6cff) ── */
+  --breeze-color-primary: #0153cc;
+  --breeze-color-on-primary: #ffffff;
+  --breeze-color-primary-container: #d3e4ff;
+  --breeze-color-on-primary-container: #001746;
+  --breeze-color-inverse-primary: #a7c8ff;
+  --breeze-color-secondary: #475f86;
+  --breeze-color-on-secondary: #ffffff;
+  --breeze-color-secondary-container: #d3e4ff;
+  --breeze-color-on-secondary-container: #061a3b;
+  --breeze-color-tertiary: #853895;
+  --breeze-color-on-tertiary: #ffffff;
+  --breeze-color-tertiary-container: #f8d5ff;
+  --breeze-color-on-tertiary-container: #300039;
+  --breeze-color-error: #ad1e18;
+  --breeze-color-on-error: #ffffff;
+  --breeze-color-error-container: #ffd8d2;
+  --breeze-color-on-error-container: #3c0000;
+  --breeze-color-success: #00722f;
+  --breeze-color-on-success: #ffffff;
+  --breeze-color-success-container: #93ffa9;
+  --breeze-color-on-success-container: #002309;
+  --breeze-color-warning: #8a4d00;
+  --breeze-color-on-warning: #ffffff;
+  --breeze-color-warning-container: #ffdbbd;
+  --breeze-color-on-warning-container: #2c1500;
+  --breeze-color-surface: #f6faff;
+  --breeze-color-surface-dim: #d5dae2;
+  --breeze-color-surface-bright: #f6faff;
+  --breeze-color-surface-container-lowest: #ffffff;
+  --breeze-color-surface-container-low: #eff4fc;
+  --breeze-color-surface-container: #e9eef6;
+  --breeze-color-surface-container-high: #e4e8f0;
+  --breeze-color-surface-container-highest: #dee3eb;
+  --breeze-color-surface-variant: #d7e3f7;
+  --breeze-color-on-surface: #181c21;
+  --breeze-color-on-surface-variant: #3e4757;
+  --breeze-color-inverse-surface: #2d3137;
+  --breeze-color-inverse-on-surface: #ecf1f9;
+  --breeze-color-background: #f6faff;
+  --breeze-color-on-background: #181c21;
+  --breeze-color-outline: #6d7889;
+  --breeze-color-outline-variant: #bcc7db;
+  --breeze-color-shadow: #000000;
+  --breeze-color-scrim: #000000;
+  --breeze-color-surface-tint: #0153cc;
 
-  /* ── Surface ───────────────────────────────────────────── */
-  --breeze-bg: #f5f6f8;
-  --breeze-surface: #ffffff;
-  --breeze-surface-2: #eef0f3;
-  --breeze-card: #ffffff;
-  --breeze-card-hover: #eef0f3;
-  --breeze-elevated: #ffffff;
-  --breeze-overlay: rgba(0, 0, 0, 0.45);
+  /* ── Brand (aliases of primary) ─────────────────────────── */
+  --breeze-brand: var(--breeze-color-primary);
+  --breeze-brand-hover: color-mix(in srgb, var(--breeze-color-primary) 86%, #000000);
+  --breeze-brand-pressed: color-mix(in srgb, var(--breeze-color-primary) 72%, #000000);
+  --breeze-brand-soft: color-mix(in srgb, var(--breeze-color-primary) 10%, transparent);
+  --breeze-brand-stroke: color-mix(in srgb, var(--breeze-color-primary) 35%, transparent);
+  --breeze-menu-selected-hover: color-mix(in srgb, var(--breeze-color-primary) 20%, transparent);
 
-  /* ── Stroke ────────────────────────────────────────────── */
-  --breeze-stroke: #d1d5db;
-  --breeze-stroke-strong: #9ca3af;
+  /* ── Danger (aliases of error) ──────────────────────────── */
+  --breeze-danger: var(--breeze-color-error);
+  --breeze-danger-hover: color-mix(in srgb, var(--breeze-color-error) 86%, #000000);
+  --breeze-danger-pressed: color-mix(in srgb, var(--breeze-color-error) 72%, #000000);
+  --breeze-danger-soft: color-mix(in srgb, var(--breeze-color-error) 14%, transparent);
 
-  /* ── Text ──────────────────────────────────────────────── */
-  --breeze-text: #1a1a1a;
-  --breeze-text-2: #5a5a5a;
-  --breeze-text-3: #8a8a8a;
-  --breeze-text-on-brand: #ffffff;
+  /* ── Surface (aliases of neutral surface roles) ─────────── */
+  --breeze-bg: var(--breeze-color-surface);
+  --breeze-surface: var(--breeze-color-surface-container-lowest);
+  --breeze-surface-2: var(--breeze-color-surface-container);
+  --breeze-card: var(--breeze-color-surface-container-lowest);
+  --breeze-card-hover: var(--breeze-color-surface-container);
+  --breeze-elevated: var(--breeze-color-surface-container-lowest);
+  --breeze-overlay: color-mix(in srgb, var(--breeze-color-scrim) 45%, transparent);
 
-  /* ── Status ────────────────────────────────────────────── */
-  --breeze-success: #16a34a;
-  --breeze-success-soft: rgba(22, 163, 74, 0.14);
-  --breeze-warning: #ca7400;
-  --breeze-warning-soft: rgba(202, 116, 0, 0.14);
-  --breeze-danger: #e62d42;
-  --breeze-danger-soft: rgba(230, 45, 66, 0.14);
-  --breeze-accent: #8957e5;
-  --breeze-accent-soft: rgba(137, 87, 229, 0.16);
+  /* ── Stroke (aliases of outline roles) ──────────────────── */
+  --breeze-stroke: var(--breeze-color-outline-variant);
+  --breeze-stroke-strong: var(--breeze-color-outline);
+
+  /* ── Text (aliases of on-surface roles) ─────────────────── */
+  --breeze-text: var(--breeze-color-on-surface);
+  --breeze-text-2: var(--breeze-color-on-surface-variant);
+  --breeze-text-3: var(--breeze-color-outline);
+  --breeze-text-on-brand: var(--breeze-color-on-primary);
+
+  /* ── Status ─────────────────────────────────────────────── */
+  --breeze-success: var(--breeze-color-success);
+  --breeze-success-soft: color-mix(in srgb, var(--breeze-color-success) 14%, transparent);
+  --breeze-warning: var(--breeze-color-warning);
+  --breeze-warning-soft: color-mix(in srgb, var(--breeze-color-warning) 14%, transparent);
+  --breeze-accent: var(--breeze-color-tertiary);
+  --breeze-accent-soft: color-mix(in srgb, var(--breeze-color-tertiary) 16%, transparent);
 
   /* ── Skeleton shimmer ─────────────────────────────────── */
   /* Peak color of the gradient sweep. Light mode uses a dark tint so
@@ -270,40 +240,95 @@
 }
 
 [data-breeze-theme="dark"] {
-  --breeze-brand: #3b8aff;
-  --breeze-brand-hover: #2a7af0;
-  --breeze-brand-pressed: #1f6fe0;
-  --breeze-brand-soft: rgba(59, 138, 255, 0.14);
-  --breeze-brand-stroke: rgba(59, 138, 255, 0.30);
-  --breeze-menu-selected-hover: rgba(99, 165, 255, 0.30);
+  color-scheme: dark;
 
-  --breeze-danger-hover: #d63a4d;
-  --breeze-danger-pressed: #b8303f;
+  /* ── Color roles — dark (MD3 tonal scheme, seed #0a6cff) ── */
+  --breeze-color-primary: #a7c8ff;
+  --breeze-color-on-primary: #002a70;
+  --breeze-color-primary-container: #003e9d;
+  --breeze-color-on-primary-container: #d3e4ff;
+  --breeze-color-inverse-primary: #0153cc;
+  --breeze-color-secondary: #adc8f5;
+  --breeze-color-on-secondary: #1b3053;
+  --breeze-color-secondary-container: #30476c;
+  --breeze-color-on-secondary-container: #d3e4ff;
+  --breeze-color-tertiary: #f0a7ff;
+  --breeze-color-on-tertiary: #4f005d;
+  --breeze-color-tertiary-container: #6a1c7a;
+  --breeze-color-on-tertiary-container: #f8d5ff;
+  --breeze-color-error: #ffafa3;
+  --breeze-color-on-error: #620001;
+  --breeze-color-error-container: #890002;
+  --breeze-color-on-error-container: #ffd8d2;
+  --breeze-color-success: #72e38c;
+  --breeze-color-on-success: #003c15;
+  --breeze-color-success-container: #005622;
+  --breeze-color-on-success-container: #93ffa9;
+  --breeze-color-warning: #ffb470;
+  --breeze-color-on-warning: #492600;
+  --breeze-color-warning-container: #693900;
+  --breeze-color-on-warning-container: #ffdbbd;
+  --breeze-color-surface: #101319;
+  --breeze-color-surface-dim: #101319;
+  --breeze-color-surface-bright: #363940;
+  --breeze-color-surface-container-lowest: #0b0e13;
+  --breeze-color-surface-container-low: #181c21;
+  --breeze-color-surface-container: #1c2025;
+  --breeze-color-surface-container-high: #272a30;
+  --breeze-color-surface-container-highest: #31353b;
+  --breeze-color-surface-variant: #3e4757;
+  --breeze-color-on-surface: #dee3eb;
+  --breeze-color-on-surface-variant: #bcc7db;
+  --breeze-color-inverse-surface: #dee3eb;
+  --breeze-color-inverse-on-surface: #2d3137;
+  --breeze-color-background: #101319;
+  --breeze-color-on-background: #dee3eb;
+  --breeze-color-outline: #8691a4;
+  --breeze-color-outline-variant: #3e4757;
+  --breeze-color-shadow: #000000;
+  --breeze-color-scrim: #000000;
+  --breeze-color-surface-tint: #a7c8ff;
 
-  --breeze-bg: #1a1a1a;
-  --breeze-surface: #242424;
-  --breeze-surface-2: #2d2d2d;
-  --breeze-card: #242424;
-  --breeze-card-hover: #2d2d2d;
-  --breeze-elevated: #3a3a3a;
-  --breeze-overlay: rgba(0, 0, 0, 0.65);
+  /* ── Brand (aliases of primary) ─────────────────────────── */
+  --breeze-brand: var(--breeze-color-primary);
+  --breeze-brand-hover: color-mix(in srgb, var(--breeze-color-primary) 84%, #ffffff);
+  --breeze-brand-pressed: color-mix(in srgb, var(--breeze-color-primary) 66%, #ffffff);
+  --breeze-brand-soft: color-mix(in srgb, var(--breeze-color-primary) 14%, transparent);
+  --breeze-brand-stroke: color-mix(in srgb, var(--breeze-color-primary) 30%, transparent);
+  --breeze-menu-selected-hover: color-mix(in srgb, var(--breeze-color-primary) 30%, transparent);
 
-  --breeze-stroke: #3a3a3a;
-  --breeze-stroke-strong: #525252;
+  /* ── Danger (aliases of error) ──────────────────────────── */
+  --breeze-danger: var(--breeze-color-error);
+  --breeze-danger-hover: color-mix(in srgb, var(--breeze-color-error) 84%, #ffffff);
+  --breeze-danger-pressed: color-mix(in srgb, var(--breeze-color-error) 66%, #ffffff);
+  --breeze-danger-soft: color-mix(in srgb, var(--breeze-color-error) 18%, transparent);
 
-  --breeze-text: #f0f0f0;
-  --breeze-text-2: #b0b0b0;
-  --breeze-text-3: #808080;
-  --breeze-text-on-brand: #ffffff;
+  /* ── Surface (aliases of neutral surface roles) ─────────── */
+  --breeze-bg: var(--breeze-color-surface);
+  --breeze-surface: var(--breeze-color-surface-container);
+  --breeze-surface-2: var(--breeze-color-surface-container-high);
+  --breeze-card: var(--breeze-color-surface-container);
+  --breeze-card-hover: var(--breeze-color-surface-container-high);
+  --breeze-elevated: var(--breeze-color-surface-container-highest);
+  --breeze-overlay: color-mix(in srgb, var(--breeze-color-scrim) 65%, transparent);
 
-  --breeze-success: #2ea043;
-  --breeze-success-soft: rgba(46, 160, 67, 0.18);
-  --breeze-warning: #d29922;
-  --breeze-warning-soft: rgba(210, 153, 34, 0.18);
-  --breeze-danger: #e62d42;
-  --breeze-danger-soft: rgba(230, 45, 66, 0.18);
-  --breeze-accent: #a374f0;
-  --breeze-accent-soft: rgba(163, 116, 240, 0.18);
+  /* ── Stroke (aliases of outline roles) ──────────────────── */
+  --breeze-stroke: var(--breeze-color-outline-variant);
+  --breeze-stroke-strong: var(--breeze-color-outline);
+
+  /* ── Text (aliases of on-surface roles) ─────────────────── */
+  --breeze-text: var(--breeze-color-on-surface);
+  --breeze-text-2: var(--breeze-color-on-surface-variant);
+  --breeze-text-3: var(--breeze-color-outline);
+  --breeze-text-on-brand: var(--breeze-color-on-primary);
+
+  /* ── Status ─────────────────────────────────────────────── */
+  --breeze-success: var(--breeze-color-success);
+  --breeze-success-soft: color-mix(in srgb, var(--breeze-color-success) 18%, transparent);
+  --breeze-warning: var(--breeze-color-warning);
+  --breeze-warning-soft: color-mix(in srgb, var(--breeze-color-warning) 18%, transparent);
+  --breeze-accent: var(--breeze-color-tertiary);
+  --breeze-accent-soft: color-mix(in srgb, var(--breeze-color-tertiary) 18%, transparent);
 
   /* Dark mode: muted white, low opacity — gentle on dark surfaces. */
   --breeze-skeleton-shimmer: rgba(255, 255, 255, 0.05);

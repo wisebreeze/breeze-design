@@ -13,8 +13,8 @@
  */
 
 export { breeze } from "./tokens";
-export { generateBrandRamp } from "./utils/colorUtils";
-export type { BrandRamp } from "./utils/colorUtils";
+export { generateBrandRamp, generateColorScheme } from "./utils/colorUtils";
+export type { BrandRamp, ColorScheme, ColorSchemeMode } from "./utils/colorUtils";
 export type { BreezeThemeMode, BreezeResolvedTheme, BreezeWindowSize } from "./Provider";
 export {
   BreezeProvider,

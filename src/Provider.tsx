@@ -5,10 +5,10 @@
  *
  * 1. Theme (BreezeThemeContext)
  *    - mode: "light" / "dark" / "system" (resolved via prefers-color-scheme)
- *    - accentColor: a single hex seed. The provider generates the full brand
- *      ramp (brand, hover, pressed, soft, stroke) from it via HSL tonal
- *      shifts — like MD3's tonal palette — so every Breeze component follows
- *      the user's custom accent automatically.
+ *    - accentColor: a single hex seed. The provider generates the full MD3
+ *      style tonal scheme (primary/secondary/tertiary/surfaces/outlines,
+ *      light or dark tones) from it via OKLCH palettes, so every Breeze
+ *      component follows the user's custom accent automatically.
  *
  * 2. Window size (BreezeWindowContext)
  *    - Tracks the viewport width and exposes a discrete bucket
@@ -22,9 +22,10 @@
  * re-render on resize, and size-only consumers don't re-render on theme
  * flips.
  *
- * Sets data-breeze-theme + data-breeze-size + the generated brand CSS
- * variables on a wrapper div. The non-brand tokens (surface, text, stroke,
- * etc.) come from tokens.css keyed on [data-breeze-theme].
+ * Sets data-breeze-theme + data-breeze-size on a wrapper div and injects
+ * the generated `--breeze-color-*` role tokens as a stylesheet keyed on
+ * data-breeze-accent. The component-facing `--breeze-*` tokens in
+ * tokens.css are aliases of those roles.
  *
  * Usage:
  *   <BreezeProvider mode="system" accentColor="#0a6cff">
@@ -41,7 +42,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { generateBrandRamp } from "./utils/colorUtils";
+import { generateColorScheme } from "./utils/colorUtils";
 
 export type BreezeThemeMode = "light" | "dark" | "system";
 export type BreezeResolvedTheme = "light" | "dark";
@@ -129,27 +130,27 @@ export function BreezeProvider({
     return clean;
   }, [accentColor]);
 
-  // Generate the brand ramp from the accent color + resolved mode.
+  // Generate the full MD3-style color scheme from the accent + resolved mode.
   // The result is injected via a <style> tag (keyed on data-breeze-accent)
   // rather than inline style, so the wrapper div's style attribute stays
   // short. Mirrors how Fluent UI applies its theme via a stylesheet.
-  const brandVars = useMemo(
-    () => generateBrandRamp(accentColor, resolved),
+  const schemeVars = useMemo(
+    () => generateColorScheme(accentColor, resolved),
     [accentColor, resolved],
   );
 
-  const brandCss = useMemo(() => {
-    const entries = Object.entries(brandVars)
+  const schemeCss = useMemo(() => {
+    const entries = Object.entries(schemeVars)
       .map(([k, v]) => `${k}: ${v};`)
       .join(" ");
     return `[data-breeze-accent="${accentKey}"]{${entries}}`;
-  }, [brandVars, accentKey]);
+  }, [schemeVars, accentKey]);
 
   // Mirror data-breeze-theme + data-breeze-accent onto <html> so
   // portal-rendered Breeze components (Menu, Dialog, etc. that mount on
   // document.body via createPortal and escape the wrapper div below)
   // still resolve the theme-scoped CSS variables from tokens.css and
-  // the brand ramp injected via the <style> tag.
+  // the scheme roles injected via the <style> tag.
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
@@ -203,7 +204,7 @@ export function BreezeProvider({
   return (
     <BreezeThemeContext.Provider value={themeValue}>
       <BreezeWindowContext.Provider value={windowValue}>
-        <style>{brandCss}</style>
+        <style>{schemeCss}</style>
         <div
           data-breeze-theme={resolved}
           data-breeze-size={windowSize}
