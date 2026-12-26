@@ -87,9 +87,12 @@ const kfSheet = resolveStyles({
 });
 assert.ok(kfSheet.rules.some((r) => r.bucket === "k" && r.declaration.includes("rotate(360deg)")));
 assert.ok(kfSheet.rules.some((r) => r.declaration.startsWith("animation-name: b-kf-")));
+const kfRenderer = createSSRRenderer();
+kfRenderer.insert(kfSheet.rules);
+assert.ok(kfRenderer.renderToString().includes("@keyframes b-kf-"), "animationName keyframes must emit an @keyframes block");
 const kfName = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } }, { renderer });
 assert.ok(kfName.startsWith("b-kf-"));
-assert.ok(renderer.renderToString().includes(`@keyframes / ${kfName}`) || renderer.renderToString().includes(kfName));
+assert.ok(renderer.renderToString().includes(`@keyframes ${kfName} {`), "keyframes() helper must emit an @keyframes block");
 
 // 7. mergeClasses last-wins conflict resolution.
 const sheet = resolveStyles({ a: { color: "red" }, b: { color: "blue" } });

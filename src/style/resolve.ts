@@ -556,9 +556,16 @@ export function sortRules(rules: readonly CompiledRule[]): CompiledRule[] {
 
 /** Serialize rules into CSS text with at-rule wrapping. */
 export function ruleToCSS(rule: CompiledRule): string {
-  const body = rule.selector
-    ? `${rule.selector} { ${rule.declaration} }`
-    : rule.declaration;
+  let body: string;
+  if (!rule.selector) {
+    body = rule.declaration;
+  } else if (rule.bucket === "k" && !/^@(?:-webkit-)?keyframes\b/.test(rule.selector)) {
+    // Keyframe rules store the bare animation name in `selector`; wrap it
+    // back into an @keyframes block so the animation-name reference resolves.
+    body = `@keyframes ${rule.selector} { ${rule.declaration} }`;
+  } else {
+    body = `${rule.selector} { ${rule.declaration} }`;
+  }
   return rule.atRules.reduceRight(
     (inner, atRule) => `${atRule} { ${inner} }`,
     body,

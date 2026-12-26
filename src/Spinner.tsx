@@ -30,13 +30,18 @@ const SIZE_MAP: Record<SpinnerSize, number> = {
 const STROKE_RATIO = 0.2;
 
 const useStyles = makeStyles({
-  // The SVG element rotates as a whole. The track (full circle) is
-  // visually static since rotation of a full ring is imperceptible;
-  // the arc (quarter circle) visibly chases around the ring.
+  // Only the arc spins; the faint track ring stays put. The arc lives in the
+  // SVG view-box, so the origin is pinned to the view-box centre (50% 50%)
+  // to orbit around the ring instead of around its own bounding box.
   root: {
     display: "inline-block",
     flexShrink: 0,
+  },
+  arc: {
+    transformBox: "view-box",
+    transformOrigin: "50% 50%",
     animationName: {
+      "0%": { transform: "rotate(0deg)" },
       "100%": { transform: "rotate(360deg)" },
     },
     animationDuration: "0.9s",
@@ -99,9 +104,10 @@ export function Spinner({
         strokeLinecap="round"
         opacity={0.18}
       />
-      {/* Spinning arc — a quarter circle (12 → 3 o'clock). Rotates via
-          the parent SVG's CSS animation. */}
+      {/* Spinning arc — a quarter circle (12 → 3 o'clock). Only this path
+          rotates around the ring centre; the track above stays still. */}
       <path
+        className={styles.arc}
         d={arcPath}
         stroke={color ?? "currentColor"}
         strokeWidth={stroke}
