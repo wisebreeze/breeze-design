@@ -5,14 +5,14 @@
  * sets data-breeze-theme="light" or "dark" on its wrapper div, and the
  * matching token set cascades to all Breeze components inside.
  *
- * Color is organized as a Material Design 3 style tonal scheme:
+ * Color is organized as a tonal scheme:
  *
- *   - `--breeze-color-*` are MD3-style semantic roles (primary, on-primary,
+ *   - `--breeze-color-*` are semantic tonal roles (primary, on-primary,
  *     primary-container, secondary, tertiary, error, success, warning,
  *     surface / surface-container-* / on-surface, outline, ...). The values
  *     below are the defaults for the built-in seed #0a6cff; BreezeProvider
  *     regenerates the full role set for any accent via generateColorScheme()
- *     (OKLCH tonal palettes -> MD3 light/dark tone assignments) and injects
+ *     (OKLCH tonal palettes -> light/dark tone assignments) and injects
  *     it under [data-breeze-accent="<seed>"].
  *   - `--breeze-*` are the component-facing semantic tokens. They are
  *     aliases of the roles (hover/pressed use color-mix on the role), so
@@ -31,7 +31,7 @@
 [data-breeze-theme] {
   color-scheme: light;
 
-  /* ── Color roles — light (MD3 tonal scheme, seed #0a6cff) ── */
+  /* ── Color roles — light (tonal scheme, seed #0a6cff) ── */
   --breeze-color-primary: #0153cc;
   --breeze-color-on-primary: #ffffff;
   --breeze-color-primary-container: #d3e4ff;
@@ -242,7 +242,7 @@
 [data-breeze-theme="dark"] {
   color-scheme: dark;
 
-  /* ── Color roles — dark (MD3 tonal scheme, seed #0a6cff) ── */
+  /* ── Color roles — dark (tonal scheme, seed #0a6cff) ── */
   --breeze-color-primary: #a7c8ff;
   --breeze-color-on-primary: #002a70;
   --breeze-color-primary-container: #003e9d;

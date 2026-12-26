@@ -5,8 +5,8 @@
  *
  * 1. Theme (BreezeThemeContext)
  *    - mode: "light" / "dark" / "system" (resolved via prefers-color-scheme)
- *    - accentColor: a single hex seed. The provider generates the full MD3
- *      style tonal scheme (primary/secondary/tertiary/surfaces/outlines,
+ *    - accentColor: a single hex seed. The provider generates the full
+ *      tonal color scheme (primary/secondary/tertiary/surfaces/outlines,
  *      light or dark tones) from it via OKLCH palettes, so every Breeze
  *      component follows the user's custom accent automatically.
  *
@@ -130,7 +130,7 @@ export function BreezeProvider({
     return clean;
   }, [accentColor]);
 
-  // Generate the full MD3-style color scheme from the accent + resolved mode.
+  // Generate the full tonal color scheme from the accent + resolved mode.
   // The result is injected via a <style> tag (keyed on data-breeze-accent)
   // rather than inline style, so the wrapper div's style attribute stays
   // short. Mirrors how Fluent UI applies its theme via a stylesheet.

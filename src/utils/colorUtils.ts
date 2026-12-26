@@ -1,22 +1,22 @@
 /**
- * Breeze Design — MD3-style color scheme generator.
+ * Breeze Design — tonal color scheme generator.
  *
- * A single accent seed expands into a Material Design 3 / Material You
- * style tonal scheme without adding any runtime dependency:
+ * A single accent seed expands into a complete tonal scheme without adding
+ * any runtime dependency:
  *
  *   1. The seed is converted to OKLCH. Its hue/chroma seeds the "primary"
  *      tonal palette, and related palettes (secondary, tertiary, neutral,
- *      neutral-variant) are derived the same way Material's palettes are:
- *      secondary lower chroma, tertiary +60° hue, neutral/near-neutral gray
- *      tints that carry a hint of the seed hue.
+ *      neutral-variant) are derived the same way: secondary lower chroma,
+ *      tertiary +60° hue, neutral/near-neutral gray tints that carry a hint
+ *      of the seed hue.
  *   2. Each palette exposes a tone ramp where `tone` is the CIE L*
- *      lightness (0..100, so tone 40 == MD3 "tone 40"). Colors are gamut
+ *      lightness (0..100, so tone 40 is L* 40). Colors are gamut
  *      mapped into sRGB by reducing chroma at a fixed lightness and hue.
  *      Status palettes (error, success, warning) use fixed seeds so they
  *      stay consistent across accent colors.
  *   3. Semantic color roles (`--breeze-color-primary`, `--breeze-color-on-
  *      primary`, `--breeze-color-surface-container`, `--breeze-color-outline`,
- *      ...) are assigned the MD3 light/dark tones.
+ *      ...) are assigned the standard light/dark tones.
  *
  * The component-facing `--breeze-*` tokens in tokens.css are aliases of
  * these roles, so every Breeze component inherits the generated scheme.
@@ -216,7 +216,7 @@ function createPalettes(seedHex: string): TonalPalettes {
 
 type RoleToneMap = Record<string, [keyof TonalPalettes, number]>;
 
-/** MD3 light-scheme role assignments (role -> [palette, tone]). */
+/** Light-scheme role assignments (role -> [palette, tone]). */
 const LIGHT_ROLES: RoleToneMap = {
   primary: ["primary", 40],
   onPrimary: ["primary", 100],
@@ -271,7 +271,7 @@ const LIGHT_ROLES: RoleToneMap = {
   surfaceTint: ["primary", 40],
 };
 
-/** MD3 dark-scheme role assignments (role -> [palette, tone]). */
+/** Dark-scheme role assignments (role -> [palette, tone]). */
 const DARK_ROLES: RoleToneMap = {
   primary: ["primary", 80],
   onPrimary: ["primary", 20],
@@ -344,7 +344,7 @@ function rgba(hex: string, alpha: number): string {
 }
 
 /**
- * Generate the complete Breeze color scheme (MD3-style semantic roles)
+ * Generate the complete Breeze color scheme (semantic tonal roles)
  * from one accent seed and a light/dark mode.
  */
 export function generateColorScheme(

@@ -1,5 +1,5 @@
 /**
- * BreezeFab — floating action button (MD3-aligned).
+ * BreezeFab — floating action button.
  *
  * Variants:
  *   - primary  : brand-colored fill, white text/icon (the default)

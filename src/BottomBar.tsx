@@ -6,7 +6,7 @@
  *   - "icon": icon only (selected state just recolours the icon)
  *   - "label": label only
  *   - "icon-label" (default): icon when unselected; icon + label when
- *     selected. This is the classic Material bottom-nav behaviour where
+ *     selected. This is the classic bottom-nav behaviour where
  *     the active item grows to show its text.
  *
  * The bar supports blur / solid backgrounds, controlled or uncontrolled

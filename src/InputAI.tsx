@@ -339,7 +339,7 @@ const useStyles = makeStyles({
   },
 });
 
-// MD3 Material Symbols icon paths.
+// Icon paths.
 const AddIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
     <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z" fill="currentColor"/>

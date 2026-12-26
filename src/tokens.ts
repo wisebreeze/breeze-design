@@ -37,7 +37,7 @@ export const breeze = {
     accent: "var(--breeze-accent)",
     accentSoft: "var(--breeze-accent-soft)",
 
-    // MD3-style role tokens — the tonal scheme source of truth.
+    // Semantic role tokens — the tonal scheme source of truth.
     primary: "var(--breeze-color-primary)",
     onPrimary: "var(--breeze-color-on-primary)",
     primaryContainer: "var(--breeze-color-primary-container)",

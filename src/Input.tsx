@@ -354,7 +354,7 @@ const useStyles = makeStyles({
   },
 });
 
-// MD3 (Material Symbols) icon paths — copied from the official icon set.
+// Icon paths copied from the official icon set.
 const SearchIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ color: breeze.color.text3 }}>
     <path d="M9.5 3a6.5 6.5 0 1 0 4.249 11.434l4.658 4.658a1 1 0 0 0 1.414-1.414l-4.658-4.658A6.5 6.5 0 0 0 9.5 3zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor"/>

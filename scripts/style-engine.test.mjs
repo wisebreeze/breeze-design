@@ -174,7 +174,7 @@ assert.equal(createdTags.filter((tag) => tag.attributes["data-breeze-tokens"] ==
 dom.insert(resolveStyles({ root: { color: "purple", ":hover": { color: "orange" } } }).rules);
 assert.equal(createdTags.reduce((n, tag) => n + (tag.textContent.match(/color: purple;/g) ?? []).length, 0), 1);
 
-// 12. MD3-style color scheme generation.
+// 12. Tonal color scheme generation.
 const { generateBrandRamp, generateColorScheme } = await import("../src/utils/colorUtils.ts");
 const lightScheme = generateColorScheme("#0a6cff", "light");
 const darkScheme = generateColorScheme("#0a6cff", "dark");
