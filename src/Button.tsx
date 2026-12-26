@@ -165,11 +165,14 @@ const useStyles = makeStyles({
   },
 
   // ── Dashed ─────────────────────────────────────────────
+  // The dashed outline is always painted, including at rest. Use the strong
+  // outline role so the resting border reads clearly on both surfaces instead
+  // of fading into the background.
   dashed: {
     backgroundColor: "transparent",
     color: breeze.color.text,
     "&&": {
-      border: `1px dashed ${breeze.color.stroke}`,
+      border: `1px dashed ${breeze.color.strokeStrong}`,
     },
     ":hover": {
       "&&": {
