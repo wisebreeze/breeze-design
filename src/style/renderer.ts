@@ -238,17 +238,20 @@ export class DOMRenderer extends BaseRenderer {
       }
       (this.options.container ?? this.doc.head ?? this.doc.documentElement).appendChild(tag);
       this.tags.set(bucket, tag);
-      this.bucketText.set(bucket, []);
     }
     return tag;
   }
 
   protected commit(rule: CompiledRule, css: string): void {
     const bucket = rule.bucket;
+    // Create the bucket tag BEFORE reading bucketText: tagFor seeds the
+    // bucket's list, and reading first would keep a reference that tagFor
+    // immediately replaces — silently dropping the bucket's first rule.
+    const tag = this.tagFor(bucket);
     const list = this.bucketText.get(bucket) ?? [];
     list.push(css);
     this.bucketText.set(bucket, list);
-    this.tagFor(bucket).textContent = list.join("\n");
+    tag.textContent = list.join("\n");
   }
 
   override rehydrate(): void {
