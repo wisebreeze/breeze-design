@@ -99,7 +99,12 @@ const useStyles = makeStyles({
     transitionTimingFunction: breeze.ease.out,
   },
   dotChecked: {
-    transform: "scale(1)",
+    // `&&` doubles the class selector: atomic rules are emitted in hash
+    // order, not declaration order, so a single-class override can lose
+    // to the base transform rule and leave the dot at scale(0).
+    "&&": {
+      transform: "scale(1)",
+    },
   },
   label: {
     color: breeze.color.text,

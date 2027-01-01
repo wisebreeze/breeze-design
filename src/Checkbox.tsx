@@ -113,7 +113,12 @@ const useStyles = makeStyles({
     transitionTimingFunction: breeze.ease.out,
   },
   checkOn: {
-    transform: "scale(1)",
+    // `&&` doubles the class selector: atomic rules are emitted in hash
+    // order, not declaration order, so a single-class override can lose
+    // to the base transform rule and leave the check scaled out.
+    "&&": {
+      transform: "scale(1)",
+    },
   },
   label: {
     color: breeze.color.text,
