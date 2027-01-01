@@ -46,6 +46,7 @@ interface CompoundDialogProps {
   width?: "sm" | "md" | "lg" | number;
   className?: string;
   style?: CSSProperties;
+  modalType?: string;
   closable?: boolean;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
@@ -313,7 +314,7 @@ export function Textarea({
   style,
 }: {
   value?: string;
-  onChange?: (...args: never[]) => void;
+  onChange?: (event: any, data: any) => void;
   placeholder?: string;
   rows?: number;
   className?: string;
@@ -335,7 +336,7 @@ export function Textarea({
       onChange={(next: string) => {
         if (!onChange) return;
         if (onChange.length >= 2) onChange(undefined as never, { value: next } as never);
-        else onChange(next as never);
+        else onChange(next as never, undefined);
       }}
     />
   );
@@ -412,8 +413,8 @@ export function Accordion({
     </AccordionContext.Provider>
   );
 }
-export function AccordionItem({ value, children, className }: { value: string; children?: ReactNode; className?: string }) {
-  return <AccordionItemContext.Provider value={value}><div className={className}>{children}</div></AccordionItemContext.Provider>;
+export function AccordionItem({ value, children, className, containerAction }: { value: string; children?: ReactNode; className?: string; containerAction?: ReactNode }) {
+  return <AccordionItemContext.Provider value={value}><div className={className}>{containerAction}{children}</div></AccordionItemContext.Provider>;
 }
 export function AccordionHeader({ children }: { children?: ReactNode }) {
   const key = useContext(AccordionItemContext);
@@ -443,7 +444,7 @@ export function Checkbox({
   disabled,
 }: {
   checked?: boolean;
-  onChange?: (...args: never[]) => void;
+  onChange?: (event: any, data: any) => void;
   children?: ReactNode;
   label?: ReactNode;
   className?: string;
@@ -459,7 +460,7 @@ export function Checkbox({
       onChange={(e) => {
         if (!onChange) return;
         if (onChange.length >= 2) onChange(e as never, { checked: e.target.checked } as never);
-        else onChange(e as never);
+        else onChange(e as never, undefined);
       }}
     >
       {children ?? label}
@@ -510,8 +511,10 @@ export function Radio({
   className,
   style,
   disabled,
+  name,
 }: {
   value: string;
+  name?: string;
   checked?: boolean;
   onChange?: (event: unknown) => void;
   label?: ReactNode;
@@ -524,7 +527,7 @@ export function Radio({
   const isChecked = checked !== undefined ? checked : group?.value === value;
   return (
     <CoreRadio
-      name={group?.name ?? `radio-${value}`}
+      name={name ?? group?.name ?? `radio-${value}`}
       value={value}
       checked={isChecked}
       disabled={disabled}
