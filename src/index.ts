@@ -300,4 +300,3 @@ export {
   useStyleRenderer,
 } from "./style/react";
 
-export * from "./icons-compat";
