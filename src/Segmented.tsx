@@ -1,15 +1,8 @@
 /**
  * Segmented — segmented control with sliding indicator.
  *
- * Responsive shape (driven by BreezeProvider's window-size bucket):
- *   - large  (>= 1024px, desktop): small corner radius (4px) — crisp
- *     rectangular shape that reflects desktop app conventions.
- *   - small / medium (< 1024px): full pill / capsule shape — the original
- *     mobile-friendly capsule.
- *
- * The radius swap is applied as an inline style override on the track,
- * each segment, and the sliding indicator, so the bucket boundary
- * crossing is the only re-render trigger (not every resize pixel).
+ * Shape: consistent small corner radius (4px) rounded rectangles on the
+ * track, each segment, and the sliding indicator at every window size.
  *
  * Design:
  *   - Tonal gray track, no border
@@ -37,7 +30,6 @@ import {
 } from "react";
 import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
-import { useBreezeWindowSize } from "./Provider";
 
 const useStyles = makeStyles({
   wrapper: {
@@ -303,15 +295,9 @@ export function Segmented({
     };
   }, [measureIndicator, value]);
 
-  // Responsive shape: desktop (large) uses a small corner radius for a crisp
-  // rectangular look; small/medium windows keep the full capsule shape.
-  const { size: windowSize } = useBreezeWindowSize();
-  const isCompact = windowSize === "large";
-  const radius = isCompact ? breeze.radius.sm : breeze.radius.full;
-  // Numeric radius for the scrollbar inset calculation. The capsule curve
-  // extends offsetHeight/2 from each end; the compact 4px radius only
-  // curves a 4px×4px corner, so the inset shrinks to match.
-  const radiusInset = isCompact ? 4 : 0;
+  // Consistent rounded-rectangle corners regardless of window size.
+  const radius = breeze.radius.sm;
+  const radiusInset = 4;
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [thumbW, setThumbW] = useState(0);

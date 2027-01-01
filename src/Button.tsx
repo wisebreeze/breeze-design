@@ -37,7 +37,6 @@ import {
 } from "react";
 import { makeStyles } from "./style/react";
 import { breeze } from "./tokens";
-import { useBreezeWindowSize } from "./Provider";
 import { Spinner } from "./Spinner";
 
 export type ButtonVariant = "primary" | "default" | "dashed" | "text" | "link";
@@ -317,11 +316,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const hasChildren = children !== undefined && children !== null && children !== "";
     const isIconOnly = !!icon && !hasChildren;
 
-    // Responsive shape: desktop (large) uses a small corner radius for a
-    // crisp rectangular look; small/medium windows use a full capsule.
-    const { size: windowSize } = useBreezeWindowSize();
-    const radius =
-      windowSize === "large" ? breeze.radius.sm : breeze.radius.full;
+    // Keep a consistent rounded-rectangle shape at every window size.
+    const radius = breeze.radius.sm;
 
     // Icon-only buttons use square padding so the icon stays centered.
     const sizeClass = isIconOnly
