@@ -121,14 +121,19 @@ const useStyles = makeStyles({
   // snaps back to opacity:1 for 1-2 frames between the animation ending
   // and the unmount timer firing, causing a visible flash on close.
   menuClosing: {
-    animationName: {
-      "0%": { opacity: "1", transform: "scale(1)" },
-      "100%": { opacity: "0", transform: "scale(0.96)" },
+    // Atomic rules are sorted by key, so an unscoped animation-name can lose
+    // to `menu`'s enter animation and make the menu vanish without fading out.
+    // "&&" gives the exit animation higher specificity and a later bucket.
+    "&&": {
+      animationName: {
+        "0%": { opacity: "1", transform: "scale(1)" },
+        "100%": { opacity: "0", transform: "scale(0.96)" },
+      },
+      animationDuration: breeze.duration.fast,
+      animationTimingFunction: breeze.ease.standard,
+      transformOrigin: "center top",
+      animationFillMode: "forwards",
     },
-    animationDuration: breeze.duration.fast,
-    animationTimingFunction: breeze.ease.standard,
-    transformOrigin: "center top",
-    animationFillMode: "forwards",
   },
   // Inner scroll container: fills the menu's full height so the scrollbar
   // spans edge-to-edge (clipped by the menu's borderRadius + overflow:hidden).
