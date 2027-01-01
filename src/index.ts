@@ -104,7 +104,15 @@ export type {
 } from "./Tour";
 export { Tour } from "./Tour";
 export type { DialogProps } from "./Dialog";
-export { Dialog } from "./Dialog";
+export { Dialog } from "./compat";
+export {
+  DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger,
+  TabList, Tab, Field, Label, Textarea, MessageBar, MessageBarBody, MessageBarTitle, MessageBarActions,
+  Accordion, AccordionItem, AccordionHeader, AccordionPanel,
+  RadioGroup, Checkbox,
+} from "./compat";
+export type { DialogOpenChangeData } from "./compat";
+export { tokens } from "./compatTokens";
 export type { AlertType, AlertProps } from "./Alert";
 export { Alert } from "./Alert";
 export type { QRCodeProps, QRCodeStatus, QRCodeErrorLevel } from "./QRCode";
@@ -130,9 +138,9 @@ export { SwatchPicker } from "./SwatchPicker";
 export type { PopconfirmOkType, PopconfirmProps } from "./Popconfirm";
 export { Popconfirm } from "./Popconfirm";
 export type { ChoiceSize, RadioProps } from "./Radio";
-export { Radio } from "./Radio";
+export { Radio } from "./compat";
 export type { CheckboxProps } from "./Checkbox";
-export { Checkbox } from "./Checkbox";
+
 export type { BreadcrumbItem, BreadcrumbMenu, BreadcrumbProps } from "./Breadcrumb";
 export { Breadcrumb } from "./Breadcrumb";
 export type { AutoCompleteOption, AutoCompleteProps } from "./AutoComplete";
@@ -291,3 +299,5 @@ export {
   StyleDirectionProvider,
   useStyleRenderer,
 } from "./style/react";
+
+export * from "./icons-compat";
